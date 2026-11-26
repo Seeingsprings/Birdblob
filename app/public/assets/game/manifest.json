@@ -2,6 +2,48 @@
   "crow": {
     "name": "小黑",
     "animations": {
+      "crouch_down": {
+        "file": "/assets/game/crow/crouch_down.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 4,
+        "fps": 8,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": "crouch_hold",
+        "soundFrames": []
+      },
+      "crouch_hold": {
+        "file": "/assets/game/crow/crouch_hold.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 2,
+        "fps": 6,
+        "loop": true,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": null,
+        "soundFrames": []
+      },
+      "stand_up": {
+        "file": "/assets/game/crow/stand_up.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 4,
+        "fps": 8,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": "idle",
+        "soundFrames": []
+      },
       "idle": {
         "file": "/assets/game/crow/idle.png",
         "frameWidth": 96,
@@ -76,7 +118,7 @@
         "file": "/assets/game/crow/takeoff.png",
         "frameWidth": 96,
         "frameHeight": 96,
-        "frameCount": 4,
+        "frameCount": 6,
         "fps": 10,
         "loop": false,
         "anchor": {
@@ -364,6 +406,48 @@
   "heron": {
     "name": "小夜",
     "animations": {
+      "crouch_down": {
+        "file": "/assets/game/heron/crouch_down.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 4,
+        "fps": 8,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": "crouch_hold",
+        "soundFrames": []
+      },
+      "crouch_hold": {
+        "file": "/assets/game/heron/crouch_hold.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 2,
+        "fps": 6,
+        "loop": true,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": null,
+        "soundFrames": []
+      },
+      "stand_up": {
+        "file": "/assets/game/heron/stand_up.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 4,
+        "fps": 8,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": "idle",
+        "soundFrames": []
+      },
       "idle": {
         "file": "/assets/game/heron/idle.png",
         "frameWidth": 96,
@@ -438,7 +522,7 @@
         "file": "/assets/game/heron/takeoff.png",
         "frameWidth": 96,
         "frameHeight": 96,
-        "frameCount": 4,
+        "frameCount": 6,
         "fps": 10,
         "loop": false,
         "anchor": {

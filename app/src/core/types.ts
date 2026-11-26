@@ -1,6 +1,7 @@
+import type {BirdCommand,Flight} from './motion';
 export type Species = 'crow' | 'heron';
 export type Language = 'zh-CN' | 'zh-TW' | 'en';
-export type BirdState = 'idle'|'blink'|'walk'|'hop'|'takeoff'|'fly'|'land'|'look_around'|'preen'|'eat'|'call'|'pet_happy'|'dragged'|'sleep'|'wake_up'|'shiny_notice'|'shiny_excite'|'pickup_item'|'carry_item'|'showoff'|'gift_item'|'neck_extend'|'neck_hold'|'neck_retract'|'neck_super_extend'|'neck_super_hold'|'neck_super_retract'|'one_leg_stand'|'stare';
+export type BirdState = 'crouch_down'|'crouch_hold'|'stand_up'|'idle'|'blink'|'walk'|'hop'|'takeoff'|'fly'|'land'|'look_around'|'preen'|'eat'|'call'|'pet_happy'|'dragged'|'sleep'|'wake_up'|'shiny_notice'|'shiny_excite'|'pickup_item'|'carry_item'|'showoff'|'gift_item'|'neck_extend'|'neck_hold'|'neck_retract'|'neck_super_extend'|'neck_super_hold'|'neck_super_retract'|'one_leg_stand'|'stare';
 export interface Settings {
   volume:number; muted:boolean; autoCalls:boolean; bubbles:boolean; scale:number;
   activity:number; language:Language; background:'sage'|'sand'|'night';
@@ -18,7 +19,7 @@ export interface Bird {
   state:BirdState; elapsed:number; duration:number; targetX:number;
   targetItem?:string; task?:'shiny'|'food'; speech?:Bubble;
   nextSpeech:number; nextCall:number; lastLine?:string; clicks:number; lastClick:number;
-  intentions:Intentions;
+  intentions:Intentions;pendingCommand?:BirdCommand;manual?:boolean;flight?:Flight;landFrom?:number;wasDragged?:boolean;
 }
 export interface Item { id:string; kind:string; type:'shiny'|'food'; x:number; y:number; claimedBy?:string }
 export interface Effect { id:number; type:'heart'|'sparkle'|'note'; x:number; y:number; until:number }

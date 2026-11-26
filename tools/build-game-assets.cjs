@@ -89,28 +89,38 @@ function blink(src, species) {
   }
   return dst;
 }
+const wingPoses=JSON.parse(fs.readFileSync(path.join(root,'assets/animation-source/wing-poses.json'),'utf8'));
+function crouch(src, amount=1) {
+  const dst=blank(), sy=1-.22*amount;
+  for(let y=0;y<=85;y++)for(let x=0;x<W;x++){
+    const oy=Math.round(80+(y-(80+5*amount))/sy);
+    if(oy>=0&&oy<=80)set(dst,x,y,pixel(src,x,oy));
+  }
+  if(amount<.6)blit(dst,src,0,81,95,85);
+  return dst;
+}
 function steps(src, species) {
   return [0, 1, 2, 3, 4, 5].map((phase) => {
-    const out = upperWarp(src, {dy: phase % 3 === 1 ? 1 : 0});
-    // Opposing feet are lifted and placed one logical pixel ahead alternately.
-    out.fill(0, 81 * W * 4);
-    const leftShift = phase < 3 ? 1 : -1;
-    blit(out, src, 0, 81, 49, 85, leftShift, phase === 1 ? -1 : 0);
-    blit(out, src, 50, 81, 95, 85, -leftShift, phase === 4 ? -1 : 0);
+    const out=upperWarp(src,{dy:phase%3===1?-1:0});
+    out.fill(0,80*W*4);
+    const color=species==='heron'?hex('d0b46a'):hex('403a54');
+    const left=phase<3,shift=[-4,0,4,4,0,-4][phase];
+    for(const [cx,up] of [[42+shift,left],[56-shift,!left]]){
+      const lift=up&&phase%3===1?3:0;
+      line(out,cx,79,cx+(up?2:-1),84-lift,color);
+      line(out,cx-2,85-lift,cx+4,85-lift,color);
+    }
     return out;
   });
 }
-function wing(src, species, pose) {
-  const dst = clone(src);
-  const c = species === 'crow' ? hex('55537c') : hex('68758c');
-  const hl = species === 'crow' ? hex('686d9f') : hex('99a3b4');
-  const points = pose === 'up'
-    ? [[43, 65], [30, 59], [22, 46], [29, 47], [40, 56], [47, 62]]
-    : pose === 'out'
-      ? [[45, 63], [29, 58], [17, 61], [20, 66], [34, 69], [47, 67]]
-      : [[45, 63], [30, 66], [24, 77], [30, 76], [42, 71], [48, 66]];
-  polygon(dst, points, c, dark[species]);
-  line(dst, points[1][0] + 2, points[1][1] + 1, points[3][0], points[3][1], hl);
+function wing(src,species,pose){
+  const dst=blank(),points=wingPoses[species][pose];
+  const c=species==='crow'?hex('55537c'):hex('68758c');
+  const hl=species==='crow'?hex('686d9f'):hex('99a3b4');
+  const far=points.map(([x,y])=>[Math.min(91,96-x),y+2]);
+  polygon(dst,far,c,dark[species]);blit(dst,src,0,0,95,79);
+  polygon(dst,points,c,dark[species]);
+  line(dst,...points[1],...points[points.length-2],hl);
   return dst;
 }
 function preen(src, species) {
@@ -204,14 +214,18 @@ async function spriteAssets() {
       upperWarp(src, {dy: -1, sx: 1.02}), src];
     const look = [src, upperWarp(src, {dx: -1}), upperWarp(src, {dx: 1}), src];
     const walk = steps(src, species);
+    const folded=crouch(src);
     const definitions = {
+      crouch_down:[[src,crouch(src,.35),crouch(src,.7),folded],8,false,'crouch_hold'],
+      crouch_hold:[[folded,folded],6,true],
+      stand_up:[[folded,crouch(src,.7),crouch(src,.35),src],8,false,'idle'],
       idle: [idle, 6, true],
       blink: [[src, close, close, src], 10, false],
       walk: [walk, species === 'crow' ? 10 : 6, true, null, [{frame: 1, sound: 'step'}, {frame: 4, sound: 'step'}]],
       hop: [hop, 10, false, 'idle', [{frame: 1, sound: 'flap'}]],
-      takeoff: [[src, ...flap.slice(0, 3)], 10, false, 'fly', [{frame: 1, sound: 'flap'}]],
+      takeoff: [[src,crouch(src,.5),folded,flap[0],flap[1],flap[0]], 10, false, 'fly', [{frame: 1, sound: 'flap'}]],
       fly: [flap, 10, true, null, [{frame: 0, sound: 'flap'}]],
-      land: [[...flap.slice(3), upperWarp(src, {sx: 1.05, sy: .97}), src], 10, false, 'idle'],
+      land: [[flap[1],flap[3],src,crouch(src,.5),src], 10, false, 'idle'],
       look_around: [look, 6, false],
       preen: [preen(src, species), 8, false],
       eat: [eatFrames(src, species), 8, false, 'idle', [{frame: 2, sound: 'peck'}, {frame: 4, sound: 'peck'}]],
@@ -239,6 +253,8 @@ async function spriteAssets() {
       one_leg_stand: [[oneLeg(src), oneLeg(upperWarp(src, {sx: 1.025}))], 6, true],
       stare: [[src, src, src, close, src], 6, false],
     });
+    const inspect=[...walk,src,folded,...flap,src];
+    await sharp(sheetPixels(inspect),{raw:{width:W*inspect.length,height:H,channels:4}}).png().toFile(path.join(root,'assets/animation-source',species+'-motion-preview.png'));
     fs.mkdirSync(path.join(gameRoot, species), {recursive: true});
     manifest[species] = {name: species === 'crow' ? '小黑' : '小夜', animations: {}};
     for (const [state, [frames, fps, loop, next, soundFrames]] of Object.entries(definitions)) {

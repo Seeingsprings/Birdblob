@@ -30,7 +30,7 @@ export class SpriteRenderer {
     const def=this.definition(b),loaded=this.sheets.get(def.file);if(!loaded)return [];
     return loaded.masks[this.frame(b,def)].map(r=>({x:Math.round(b.x+(b.direction===1?r.x-def.anchor.x:def.anchor.x-r.x-r.width)*scale),y:Math.round(b.y+(r.y-def.anchor.y)*scale),width:r.width*scale,height:r.height*scale}));
   }
-  hit(engine:Engine,x:number,y:number){return [...engine.birds].reverse().find(b=>this.rects(b,engine.settings.scale).some(r=>x>=r.x&&x<r.x+r.width&&y>=r.y&&y<r.y+r.height))}
+  hit(engine:Engine,x:number,y:number){return [...engine.birds].reverse().find(b=>this.rects(b,engine.scale).some(r=>x>=r.x&&x<r.x+r.width&&y>=r.y&&y<r.y+r.height))}
   drawBird(ctx:CanvasRenderingContext2D,b:Bird,scale:number){
     const def=this.definition(b),loaded=this.sheets.get(def.file);if(!loaded)return;
     ctx.save();ctx.translate(Math.round(b.x),Math.round(b.y));ctx.scale(b.direction*scale,scale);ctx.imageSmoothingEnabled=false;
@@ -41,8 +41,8 @@ export class SpriteRenderer {
     const ctx=canvas.getContext('2d')!;ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,engine.width,engine.height);ctx.imageSmoothingEnabled=false;
     engine.items.forEach(item=>{if(engine.birds.some(b=>b.targetItem===item.id&&['carry_item','showoff','pickup_item'].includes(b.state)))return;drawItem(ctx,item.kind,item.x,item.y-4,3,engine.time)});
     [...engine.birds].sort((a,b)=>a.y-b.y).forEach(b=>{
-      this.drawBird(ctx,b,engine.settings.scale);
-      const item=engine.items.find(i=>i.id===b.targetItem);if(item&&['carry_item','showoff','pickup_item'].includes(b.state))drawItem(ctx,item.kind,b.x+b.direction*25*engine.settings.scale,b.y-34*engine.settings.scale,2,engine.time);
+      this.drawBird(ctx,b,engine.scale);
+      const item=engine.items.find(i=>i.id===b.targetItem);if(item&&['carry_item','showoff','pickup_item'].includes(b.state))drawItem(ctx,item.kind,b.x+b.direction*25*engine.scale,b.y-34*engine.scale,2,engine.time);
     });
     engine.effects.forEach(e=>{const remain=e.until-engine.time,offset=(1.5-remain)*20;ctx.globalAlpha=Math.min(1,remain*2);if(e.type==='heart')pixel(ctx,heart,e.x,e.y-offset,3,'#bb7f78');else pixel(ctx,spark,e.x,e.y-offset,3,'#e0ba62');ctx.globalAlpha=1});
   }

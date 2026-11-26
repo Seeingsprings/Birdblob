@@ -1,7 +1,7 @@
 import type { BirdState, Species } from '../core/types';
 export const characters:Record<Species,{name:string;speed:number;dayActive:boolean;idle:[BirdState,number][]}>={
-  crow:{name:'小黑',speed:112,dayActive:true,idle:[['walk',25],['hop',18],['look_around',12],['preen',12],['blink',15],['call',5],['takeoff',3],['sleep',2],['idle',8]]},
-  heron:{name:'小夜',speed:35,dayActive:false,idle:[['stare',25],['blink',15],['neck_extend',15],['one_leg_stand',12],['walk',10],['preen',5],['call',3],['sleep',4],['idle',11]]}
+  crow:{name:'小黑',speed:112,dayActive:true,idle:[['walk',25],['hop',18],['look_around',12],['preen',12],['blink',15],['call',5],['takeoff',5],['crouch_down',6],['sleep',2],['idle',8]]},
+  heron:{name:'小夜',speed:35,dayActive:false,idle:[['stare',25],['blink',15],['neck_extend',15],['one_leg_stand',12],['walk',10],['takeoff',2],['crouch_down',8],['preen',5],['call',3],['sleep',4],['idle',11]]}
 };
 export const treasures=[
   {id:'coin',zh:'旧硬币',tw:'舊硬幣',en:'Old coin',color:'#d2ad60',note:'边缘有一点点磨损。'},
