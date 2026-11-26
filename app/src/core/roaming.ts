@@ -16,6 +16,11 @@ export function reachable(b:Bird,p:Point,s:RoamingSpace){
  if(b.roaming==='bottom')return Math.abs(p.y-s.ground)<1;
  return b.roaming!=='nearby'||Math.hypot(p.x-b.anchor.x*s.width,p.y-b.anchor.y*s.ground)<=220.5;
 }
+export function fitRoamingPoint(b:Bird,p:Point,s:RoamingSpace):Point{
+ const fitted=fitPoint(p,s,b.roaming);if(b.roaming!=='nearby')return fitted;
+ const center=fitPoint({x:b.anchor.x*s.width,y:b.anchor.y*s.ground},s,b.roaming),dx=fitted.x-center.x,dy=fitted.y-center.y,distance=Math.hypot(dx,dy);
+ return distance<=220?fitted:fitPoint({x:center.x+dx/distance*220,y:center.y+dy/distance*220},s,b.roaming);
+}
 export function itemPoint(b:Bird,s:RoamingSpace,random:()=>number,distance=60):Point{
  const center={x:b.anchor.x*s.width,y:b.anchor.y*s.ground},away=b.roaming==='nearby'&&Math.hypot(b.x-center.x,b.surfaceY-center.y)>120;
  return fitPoint(away?{x:center.x+(b.x-center.x)*.6,y:center.y+(b.surfaceY-center.y)*.6}:{x:b.x+(random()<.5?-distance:distance),y:b.surfaceY},s,b.roaming);

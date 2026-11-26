@@ -1,4 +1,5 @@
 import type {BirdCommand,Flight} from './motion';
+import type {Fall} from './fall';
 export type Species = 'crow' | 'heron';
 export type Language = 'zh-CN' | 'zh-TW' | 'en';
 export type RoamingMode='bottom'|'nearby'|'desktop';
@@ -10,6 +11,7 @@ export interface Settings {
   alwaysOnTop:boolean; nicknames:Record<Species,string>; birds:Species[];
   uiSize:'standard'|'large'; habitat:'simple'|'wetland'|'woodland';
   autoTreasure:boolean; collectionOrder:string[];
+  fallStrength:number;fallBounce:number;
 }
 export interface Treasure { kind:string; count:number; discoveredAt:string }
 export type IntentionKey='food'|'closeness'|'exploration'|'rest';
@@ -22,6 +24,7 @@ export interface Bird {
   state:BirdState; elapsed:number; duration:number; targetX:number;
   /** y is the shared rendered foot position: surfaceY - altitude. */
   surfaceY:number;altitude:number;targetY:number;roaming:RoamingMode;perch:Point;anchor:Point;
+  fall?:Fall;hop?:Flight;hopsRemaining?:number;
   targetItem?:string; task?:'shiny'|'food'; speech?:Bubble;
   nextSpeech:number; nextCall:number; lastLine?:string; clicks:number; lastClick:number;
   intentions:Intentions;pendingCommand?:BirdCommand;manual?:boolean;flight?:Flight;landFrom?:number;wasDragged?:boolean;nextGift?:number;

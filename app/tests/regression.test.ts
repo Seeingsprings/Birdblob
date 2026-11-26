@@ -16,3 +16,17 @@ test('resizing an airborne bird cancels the obsolete flight path and lands safel
 test('collection confirmation sound is emitted only when the collection commits',()=>{
  const e=new Engine(cleanSave(null),()=>.4);e.manifest=manifest;let count=0;e.onSound=s=>{if(s.name==='collect')count++};e.spawn('shiny','coin',e.birds[0].x);for(let i=0;i<200;i++)e.tick(.05);assert.equal(e.collection[0].count,1);assert.equal(count,1);
 });
+
+test('six birds in mixed roaming modes keep shared screen coordinates and tasks legal for 30 minutes',()=>{
+ let seed=374;const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296),e=new Engine(cleanSave({settings:{birds:['crow','heron','crow','heron','crow','heron']}}),rng);e.manifest=manifest;e.resize(1600,1000);
+ e.birds.forEach((b,i)=>{e.setRoaming(b.id,(['bottom','nearby','desktop'] as const)[i%3]);if(b.roaming!=='bottom'){e.drag(b.id,300+i*150,400+i*50);e.release(b.id)}});
+ let hops=0;
+ for(let i=0;i<36000;i++){
+  const b=e.birds[i%6];if(i%350===0)e.spawnNear('shiny','coin',e.birds.find(b=>b.species==='crow')!.id);if(i%510===0)e.spawnNear('food',b.species==='crow'?'nut':'fish',b.id);
+  if(i%600===0)e.command(b.id,['walk','hop','fly'][Math.floor(i/600)%3] as 'walk'|'hop'|'fly');if(i%1200===0){e.drag(b.id,b.x,380);e.release(b.id)}
+  e.tick(.05);
+  for(const bird of e.birds){assert.ok(Number.isFinite(bird.x)&&Number.isFinite(bird.y));assert.ok(Math.abs(bird.y-(bird.surfaceY-bird.altitude))<1e-6);assert.ok(bird.altitude>=-1e-8);assert.ok(bird.surfaceY<=e.ground+1e-6);assert.ok(bird.x>=e.margin&&bird.x<=e.width-e.margin);assert.ok(bird.y>=85*e.scale+7.99);if(bird.state==='hop'){hops++;assert.ok((bird.hopsRemaining??0)<=2)}}
+  for(const item of e.items)if(item.claimedBy)assert.ok(e.birds.some(b=>b.id===item.claimedBy&&b.targetItem===item.id));assert.ok(e.items.length<=16);
+ }
+ assert.ok(hops>0);assert.ok(e.collection.length>0);
+});

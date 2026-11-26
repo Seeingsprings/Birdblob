@@ -3,6 +3,13 @@ const root=path.resolve(__dirname,'..');
 (async()=>{const manifest=JSON.parse(fs.readFileSync(path.join(root,'assets/game/manifest.json'))),base=await sharp(path.join(root,'assets/birds/night-heron-rest.png')).ensureAlpha().raw().toBuffer();let sheets=0,frames=0;
 for(const [species,c] of Object.entries(manifest))for(const [state,a] of Object.entries(c.animations)){
  const {data,info}=await sharp(path.join(root,a.file)).ensureAlpha().raw().toBuffer({resolveWithObject:true});assert.equal(info.width,96*a.frameCount);assert.equal(info.height,96);const colors=new Set();
+ if(state==='fly'){
+  const original=species==='heron'?base:await sharp(path.join(root,'assets/birds/crow.png')).ensureAlpha().raw().toBuffer();
+  for(let f=0;f<a.frameCount;f++){
+   for(let y=77;y<=(species==='heron'?80:79);y++)for(let x=20;x<70;x++)if(original[(y*96+x)*4+3])assert.equal(data[(y*info.width+f*96+x)*4+3],255,`${species} lower body missing: frame ${f}/${x}/${y}`);
+   if(species==='heron')for(let x=41;x<=49;x++)assert.equal(data[(81*info.width+f*96+x)*4+3],255,'heron abdomen must extend below old crop');
+  }
+ }
  for(let f=0;f<a.frameCount;f++)for(let y=0;y<96;y++)for(let x=0;x<96;x++){const i=(y*info.width+f*96+x)*4,alpha=data[i+3];assert.ok(alpha===0||alpha===255);if(alpha){colors.add(data.subarray(i,i+3).toString('hex'));assert.ok(x>0&&x<95&&y>0&&y<95,`${species}/${state} edge`)}if(species==='heron'&&state.startsWith('neck_')&&y>=62)assert.ok(data.subarray(i,i+4).equals(base.subarray((y*96+x)*4,(y*96+x)*4+4)),state+' base')}
  assert.ok(colors.size<=18);sheets++;frames+=a.frameCount;
 }console.log(`Validated actual PNG pixels: ${sheets} sheets, ${frames} frames, binary alpha, <=18 colors, clear edges, locked neck base.`)})().catch(e=>{console.error(e);process.exitCode=1});

@@ -133,6 +133,21 @@ function featherFan(src,species){
   line(out,14,16,22,12,hex(cfg.base));
   return out;
 }
+function tuckedBody(src,species){
+  // Preserve the whole abdomen and tail. Only the standing feet are replaced.
+  // Heron's lower belly continues well below row 79; a horizontal crop cut it off.
+  const dst=blit(blank(),src,0,0,95,species==='heron'?80:79);
+  if(species==='heron'){
+    for(const [y,left,right]of [[81,33,58],[82,36,54]]){
+      for(let x=left;x<=right;x++)set(dst,x,y,x===left||x===right?dark.heron:hex('b5b5b2'));
+    }
+    line(dst,41,83,50,83,dark.heron);
+    line(dst,37,81,41,82,hex('d0b46a'));line(dst,52,81,55,80,hex('d0b46a'));
+  }else{
+    line(dst,42,79,46,80,hex('403a54'));line(dst,54,79,58,80,hex('403a54'));
+  }
+  return dst;
+}
 function wing(src,species,angle,spread=1,tuck=true){
   const cfg=wingPoses[species],fan=featherFan(src,species),dst=blank(),[px,py]=wingPoses.pivot;
   function layer(root,theta,size,far){
@@ -144,7 +159,7 @@ function wing(src,species,angle,spread=1,tuck=true){
   }
   // Far wing is smaller and offset behind the body, not a mirrored pair of horns.
   layer([cfg.root[0]+11,cfg.root[1]-3],-angle*.8,.72*spread,true);
-  blit(dst,src,0,0,95,tuck?79:95);
+  blit(dst,tuck?tuckedBody(src,species):src,0,0,95,95);
   layer(cfg.root,angle,spread,false);
   return dst;
 }
@@ -230,7 +245,8 @@ async function spriteAssets() {
     const src = species === 'crow' ? crow : rest;
     const close = blink(src, species);
     const idle = [src, src, src, upperWarp(src, {sx: 1.025}), src, src];
-    const hop = [0, -2, -5, -7, -5, -2, 0].map(y => move(src, 0, y));
+    // Height is simulated by the engine, never duplicated as a sprite offset.
+    const hop = [src,crouch(src,.35),src,tuckedBody(src,species),src,crouch(src,.35),src];
     const flap=wingPoses.angles.map(angle=>wing(src,species,angle));
     const carriedFlap=wingPoses.angles.map(angle=>wing(src,species,angle,1,false));
     const sleep = [upperWarp(close, {sx: 1.04, sy: .91}), upperWarp(close, {sx: 1.06, sy: .90})];
@@ -248,7 +264,7 @@ async function spriteAssets() {
       idle: [idle, 6, true],
       blink: [[src, close, close, src], 10, false],
       walk: [walk, species === 'crow' ? 10 : 6, true, null, [{frame: 1, sound: 'step'}, {frame: 4, sound: 'step'}]],
-      hop: [hop, 10, false, 'idle', [{frame: 1, sound: 'flap'}]],
+      hop: [hop, 10, false, 'idle', [{frame: 5, sound: 'step'}]],
       takeoff: [[src,crouch(src,.5),folded,wing(src,species,0,.6),wing(src,species,24,.8),wing(src,species,45),flap[0]], 12, false, 'fly', [{frame: 1, sound: 'flap'}]],
       fly: [flap, 12, true, null, [{frame: 0, sound: 'flap'}]],
       land: [[wing(src,species,10),wing(src,species,5,.8,false),wing(src,species,0,.55,false),src,crouch(src,.5),src], 12, false, 'idle'],
@@ -279,8 +295,9 @@ async function spriteAssets() {
       one_leg_stand: [[oneLeg(src), oneLeg(upperWarp(src, {sx: 1.025}))], 6, true],
       stare: [[src, src, src, close, src], 6, false],
     });
-    const inspect=[...walk,src,folded,...flap,src];
-    await sharp(sheetPixels(inspect),{raw:{width:W*inspect.length,height:H,channels:4}}).png().toFile(path.join(root,'assets/animation-source',species+'-motion-preview.png'));
+    const inspect=[...walk,...hop,src,folded,...flap,src],columns=4,rows=Math.ceil(inspect.length/columns),grid=Buffer.alloc(W*columns*H*rows*4);
+    for(let f=0;f<inspect.length;f++)for(let y=0;y<H;y++)inspect[f].copy(grid,((Math.floor(f/columns)*H+y)*W*columns+(f%columns)*W)*4,y*W*4,(y+1)*W*4);
+    await sharp(grid,{raw:{width:W*columns,height:H*rows,channels:4}}).resize(W*columns*2,H*rows*2,{kernel:'nearest'}).png().toFile(path.join(root,'assets/animation-source',species+'-motion-preview.png'));
     fs.mkdirSync(path.join(gameRoot, species), {recursive: true});
     manifest[species] = {name: species === 'crow' ? '小黑' : '小夜', animations: {}};
     for (const [state, [frames, fps, loop, next, soundFrames]] of Object.entries(definitions)) {

@@ -109,8 +109,8 @@
         "next": "idle",
         "soundFrames": [
           {
-            "frame": 1,
-            "sound": "flap"
+            "frame": 5,
+            "sound": "step"
           }
         ]
       },
@@ -508,8 +508,8 @@
         "next": "idle",
         "soundFrames": [
           {
-            "frame": 1,
-            "sound": "flap"
+            "frame": 5,
+            "sound": "step"
           }
         ]
       },

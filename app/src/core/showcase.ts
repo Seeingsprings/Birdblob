@@ -9,5 +9,5 @@ export function showcasePose(source:Bird,seconds:number,playing:boolean):Bird{
   else if(seconds<3){state='carry_item';elapsed-=2.1}
   else{state='showoff';elapsed-=3}
  }
- return {...source,id:'collection-preview',x,y:184,direction:1,state,elapsed,targetX:160,targetItem:undefined,task:undefined,speech:undefined,flight:undefined,pendingCommand:undefined};
+ return {...source,id:'collection-preview',x,y:184,surfaceY:184,altitude:0,fall:undefined,hop:undefined,direction:1,state,elapsed,targetX:160,targetItem:undefined,task:undefined,speech:undefined,flight:undefined,pendingCommand:undefined};
 }

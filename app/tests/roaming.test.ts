@@ -32,3 +32,6 @@ test('old saves default to bottom and corrupt new profile fields preserve collec
  }
 });
 test('recall reaches the bottom and keeps the selected freedom setting',()=>{const e=make(),b=e.birds[0];e.setRoaming(b.id,'desktop');e.drag(b.id,400,330);e.release(b.id);advance(e,1);e.recall(b.id);advance(e,4);assert.equal(b.y,e.ground);assert.equal(b.altitude,0);assert.equal(b.roaming,'desktop')});
+test('resizing a nearby bird keeps both its anchor and stable position within the resized region',()=>{
+ const e=make(),b=e.birds[0];e.setRoaming(b.id,'nearby');e.drag(b.id,600,400);e.release(b.id);advance(e,1);b.x+=200;b.targetX=b.x;e.resize(2800,1800);assert.ok(reachable(b,{x:b.x,y:b.surfaceY},e));e.resize(320,360);assert.ok(reachable(b,{x:b.x,y:b.surfaceY},e));assert.equal(b.altitude,0);
+});

@@ -28,7 +28,7 @@ export class SpriteRenderer {
       }this.sheets.set(def.file,{image,masks});
     }));return this.manifest;
   }
-  definition(b:Bird){return this.manifest[b.species].animations[b.state]||this.manifest[b.species].animations.idle}
+  definition(b:Bird){return this.manifest[b.species].animations[b.state==='land'&&b.fall&&!b.fall.settled?'dragged':b.state]||this.manifest[b.species].animations.idle}
   frame(b:Bird,def=this.definition(b)){const frame=Math.floor(b.elapsed*def.fps);return def.loop?frame%def.frameCount:Math.min(def.frameCount-1,frame)}
   rects(b:Bird,scale:number):Rect[]{
     const def=this.definition(b),loaded=this.sheets.get(def.file);if(!loaded)return [];
