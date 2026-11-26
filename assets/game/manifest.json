@@ -380,12 +380,7 @@
           "y": 86
         },
         "next": "idle",
-        "soundFrames": [
-          {
-            "frame": 1,
-            "sound": "collect"
-          }
-        ]
+        "soundFrames": []
       },
       "gift_item": {
         "file": "/assets/game/crow/gift_item.png",

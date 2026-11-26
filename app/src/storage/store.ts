@@ -28,7 +28,7 @@ export function cleanSave(raw:unknown):SaveData {
   return {version:2,settings,collection,profiles:migrateProfiles(obj.profiles,settings.birds)};
 }
 export function loadSave(storage:Pick<Storage,'getItem'>|undefined):SaveData{
-  for(const key of [STORAGE_KEY,LEGACY_KEY])try{const raw=storage?.getItem(key);if(raw){const parsed=JSON.parse(raw);if(parsed&&typeof parsed==='object'&&(parsed.version===1||parsed.version===2))return cleanSave(parsed)}}catch{/* Try preserved legacy data. */}
+  for(const key of [STORAGE_KEY,LEGACY_KEY])try{const raw=storage?.getItem(key);if(raw){const parsed=JSON.parse(raw);if(parsed&&typeof parsed==='object'&&(parsed.version===1||parsed.version===2)&&parsed.settings&&typeof parsed.settings==='object'&&Array.isArray(parsed.collection))return cleanSave(parsed)}}catch{/* Try preserved legacy data. */}
   return cleanSave(null);
 }
 export function saveData(storage:Pick<Storage,'setItem'>|undefined,data:SaveData):boolean{try{storage?.setItem(STORAGE_KEY,JSON.stringify(cleanSave(data)));return !!storage}catch{return false}}

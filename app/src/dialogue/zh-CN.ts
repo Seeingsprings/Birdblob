@@ -116,6 +116,7 @@ export default {
     ]
   },
   "heron": {
+    "meet_noisy": ["你好吵。"],
     "idle": [
       "……",
       "嗯。",

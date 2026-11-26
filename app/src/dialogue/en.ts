@@ -116,6 +116,7 @@ export default {
     ]
   },
   "heron": {
+    "meet_noisy": ["You are noisy."],
     "idle": [
       "...",
       "Mhm.",

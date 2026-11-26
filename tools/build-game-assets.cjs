@@ -240,7 +240,7 @@ async function spriteAssets() {
       shiny_excite: [hop, 12, false, 'walk', [{frame: 1, sound: 'shiny'}]],
       pickup_item: [eatFrames(src, species), 10, false, 'carry_item', [{frame: 2, sound: 'peck'}]],
       carry_item: [walk, 10, true],
-      showoff: [[src, upperWarp(src, {sx: 1.04, dy: -1}), src, upperWarp(src, {sx: 1.04, dy: -1})], 8, false, 'idle', [{frame: 1, sound: 'collect'}]],
+      showoff: [[src, upperWarp(src, {sx: 1.04, dy: -1}), src, upperWarp(src, {sx: 1.04, dy: -1})], 8, false, 'idle'],
       gift_item: [eatFrames(src, species), 8, false],
     });
     else Object.assign(definitions, {

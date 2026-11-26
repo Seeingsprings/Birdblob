@@ -1,0 +1,8 @@
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');let sharp;try{sharp=require('sharp')}catch{sharp=require(path.join(process.env.BIRD_IMAGE_MODULES||'C:/Program Files/WindowsApps/OpenAI.CodexPrimaryRuntime.v26-1123-915-0_26.1123.915.0_x64__3k8sg7r9htsxt/dependencies/node/node_modules','sharp'))}
+const root=path.resolve(__dirname,'..');
+(async()=>{const manifest=JSON.parse(fs.readFileSync(path.join(root,'assets/game/manifest.json'))),base=await sharp(path.join(root,'assets/birds/night-heron-rest.png')).ensureAlpha().raw().toBuffer();let sheets=0,frames=0;
+for(const [species,c] of Object.entries(manifest))for(const [state,a] of Object.entries(c.animations)){
+ const {data,info}=await sharp(path.join(root,a.file)).ensureAlpha().raw().toBuffer({resolveWithObject:true});assert.equal(info.width,96*a.frameCount);assert.equal(info.height,96);const colors=new Set();
+ for(let f=0;f<a.frameCount;f++)for(let y=0;y<96;y++)for(let x=0;x<96;x++){const i=(y*info.width+f*96+x)*4,alpha=data[i+3];assert.ok(alpha===0||alpha===255);if(alpha){colors.add(data.subarray(i,i+3).toString('hex'));assert.ok(x>0&&x<95&&y>0&&y<95,`${species}/${state} edge`)}if(species==='heron'&&state.startsWith('neck_')&&y>=62)assert.ok(data.subarray(i,i+4).equals(base.subarray((y*96+x)*4,(y*96+x)*4+4)),state+' base')}
+ assert.ok(colors.size<=18);sheets++;frames+=a.frameCount;
+}console.log(`Validated actual PNG pixels: ${sheets} sheets, ${frames} frames, binary alpha, <=18 colors, clear edges, locked neck base.`)})().catch(e=>{console.error(e);process.exitCode=1});

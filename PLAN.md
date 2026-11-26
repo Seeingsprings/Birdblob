@@ -46,4 +46,14 @@ Retain original tests; cover motion completion/interruption, food/dialogue condi
 - [x] Stage 3 — motion: editable species wing outlines, distinct feet/crouch/flight/landing; safe curved flight and manual/autonomous commands. Reviewed motion contact sheets; 50 sheets / 258 frames, <=16 colors, binary alpha, neck base locked. Typecheck and 21 tests passed.
 - [x] Stage 4 — intentions/gifts: per-bird status card, mild intention weights, active-time snapshots, click-once temporary gifts with cooldown/expiry and owner cleanup. Typecheck passed; 24/24 tests passed, including offline invariance and unchanged collection.
 - [x] Stage 5 — habitats/capture: shared pixel scenes/bubble layout, visual wetland/woodland, frozen reverse-drag/move/corner-adjust/preview/PNG capture with optional bubbles and cleanup. 27/27 tests; Web/offline build and offline structure passed. Isolated Electron Chromium integration passed: habitat, large UI, real sprite menu, status card, reverse selection, PNG download, blur cleanup, 390px layout and English capture. Evidence in output/qa. Existing private Chrome was not accessed after review rejection.
-- [ ] Stage 6 — regression/delivery
+- [x] Stage 6 — regression/delivery: TypeScript and all 30 tests passed; six birds ran 30 simulated minutes. Actual PNG pixel validation, Web/offline builds, offline structure, final isolated Chromium and real main/preload integration passed. Fixed resize redraw/path cleanup, focus trapping and duplicate collection sound. Windows 0.2.0 portable built with compression level 1; packaged-file verification and commit-based source archive are recorded in output/delivery.json. Native OS passthrough recheck was stopped because the capture tool returned an unreliable target image; physical multi-monitor/DPI and file-protocol browser matrix remain explicitly unverified.
+
+## Commit milestones
+
+- Plan: 482751e
+- Stage 1: aa8747a
+- Stage 2: 0fb0642
+- Stage 3: 10a7c6f
+- Stage 4: 74e57d6
+- Stage 5: fa75f1a
+- Stage 6: final regression/delivery commit (git log; archive uses this HEAD).
