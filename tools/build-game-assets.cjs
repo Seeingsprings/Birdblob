@@ -113,16 +113,42 @@ function steps(src, species) {
     return out;
   });
 }
-function wing(src,species,pose){
-  const dst=blank(),points=wingPoses[species][pose];
-  const c=species==='crow'?hex('55537c'):hex('68758c');
-  const hl=species==='crow'?hex('686d9f'):hex('99a3b4');
-  const far=points.map(([x,y])=>[Math.min(91,96-x),y+2]);
-  polygon(dst,far,c,dark[species]);blit(dst,src,0,0,95,79);
-  polygon(dst,points,c,dark[species]);
-  line(dst,...points[1],...points[points.length-2],hl);
+// Pixel-authored feather fan, textured from the bird's existing folded wing.
+// Rotate the complete raster rather than drawing sharp flat vector-like spikes.
+function featherFan(src,species){
+  const cfg=wingPoses[species],mask=blank(),out=blank();
+  polygon(mask,wingPoses.outline,hex(cfg.base),dark[species]);
+  for(let y=1;y<=20;y++)for(let x=1;x<=31;x++){
+    if(!pixel(mask,x,y)[3])continue;
+    const edge=[[x-1,y],[x+1,y],[x,y-1],[x,y+1]].some(([xx,yy])=>!pixel(mask,xx,yy)[3]);
+    const [sx,sy,ex,ey]=cfg.sample,c=pixel(src,Math.round(sx+(ex-sx)*x/31),Math.round(sy+(ey-sy)*y/20));
+    let color=c[3]&&c[2]>=c[0]&&c[2]>=c[1]?c:hex(cfg.base);
+    if(y>12&&x<23)color=hex(cfg.shade);
+    if(edge&&x<27)color=dark[species];
+    set(out,x,y,color);
+  }
+  // Broad overlapping covert clusters; short staggered feather seams.
+  polygon(out,[[26,5],[20,4],[13,6],[8,10],[11,12],[19,10],[27,10]],hex(cfg.base),hex(cfg.base));
+  line(out,12,8,22,5,hex(cfg.highlight));line(out,9,13,17,10,hex(cfg.base));
+  line(out,14,16,22,12,hex(cfg.base));
+  return out;
+}
+function wing(src,species,angle,spread=1,tuck=true){
+  const cfg=wingPoses[species],fan=featherFan(src,species),dst=blank(),[px,py]=wingPoses.pivot;
+  function layer(root,theta,size,far){
+    const a=theta*Math.PI/180,cos=Math.cos(a),sin=Math.sin(a);
+    for(let y=1;y<95;y++)for(let x=1;x<95;x++){
+      const dx=x-root[0],dy=y-root[1],u=Math.round((dx*cos+dy*sin)/size+px),v=Math.round((-dx*sin+dy*cos)/size+py);
+      if(u<0||u>=W||v<0||v>=H)continue;const c=pixel(fan,u,v);if(c[3])set(dst,x,y,far?hex(cfg.shade):c);
+    }
+  }
+  // Far wing is smaller and offset behind the body, not a mirrored pair of horns.
+  layer([cfg.root[0]+11,cfg.root[1]-3],-angle*.8,.72*spread,true);
+  blit(dst,src,0,0,95,tuck?79:95);
+  layer(cfg.root,angle,spread,false);
   return dst;
 }
+
 function preen(src, species) {
   const yLimit = species === 'crow' ? 58 : 61;
   return [0, 1, 2, 1, 0, -1].map((shift) => {
@@ -205,8 +231,8 @@ async function spriteAssets() {
     const close = blink(src, species);
     const idle = [src, src, src, upperWarp(src, {sx: 1.025}), src, src];
     const hop = [0, -2, -5, -7, -5, -2, 0].map(y => move(src, 0, y));
-    const flap = [wing(src, species, 'up'), wing(src, species, 'out'), src,
-      wing(src, species, 'down'), src, wing(src, species, 'out')];
+    const flap=wingPoses.angles.map(angle=>wing(src,species,angle));
+    const carriedFlap=wingPoses.angles.map(angle=>wing(src,species,angle,1,false));
     const sleep = [upperWarp(close, {sx: 1.04, sy: .91}), upperWarp(close, {sx: 1.06, sy: .90})];
     const happy = [close, upperWarp(close, {sx: 1.05, sy: .97}), close,
       upperWarp(close, {sx: 1.025, sy: .99})];
@@ -223,15 +249,15 @@ async function spriteAssets() {
       blink: [[src, close, close, src], 10, false],
       walk: [walk, species === 'crow' ? 10 : 6, true, null, [{frame: 1, sound: 'step'}, {frame: 4, sound: 'step'}]],
       hop: [hop, 10, false, 'idle', [{frame: 1, sound: 'flap'}]],
-      takeoff: [[src,crouch(src,.5),folded,flap[0],flap[1],flap[0]], 10, false, 'fly', [{frame: 1, sound: 'flap'}]],
-      fly: [flap, 10, true, null, [{frame: 0, sound: 'flap'}]],
-      land: [[flap[1],flap[3],src,crouch(src,.5),src], 10, false, 'idle'],
+      takeoff: [[src,crouch(src,.5),folded,wing(src,species,0,.6),wing(src,species,24,.8),wing(src,species,45),flap[0]], 12, false, 'fly', [{frame: 1, sound: 'flap'}]],
+      fly: [flap, 12, true, null, [{frame: 0, sound: 'flap'}]],
+      land: [[wing(src,species,10),wing(src,species,5,.8,false),wing(src,species,0,.55,false),src,crouch(src,.5),src], 12, false, 'idle'],
       look_around: [look, 6, false],
       preen: [preen(src, species), 8, false],
       eat: [eatFrames(src, species), 8, false, 'idle', [{frame: 2, sound: 'peck'}, {frame: 4, sound: 'peck'}]],
       call: [call, 8, false, 'idle', [{frame: 1, sound: species + '_call'}]],
       pet_happy: [happy, 6, false, 'idle', [{frame: 1, sound: 'pet'}]],
-      dragged: [flap, 10, true, null, [{frame: 0, sound: 'flap'}]],
+      dragged: [carriedFlap, 12, true, null, [{frame: 0, sound: 'flap'}]],
       sleep: [sleep, 6, true],
       wake_up: [[sleep[0], close, src, upperWarp(src, {dy: -1}), src], 8, false],
     };

@@ -17,8 +17,12 @@ export function drawHabitat(ctx:CanvasRenderingContext2D,e:Engine){
 export function drawBubbles(ctx:CanvasRenderingContext2D,e:Engine){
  const size=e.settings.uiSize==='large'?18:16;ctx.font=`${size}px "Microsoft YaHei", "PingFang SC", sans-serif`;ctx.textBaseline='top';
  for(const b of layoutBubbles(e.birds,e.width,e.height,e.scale,size,s=>ctx.measureText(s).width)){
-  ctx.fillStyle='#41483e';ctx.fillRect(b.x,b.y,b.width,b.height);ctx.fillStyle='#fff8e7';ctx.fillRect(b.x+2,b.y+2,b.width-4,b.height-4);
-  const tail=Math.max(b.x+8,Math.min(b.x+b.width-16,b.bird.x));ctx.fillStyle='#41483e';ctx.fillRect(tail,b.y+b.height,8,8);ctx.fillStyle='#fff8e7';ctx.fillRect(tail+2,b.y+b.height-2,4,8);
+  // UI curves are deliberately smooth; character raster pixels remain untouched.
+  ctx.beginPath();ctx.roundRect(b.x+1,b.y+1,b.width-2,b.height-2,Math.min(15,b.height/3));
+  ctx.fillStyle='#fff8e7';ctx.fill();ctx.strokeStyle='#41483e';ctx.lineWidth=2;ctx.stroke();
+  const tail=Math.max(b.x+20,Math.min(b.x+b.width-20,b.bird.x)),bottom=b.y+b.height-1;
+  ctx.beginPath();ctx.moveTo(tail-7,bottom-1);ctx.quadraticCurveTo(tail-5,bottom+4,tail+1,bottom+9);ctx.quadraticCurveTo(tail+5,bottom+5,tail+7,bottom-1);
+  ctx.fill();ctx.stroke();ctx.fillRect(tail-6,bottom-3,12,4);
   ctx.fillStyle='#464b3f';b.lines.forEach((line,i)=>ctx.fillText(line,b.x+(b.width-ctx.measureText(line).width)/2,b.y+10+i*size*1.6));
  }
 }

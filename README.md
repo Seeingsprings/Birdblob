@@ -42,7 +42,7 @@ Node.js 22.12+，主目录 app/：
 
 app/src/core 管理状态、运动、意愿；dialogue 管理三语言台词及调度；animation 负责图集及像素命中；scene 共享背景和气泡布局；capture 负责冻结与裁切；ui/components 负责状态卡、场景、菜单、截图；storage 管理v2存档与v1备份迁移；electron 管理透明窗口与受限桥接。
 
-角色设计为项目原创AI辅助美术。新版动作以可编辑像素关键轮廓、脚步和身体姿态制作，源文件在 assets/animation-source，导出脚本不会覆盖源文件。50张图集共258帧，96×96、最多16色、二值透明；夜鹭伸颈保留粗颈，下半身第62行起固定。背景为原创代码绘制像素场景。12个WAV是原创合成音效，并非真实鸟种录音。
+角色设计为项目原创AI辅助美术。新版动作以可编辑像素关键轮廓、脚步和身体姿态制作，源文件在 assets/animation-source，导出脚本不会覆盖源文件。50张图集共286帧，96×96、最多16色、二值透明；夜鹭伸颈保留粗颈，下半身第62行起固定。背景为原创代码绘制像素场景。12个WAV是原创合成音效，并非真实鸟种录音。
 
     node tools/build-game-assets.cjs
     node tools/validate-game-assets.cjs
