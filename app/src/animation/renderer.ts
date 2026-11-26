@@ -1,3 +1,4 @@
+import {drawHabitat,drawBubbles} from '../scene/renderer';
 import type { Engine } from '../core/engine';
 import type { AnimationDef, Bird, Manifest } from '../core/types';
 import { treasures } from '../characters/config';
@@ -37,9 +38,10 @@ export class SpriteRenderer {
     ctx.save();ctx.translate(Math.round(b.x),Math.round(b.y));ctx.scale(b.direction*scale,scale);ctx.imageSmoothingEnabled=false;
     ctx.drawImage(loaded.image,this.frame(b,def)*96,0,96,96,-def.anchor.x,-def.anchor.y,96,96);ctx.restore();
   }
-  draw(canvas:HTMLCanvasElement,engine:Engine){
+  draw(canvas:HTMLCanvasElement,engine:Engine,options:{bubbles?:boolean;transparent?:boolean}={}){
     const ratio=window.devicePixelRatio||1,w=Math.round(engine.width*ratio),h=Math.round(engine.height*ratio);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
     const ctx=canvas.getContext('2d')!;ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,engine.width,engine.height);ctx.imageSmoothingEnabled=false;
+    if(!(options.transparent??!!window.birdDesktop))drawHabitat(ctx,engine);
     engine.gifts.forEach(g=>{drawItem(ctx,g.kind,g.x,g.y-5,3,engine.time);pixel(ctx,spark,g.x,g.y-35,1,'#e4c76f')});
     engine.items.forEach(item=>{if(engine.birds.some(b=>b.targetItem===item.id&&['carry_item','showoff','pickup_item'].includes(b.state)))return;drawItem(ctx,item.kind,item.x,item.y-4,3,engine.time)});
     [...engine.birds].sort((a,b)=>a.y-b.y).forEach(b=>{
@@ -47,11 +49,7 @@ export class SpriteRenderer {
       const item=engine.items.find(i=>i.id===b.targetItem);if(item&&['carry_item','showoff','pickup_item'].includes(b.state))drawItem(ctx,item.kind,b.x+b.direction*25*engine.scale,b.y-34*engine.scale,2,engine.time);
     });
     engine.effects.forEach(e=>{const remain=e.until-engine.time,offset=(1.5-remain)*20;ctx.globalAlpha=Math.min(1,remain*2);if(e.type==='heart')pixel(ctx,heart,e.x,e.y-offset,3,'#bb7f78');else pixel(ctx,spark,e.x,e.y-offset,3,'#e0ba62');ctx.globalAlpha=1});
-  }
-  photo(bird:Bird,card=false){
-    const canvas=document.createElement('canvas');canvas.width=card?480:384;canvas.height=card?480:384;const ctx=canvas.getContext('2d')!;ctx.imageSmoothingEnabled=false;
-    if(card){ctx.fillStyle='#f4eedf';ctx.fillRect(0,0,480,480);ctx.strokeStyle='#3f443b';ctx.lineWidth=4;ctx.strokeRect(18,18,444,444);ctx.fillStyle='#3f443b';ctx.font='16px monospace';ctx.fillText('BIRD.EXE  /  little moments',36,51);ctx.font='13px monospace';ctx.fillText(new Date().toLocaleDateString(),36,435)}
-    this.drawBird(ctx,{...bird,x:card?240:192,y:card?388:344},4);return canvas;
+    if(options.bubbles!==false&&engine.settings.bubbles)drawBubbles(ctx,engine);
   }
 }
 const heart=['0110110','1111111','1111111','0111110','0011100','0001000'];

@@ -1,7 +1,7 @@
 import { cpSync, existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 const root = path.resolve(import.meta.dirname, '..');
-for (const folder of ['game','audio','birds']) {
+for (const folder of ['game','audio','birds','habitats']) {
   const source = path.join(root,'../assets',folder);
   if (!existsSync(source)) {
     if (existsSync(path.join(root,'public/assets',folder))) continue;

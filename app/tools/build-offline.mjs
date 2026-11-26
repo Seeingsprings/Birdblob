@@ -9,7 +9,7 @@ const script=readFileSync(path.resolve(dist,scriptMatch[1]),'utf8').replace(/\n?
 const style=readFileSync(path.resolve(dist,styleMatch[1]),'utf8');
 const assets={};
 const mime={'.png':'image/png','.json':'application/json','.wav':'audio/wav'};
-for(const folder of ['game','audio','birds']){
+for(const folder of ['game','audio','birds','habitats']){
   const walk=(dir)=>{for(const entry of readdirSync(dir,{withFileTypes:true})){const file=path.join(dir,entry.name);if(entry.isDirectory())walk(file);else if(mime[path.extname(file)]&&!entry.name.includes('@')&&!(folder==='birds'&&!['crow.png','night-heron-rest.png','night-heron-curious.png','night-heron-tall.png'].includes(entry.name))){assets[path.relative(dist,file).split(path.sep).join('/')]='data:'+mime[path.extname(file)]+';base64,'+readFileSync(file).toString('base64')}}};
   walk(path.join(dist,'assets',folder));
 }
