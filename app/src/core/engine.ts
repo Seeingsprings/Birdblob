@@ -1,7 +1,7 @@
 import {updateIntentions,satisfy,intentionWeight} from './motivation';
 import {createFall,advanceFall} from './fall';
 import {AmbientTreasure} from './ambientTreasure';
-import {fitPoint,roamingPoint,reachable,itemPoint,fitRoamingPoint} from './roaming';
+import {fitPoint,roamingPoint,reachable,itemPoint,fitRoamingPoint,birdMargin} from './roaming';
 import type {RoamingMode} from './types';
 import type {DisplayGift} from './types';
 import {flightPlan,flightPoint,hopPoint,type BirdCommand} from './motion';
@@ -33,7 +33,7 @@ export class Engine {
   }
   get ground(){return Math.max(86,this.height-28)}
   get scale(){return Math.max(1,Math.min(this.settings.scale,Math.floor((this.width-16)/92),Math.floor((this.ground-8)/86)))}
-  get margin(){return 30*this.scale}
+  get margin(){return birdMargin*this.scale}
   private range(a:number,b:number){return a+this.random()*(b-a)}
   private sound(name:string,bird?:Species){this.onSound({name,bird})}
   snapshot():SaveData{this.settings.birds=this.birds.map(b=>b.species);return {version:2,settings:structuredClone(this.settings),collection:structuredClone(this.collection),profiles:this.birds.map(b=>({id:b.id,species:b.species,intentions:{...b.intentions},roaming:b.roaming,perch:{...b.perch},anchor:{...b.anchor}}))}}

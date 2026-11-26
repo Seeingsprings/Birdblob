@@ -1,7 +1,8 @@
 import type {Bird,Point,RoamingMode} from './types';import {clamp} from './motion';
 export interface RoamingSpace {width:number;ground:number;scale:number}
+export const birdMargin=34;
 export function fitPoint(p:Point,s:RoamingSpace,mode:RoamingMode):Point{
- const margin=30*s.scale,minY=Math.min(s.ground,85*s.scale+8);
+ const margin=birdMargin*s.scale,minY=Math.min(s.ground,85*s.scale+8);
  return {x:clamp(p.x,margin,s.width-margin),y:mode==='bottom'?s.ground:clamp(p.y,minY,s.ground)};
 }
 export function roamingPoint(b:Bird,s:RoamingSpace,random:()=>number,wide=false):Point{

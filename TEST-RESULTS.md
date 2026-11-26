@@ -1,4 +1,42 @@
-# Bird.exe 0.3.0 验证记录 — 2026-11-26
+# Bird.exe 0.4.0 验证记录 — 2026-11-26
+
+## 0.4.0 本轮结果
+
+起始工作区干净，基线 a6fa217。方案保存在 PLAN.md；阶段一4de11e5，阶段二ea44b96，阶段三06e5e0f，均为独立本地提交，不推送。
+
+- 60/60测试及TypeScript通过；原45项全部保留。原六鸟30模拟分钟与新增六鸟混合活动范围30模拟分钟均通过，不是实际挂机时长。
+- 菜单144组独立界面检查：四角、标准/大字、简繁英、展开/收起，以及1280×960、390×844、320×360；顶部立即显示四项状态，整体不越出屏幕。
+- 每鸟范围独立、220 DIP边界、二维走动与高处拾取、拖拽/切换/移除释放、唯一收藏提交、旧v1/v2迁移、稳定位置重启恢复和缩放夹取通过。
+- 固定1/120秒步长下落在30/60/120 FPS采样一致；力度/回弹极值、暂停、重拖、抚摸中断、排队指令、缩放清理通过。设置变化不改变飞行/跳跃节奏。
+- UI实际操作验证两个滑杆、独立动画试落、恢复默认、预览不改变真实鸟/收藏、自由模式附近落地和附近食物拾取。
+- 两鸟真实跳跃高度与位移通过；手动指令只一次，自主乌鸦至多3连跳。飞行像素增加腹部语义校验，实际50图集286帧、二值透明、最多16实际色、夜鹭颈部底部保持一致。已查看两鸟2×动作网格和实际跳跃/试落截图。
+- Web及直接file://离线HTML通过背景、大字、右键、意愿卡、反向框选、预览、实际PNG下载、失焦取消、窄屏英文。收藏专项覆盖排序、重载、数量/首次日期、三语言及无乌鸦。
+- 源码和最终ASAR的主进程/preload/renderer测试通过，验证透明、sandbox、置顶开关、面板、截图取消及焦点清理。最终便携EXE使用独立存档启动，只查询自身loopback目标列表；这是启动smoke，不等于原生鼠标验收。
+- EXE与便携启动器七种夜鹭图标资源逐字节验证；包内文件与最终构建、归档提交、SHA-256见output/delivery.json。旧0.3.0包保留，新交付0.4.0另名，压缩等级1。
+
+修复了恢复位置过早按初始化视口夹取、附近活动范围缩放后超距、预览坐标残留、移除目标/托盘打开面板时的旧菜单输入状态。最终像素测量发现展开翅膀超出旧30像素边距，统一调整为34逻辑像素并重建验证；无需窗口架构或原生依赖变更。
+
+**原生验收限制：** 本轮未完成两鸟各20次真实鼠标拖拽、透明空白真实点击穿透和物理多显示器/DPI矩阵。0.3.0的用户定位性确认不能作为0.4.0完整实机验收；历史原生捕获工具曾返回非目标窗口，本轮没有继续用它读取其他应用。截图证据均来自本项目独立窗口的capturePage。
+
+专项命令：
+
+    cd app
+    node --import tsx --test tests/*.test.ts
+    node node_modules/typescript/bin/tsc --noEmit
+    node node_modules/electron/cli.js tools/menu-qa.cjs
+    node node_modules/electron/cli.js tools/roaming-qa.cjs
+    node node_modules/electron/cli.js tools/collection-qa.cjs
+    node node_modules/electron/cli.js tools/browser-qa.cjs
+    node node_modules/electron/cli.js tools/desktop-qa.cjs --packaged
+
+    cd ..
+    node tools/validate-game-assets.cjs
+    node tools/check-exe-icons.cjs
+    ./tools/package-smoke.ps1
+
+---
+
+# 0.3.0 历史验证记录
 
 ## 0.3.0 本轮结果
 
