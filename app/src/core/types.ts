@@ -19,9 +19,10 @@ export interface Bird {
   state:BirdState; elapsed:number; duration:number; targetX:number;
   targetItem?:string; task?:'shiny'|'food'; speech?:Bubble;
   nextSpeech:number; nextCall:number; lastLine?:string; clicks:number; lastClick:number;
-  intentions:Intentions;pendingCommand?:BirdCommand;manual?:boolean;flight?:Flight;landFrom?:number;wasDragged?:boolean;
+  intentions:Intentions;pendingCommand?:BirdCommand;manual?:boolean;flight?:Flight;landFrom?:number;wasDragged?:boolean;nextGift?:number;
 }
 export interface Item { id:string; kind:string; type:'shiny'|'food'; x:number; y:number; claimedBy?:string }
+export interface DisplayGift {id:string;owner:string;kind:string;x:number;y:number;until:number}
 export interface Effect { id:number; type:'heart'|'sparkle'|'note'; x:number; y:number; until:number }
 export interface AnimationDef { file:string; frameWidth:number; frameHeight:number; frameCount:number; fps:number; loop:boolean; anchor:{x:number;y:number}; next:BirdState|null; soundFrames?:{frame:number;sound:string}[] }
 export type Manifest=Record<Species,{animations:Record<BirdState,AnimationDef>}>;

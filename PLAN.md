@@ -44,6 +44,6 @@ Retain original tests; cover motion completion/interruption, food/dialogue condi
 - [x] Stage 1 — foundation: v2 migration preserves v1 backup, stable per-bird profiles and independent pause reasons. Typecheck passed; 15/15 tests passed (original 12 plus migration/pause coverage).
 - [x] Stage 2 — UI/dialogue: standard/large typography independent of sprites; contextual CN/TW/EN banks, recent history, priority and cancelable heron delays. Typecheck passed; 18/18 tests passed. Browser layout review is scheduled with final integration.
 - [x] Stage 3 — motion: editable species wing outlines, distinct feet/crouch/flight/landing; safe curved flight and manual/autonomous commands. Reviewed motion contact sheets; 50 sheets / 258 frames, <=16 colors, binary alpha, neck base locked. Typecheck and 21 tests passed.
-- [ ] Stage 4 — intentions/gifts
+- [x] Stage 4 — intentions/gifts: per-bird status card, mild intention weights, active-time snapshots, click-once temporary gifts with cooldown/expiry and owner cleanup. Typecheck passed; 24/24 tests passed, including offline invariance and unchanged collection.
 - [ ] Stage 5 — habitats/capture
 - [ ] Stage 6 — regression/delivery

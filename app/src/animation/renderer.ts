@@ -30,6 +30,7 @@ export class SpriteRenderer {
     const def=this.definition(b),loaded=this.sheets.get(def.file);if(!loaded)return [];
     return loaded.masks[this.frame(b,def)].map(r=>({x:Math.round(b.x+(b.direction===1?r.x-def.anchor.x:def.anchor.x-r.x-r.width)*scale),y:Math.round(b.y+(r.y-def.anchor.y)*scale),width:r.width*scale,height:r.height*scale}));
   }
+  hitGift(engine:Engine,x:number,y:number){return engine.gifts.find(g=>Math.abs(x-g.x)<22&&y>=g.y-38&&y<=g.y+6)}
   hit(engine:Engine,x:number,y:number){return [...engine.birds].reverse().find(b=>this.rects(b,engine.scale).some(r=>x>=r.x&&x<r.x+r.width&&y>=r.y&&y<r.y+r.height))}
   drawBird(ctx:CanvasRenderingContext2D,b:Bird,scale:number){
     const def=this.definition(b),loaded=this.sheets.get(def.file);if(!loaded)return;
@@ -39,6 +40,7 @@ export class SpriteRenderer {
   draw(canvas:HTMLCanvasElement,engine:Engine){
     const ratio=window.devicePixelRatio||1,w=Math.round(engine.width*ratio),h=Math.round(engine.height*ratio);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
     const ctx=canvas.getContext('2d')!;ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,engine.width,engine.height);ctx.imageSmoothingEnabled=false;
+    engine.gifts.forEach(g=>{drawItem(ctx,g.kind,g.x,g.y-5,3,engine.time);pixel(ctx,spark,g.x,g.y-35,1,'#e4c76f')});
     engine.items.forEach(item=>{if(engine.birds.some(b=>b.targetItem===item.id&&['carry_item','showoff','pickup_item'].includes(b.state)))return;drawItem(ctx,item.kind,item.x,item.y-4,3,engine.time)});
     [...engine.birds].sort((a,b)=>a.y-b.y).forEach(b=>{
       this.drawBird(ctx,b,engine.scale);
