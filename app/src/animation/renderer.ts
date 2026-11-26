@@ -14,7 +14,10 @@ export class SpriteRenderer {
     const res=await fetch(assetUrl('assets/game/manifest.json'));if(!res.ok)throw new Error('角色清单加载失败');this.manifest=await res.json();
     const defs=Object.values(this.manifest).flatMap(c=>Object.values(c.animations));
     await Promise.all([...new Map(defs.map(d=>[d.file,d])).values()].map(async(def)=>{
-      const image=new Image();image.src=assetUrl(def.file);await image.decode();
+      const image=new Image();
+      // Cached detached images can leave decode() pending after an Electron
+      // reload. Load completion plus canvas readback gives us decoded pixels.
+      await new Promise<void>((resolve,reject)=>{image.onload=()=>resolve();image.onerror=()=>reject(new Error('角色图片加载失败：'+def.file));image.src=assetUrl(def.file);if(image.complete&&image.naturalWidth>0)resolve()});
       if(image.width!==def.frameWidth*def.frameCount||image.height!==def.frameHeight)throw new Error('素材帧尺寸不一致：'+def.file);
       const canvas=document.createElement('canvas');canvas.width=image.width;canvas.height=image.height;const ctx=canvas.getContext('2d',{willReadFrequently:true})!;ctx.drawImage(image,0,0);const data=ctx.getImageData(0,0,image.width,image.height).data;
       const masks:Rect[][]=[];for(let f=0;f<def.frameCount;f++){

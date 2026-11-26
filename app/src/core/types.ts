@@ -7,6 +7,7 @@ export interface Settings {
   activity:number; language:Language; background:'sage'|'sand'|'night';
   alwaysOnTop:boolean; nicknames:Record<Species,string>; birds:Species[];
   uiSize:'standard'|'large'; habitat:'simple'|'wetland'|'woodland';
+  autoTreasure:boolean; collectionOrder:string[];
 }
 export interface Treasure { kind:string; count:number; discoveredAt:string }
 export type IntentionKey='food'|'closeness'|'exploration'|'rest';

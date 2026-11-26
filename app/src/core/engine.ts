@@ -1,4 +1,5 @@
 import {updateIntentions,satisfy,intentionWeight} from './motivation';
+import {AmbientTreasure} from './ambientTreasure';
 import type {DisplayGift} from './types';
 import {flightPlan,flightPoint,type BirdCommand} from './motion';
 import {DialogueController, type DialogueEvent} from '../dialogue/controller';
@@ -13,6 +14,7 @@ const defaultTimes:Partial<Record<BirdState,number>>={blink:.5,hop:.75,preen:1.8
 const interactive=new Set<BirdState>(['crouch_down','crouch_hold','stand_up','takeoff','dragged','pet_happy','eat','pickup_item','carry_item','showoff','gift_item','neck_extend','neck_hold','neck_retract','neck_super_extend','neck_super_hold','neck_super_retract']);
 type Scheduled={at:number;birds:string[];run:()=>void};
 export class Engine {
+  private ambientTreasure:AmbientTreasure;private lastFinder?:string;
   gifts:DisplayGift[]=[];private nextAutosave=10;
   birds:Bird[]=[];items:Item[]=[];effects:Effect[]=[];time=0;width=1000;height=460;private pauseReasons=new Set<string>();
   get paused(){return this.pauseReasons.size>0}
@@ -22,6 +24,7 @@ export class Engine {
   onSound:(event:SoundEvent)=>void=()=>{};onSave:(data:SaveData)=>void=()=>{};
   private dialogue=new DialogueController();private counter=0;private scheduled:Scheduled[]=[];private pairAt=30;private dayHour=12;
   constructor(data:SaveData,public random:()=>number=Math.random,public now:()=>Date=()=>new Date()){
+    this.ambientTreasure=new AmbientTreasure(random);
     this.settings=structuredClone(data.settings);this.collection=structuredClone(data.collection);
     this.dayHour=this.now().getHours();data.settings.birds.forEach((s,i)=>{const b=this.addBird(s,false)!;const profile=data.profiles?.[i];if(profile){b.id=profile.id;b.intentions={...profile.intentions}}});
   }
@@ -101,11 +104,22 @@ export class Engine {
     const selected=kind||(type==='shiny'?treasures[Math.floor(this.random()*treasures.length)].id:foods[Math.floor(this.random()*foods.length)].id);
     const item:Item={id:'item-'+(++this.counter),kind:selected,type,x:limit(x??this.range(this.margin,this.width-this.margin),18,this.width-18),y:this.ground};this.items.push(item);if(type==='shiny')this.sound('shiny');return item;
   }
-  private findItem(b:Bird){
+  private findItem(b:Bird,preferredId?:string){
     if(b.manual||b.y<this.ground||interactive.has(b.state)||b.state==='sleep'||b.state==='land'||b.state==='fly'||b.targetItem)return;
     const candidates=this.items.filter(i=>!i.claimedBy&&(i.type==='shiny'?b.species==='crow':foods.find(f=>f.id===i.kind)?.species===b.species)).sort((a,c)=>Math.abs(a.x-b.x)-Math.abs(c.x-b.x));
-    const item=candidates[0];if(!item)return;item.claimedBy=b.id;b.targetItem=item.id;b.task=item.type==='shiny'?'shiny':'food';b.targetX=limit(item.x,this.margin,this.width-this.margin);b.direction=b.targetX>=b.x?1:-1;
+    const item=preferredId?candidates.find(i=>i.id===preferredId):candidates[0];if(!item)return;item.claimedBy=b.id;b.targetItem=item.id;b.task=item.type==='shiny'?'shiny':'food';b.targetX=limit(item.x,this.margin,this.width-this.margin);b.direction=b.targetX>=b.x?1:-1;
     if(b.task==='shiny'){this.enter(b,'shiny_notice');this.say(b,this.random()<.25?'received':'shiny')}else {this.enter(b,'walk',60);if(item.kind==='fish')this.say(b,'fish')}
+  }
+  private findAmbientTreasure(dt:number){
+    const due=this.ambientTreasure.advance(dt,this.settings.autoTreasure,this.birds.some(b=>b.species==='crow'));
+    if(!due||this.items.length>=16||this.items.some(i=>i.type==='shiny'))return;
+    const available=this.birds.filter(b=>b.species==='crow'&&b.y===this.ground&&!b.manual&&!b.targetItem&&['idle','blink','look_around','preen'].includes(b.state));
+    const b=available.find(b=>b.id!==this.lastFinder)||available[0];if(!b)return;
+    const kind=treasures[Math.min(treasures.length-1,Math.floor(this.random()*treasures.length))].id;
+    const offset=this.random()<.5?-90:90,x=limit(b.x+offset,this.margin,this.width-this.margin);
+    const item=this.spawn('shiny',kind,x);if(!item)return;
+    // Let the selected crow claim before another idle crow can reserve it.
+    this.findItem(b,item.id);this.lastFinder=b.id;this.ambientTreasure.discovered();
   }
   private complete(b:Bird){
     const state=b.state;
@@ -145,6 +159,7 @@ export class Engine {
   tick(seconds:number){
     if(this.paused)return;const dt=limit(seconds,0,.1);this.time+=dt;this.dialogue.tick(this.time);this.gifts=this.gifts.filter(g=>g.until>this.time);if(this.time>=this.nextAutosave){this.nextAutosave=this.time+10;this.persist()}
     this.effects=this.effects.filter(e=>e.until>this.time);
+    this.findAmbientTreasure(dt);
     const due=this.scheduled.filter(s=>s.at<=this.time);this.scheduled=this.scheduled.filter(s=>s.at>this.time);due.forEach(s=>s.run());
     for(const b of this.birds){
       updateIntentions(b,dt);if(b.speech&&b.speech.until<=this.time)b.speech=undefined;

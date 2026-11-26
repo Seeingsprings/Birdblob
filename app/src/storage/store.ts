@@ -1,9 +1,10 @@
 import type { SaveData, Settings, Treasure } from '../core/types';
 import { treasures } from '../characters/config';
 import {migrateProfiles} from './migrations';
+import {cleanCollectionOrder} from '../core/collection';
 export const STORAGE_KEY='bird.exe.v2';
 export const LEGACY_KEY='bird.exe.v1';
-export const defaults:Settings={volume:0.2,muted:false,autoCalls:true,bubbles:true,scale:3,activity:0.6,language:'zh-CN',background:'sage',uiSize:'standard',habitat:'simple',alwaysOnTop:true,nicknames:{crow:'小黑',heron:'小夜'},birds:['crow','heron']};
+export const defaults:Settings={volume:0.2,muted:false,autoCalls:true,bubbles:true,scale:3,activity:0.6,language:'zh-CN',background:'sage',uiSize:'standard',habitat:'simple',alwaysOnTop:true,nicknames:{crow:'小黑',heron:'小夜'},birds:['crow','heron'],autoTreasure:true,collectionOrder:cleanCollectionOrder(null)};
 const clamp=(n:unknown,min:number,max:number,fallback:number)=>typeof n==='number'&&Number.isFinite(n)?Math.min(max,Math.max(min,n)):fallback;
 export function cleanSave(raw:unknown):SaveData {
   const obj=(raw&&typeof raw==='object'?raw:{}) as Partial<SaveData>;
@@ -11,6 +12,8 @@ export function cleanSave(raw:unknown):SaveData {
   const settings:Settings={...defaults,...s,volume:clamp(s.volume,0,1,.2),scale:Math.round(clamp(s.scale,2,4,3)),activity:clamp(s.activity,0,1,.6),
     muted:typeof s.muted==='boolean'?s.muted:false,autoCalls:typeof s.autoCalls==='boolean'?s.autoCalls:true,bubbles:typeof s.bubbles==='boolean'?s.bubbles:true,
     uiSize:s.uiSize==='large'?'large':'standard',
+    autoTreasure:typeof s.autoTreasure==='boolean'?s.autoTreasure:true,
+    collectionOrder:cleanCollectionOrder(s.collectionOrder),
     habitat:['simple','wetland','woodland'].includes(String(s.habitat))?s.habitat!:'simple',
     alwaysOnTop:typeof s.alwaysOnTop==='boolean'?s.alwaysOnTop:true,
     language:['zh-CN','zh-TW','en'].includes(String(s.language))?s.language!:'zh-CN',
