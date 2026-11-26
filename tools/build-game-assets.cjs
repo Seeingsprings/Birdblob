@@ -1,0 +1,342 @@
+/* Bird.exe production asset exporter. Original character art: assets/birds.
+ * Frames below are deterministic pixel animation derived from that artwork,
+ * not separately hand-painted images. No antialiasing or new colors are used.
+ * Audio is original game synthesis, never a real species recording.
+ */
+const fs = require('node:fs');
+const path = require('node:path');
+let sharp;
+try { sharp = require('sharp'); }
+catch {
+  const modules = process.env.BIRD_IMAGE_MODULES || 'C:/Program Files/WindowsApps/OpenAI.CodexPrimaryRuntime.v26-1123-915-0_26.1123.915.0_x64__3k8sg7r9htsxt/dependencies/node/node_modules';
+  sharp = require(path.join(modules, 'sharp'));
+}
+const root = path.resolve(__dirname, '..');
+const gameRoot = path.join(root, 'assets/game');
+const audioRoot = path.join(root, 'assets/audio');
+const W = 96, H = 96, CHANNELS = 4;
+const blank = () => Buffer.alloc(W * H * CHANNELS);
+const clone = (src) => Buffer.from(src);
+const hex = (s) => [...Buffer.from(s, 'hex'), 255];
+const dark = {crow: hex('16151f'), heron: hex('181b2a')};
+const pixel = (src, x, y) => src.subarray((y * W + x) * 4, (y * W + x) * 4 + 4);
+function set(dst, x, y, color) {
+  if (x < 0 || x >= W || y < 0 || y >= H) return;
+  const p = (y * W + x) * 4;
+  for (let i = 0; i < 4; i++) dst[p + i] = color[i];
+}
+function blit(dst, src, x0, y0, x1, y1, dx = 0, dy = 0) {
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const c = pixel(src, x, y);
+    if (c[3]) set(dst, x + dx, y + dy, c);
+  }
+  return dst;
+}
+function move(src, dx = 0, dy = 0) {
+  return blit(blank(), src, 0, 0, 95, 95, dx, dy);
+}
+function upperWarp(src, {dx = 0, dy = 0, sx = 1, sy = 1, footY = 81} = {}) {
+  const dst = blank();
+  for (let y = 0; y < footY; y++) for (let x = 0; x < W; x++) {
+    const ox = Math.round((x - 48 - dx) / sx + 48);
+    const oy = Math.round((y - footY - dy) / sy + footY);
+    if (ox >= 0 && ox < W && oy >= 0 && oy < footY)
+      set(dst, x, y, pixel(src, ox, oy));
+  }
+  return blit(dst, src, 0, footY, 95, 95);
+}
+function line(dst, x0, y0, x1, y1, color) {
+  const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+  for (let t = 0; t <= steps; t++) {
+    const u = steps ? t / steps : 0;
+    set(dst, Math.round(x0 + (x1 - x0) * u), Math.round(y0 + (y1 - y0) * u), color);
+  }
+}
+function polygon(dst, points, fill, outline) {
+  const minY = Math.min(...points.map(p => p[1])), maxY = Math.max(...points.map(p => p[1]));
+  for (let y = minY; y <= maxY; y++) {
+    const cuts = [];
+    for (let i = 0; i < points.length; i++) {
+      const a = points[i], b = points[(i + 1) % points.length];
+      if ((a[1] <= y && b[1] > y) || (b[1] <= y && a[1] > y))
+        cuts.push(a[0] + (y - a[1]) * (b[0] - a[0]) / (b[1] - a[1]));
+    }
+    cuts.sort((a, b) => a - b);
+    for (let i = 0; i < cuts.length; i += 2)
+      for (let x = Math.ceil(cuts[i]); x <= Math.floor(cuts[i + 1]); x++) set(dst, x, y, fill);
+  }
+  for (let i = 0; i < points.length; i++) line(dst, ...points[i], ...points[(i + 1) % points.length], outline);
+}
+function blink(src, species) {
+  const dst = clone(src);
+  if (species === 'crow') {
+    for (let y = 47; y <= 51; y++) for (let x = 54; x <= 58; x++)
+      set(dst, x, y, hex('403a54'));
+    line(dst, 54, 50, 58, 50, dark.crow);
+  } else {
+    const coords = [];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const p = pixel(dst, x, y);
+      if (p[0] === 0x90 && p[1] === 0x46 && p[2] === 0x4b) coords.push([x, y]);
+    }
+    if (coords.length) {
+      const y = Math.round(coords.reduce((n, p) => n + p[1], 0) / coords.length);
+      const left = Math.min(...coords.map(p => p[0]));
+      const right = Math.max(...coords.map(p => p[0]));
+      coords.forEach(([x, yy]) => set(dst, x, yy, hex('eee0c7')));
+      line(dst, left - 1, y, right + 1, y, dark.heron);
+    }
+  }
+  return dst;
+}
+function steps(src, species) {
+  return [0, 1, 2, 3, 4, 5].map((phase) => {
+    const out = upperWarp(src, {dy: phase % 3 === 1 ? 1 : 0});
+    // Opposing feet are lifted and placed one logical pixel ahead alternately.
+    out.fill(0, 81 * W * 4);
+    const leftShift = phase < 3 ? 1 : -1;
+    blit(out, src, 0, 81, 49, 85, leftShift, phase === 1 ? -1 : 0);
+    blit(out, src, 50, 81, 95, 85, -leftShift, phase === 4 ? -1 : 0);
+    return out;
+  });
+}
+function wing(src, species, pose) {
+  const dst = clone(src);
+  const c = species === 'crow' ? hex('55537c') : hex('68758c');
+  const hl = species === 'crow' ? hex('686d9f') : hex('99a3b4');
+  const points = pose === 'up'
+    ? [[43, 65], [30, 59], [22, 46], [29, 47], [40, 56], [47, 62]]
+    : pose === 'out'
+      ? [[45, 63], [29, 58], [17, 61], [20, 66], [34, 69], [47, 67]]
+      : [[45, 63], [30, 66], [24, 77], [30, 76], [42, 71], [48, 66]];
+  polygon(dst, points, c, dark[species]);
+  line(dst, points[1][0] + 2, points[1][1] + 1, points[3][0], points[3][1], hl);
+  return dst;
+}
+function preen(src, species) {
+  const yLimit = species === 'crow' ? 58 : 61;
+  return [0, 1, 2, 1, 0, -1].map((shift) => {
+    const out = clone(src);
+    out.fill(0, 0, (yLimit + 1) * W * 4);
+    blit(out, blink(src, species), 0, 0, 95, yLimit, -shift, Math.abs(shift));
+    return out;
+  });
+}
+function eatFrames(src, species) {
+  return [0, 1, 2, 3, 2, 0].map((phase) => upperWarp(
+    phase > 1 ? blink(src, species) : src,
+    {dx: phase > 1 ? 2 : 0, dy: phase > 0 ? 1 : 0, sy: 1 - phase * 0.015}));
+}
+function oneLeg(src) {
+  const out = clone(src);
+  for (let y = 81; y < H; y++) for (let x = 51; x < 65; x++) set(out, x, y, [0, 0, 0, 0]);
+  line(out, 54, 81, 57, 82, hex('b29353'));
+  line(out, 57, 82, 59, 81, hex('b29353'));
+  return out;
+}
+function neckWarp(src, headBottom, sourceTop, targetTop, bodyY = 62) {
+  const out = blank(), delta = targetTop - sourceTop;
+  // Head retains its size; only its position changes. The neck is resampled
+  // between the unchanged head and fixed shoulders, without any alpha blend.
+  blit(out, src, 0, sourceTop, 95, headBottom - 1, 0, delta);
+  for (let y = headBottom + delta; y < bodyY; y++) {
+    const h = bodyY - headBottom - delta;
+    const sy = headBottom + Math.round((y - headBottom - delta) *
+      (bodyY - headBottom - 1) / Math.max(1, h - 1));
+    for (let x = 0; x < W; x++) set(out, x, y, pixel(src, x, Math.min(bodyY - 1, sy)));
+  }
+  return blit(out, src, 0, bodyY, 95, 95);
+}
+async function png(name) {
+  return sharp(path.join(root, 'assets/birds', name + '.png')).ensureAlpha().raw().toBuffer();
+}
+function sheetPixels(frames) {
+  const width = W * frames.length, out = Buffer.alloc(width * H * 4);
+  for (let i = 0; i < frames.length; i++) for (let y = 0; y < H; y++)
+    frames[i].copy(out, (y * width + i * W) * 4, y * W * 4, (y + 1) * W * 4);
+  return out;
+}
+const validation = {version: 1, sprites: [], audio: [], warnings: []};
+function validateFrames(species, state, frames, fixedBase) {
+  const colors = new Set();
+  let partialAlpha = 0, edgePixels = 0;
+  for (const data of frames) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const p = (y * W + x) * 4, a = data[p + 3];
+    if (a && a !== 255) partialAlpha++;
+    if (a) {
+      colors.add(data.subarray(p, p + 3).toString('hex'));
+      if (x === 0 || x === 95 || y === 0 || y === 95) edgePixels++;
+    }
+  }
+  if (partialAlpha || edgePixels || colors.size > 18) throw new Error(`Invalid ${species}/${state}`);
+  if (fixedBase && frames.some(f => !f.subarray(62 * W * 4).equals(fixedBase.subarray(62 * W * 4))))
+    throw new Error('Neck base drift in ' + state);
+  const uniqueFrames = new Set(frames.map(f => f.toString('base64'))).size;
+  validation.sprites.push({species, state, frames: frames.length, uniqueFrames,
+    colors: colors.size, partialAlpha, edgePixels, fixedBase: Boolean(fixedBase)});
+}
+async function spriteAssets() {
+  const crow = await png('crow'), rest = await png('night-heron-rest');
+  const curious = await png('night-heron-curious'), tall = await png('night-heron-tall');
+  const neck = [rest,
+    neckWarp(curious, 45, 29, 40), neckWarp(curious, 45, 29, 36),
+    neckWarp(curious, 45, 29, 32), curious,
+    neckWarp(tall, 28, 10, 24), neckWarp(tall, 28, 10, 19),
+    neckWarp(tall, 28, 10, 14), tall].map((frame) => {
+      const f = clone(frame); rest.copy(f, 62 * W * 4, 62 * W * 4); return f;
+    });
+  const superNeck = [...neck, neckWarp(tall, 28, 10, 7), neckWarp(tall, 28, 10, 4)]
+    .map((frame) => {
+      const f = clone(frame); rest.copy(f, 62 * W * 4, 62 * W * 4); return f;
+    });
+  const manifest = {};
+  for (const species of ['crow', 'heron']) {
+    const src = species === 'crow' ? crow : rest;
+    const close = blink(src, species);
+    const idle = [src, src, src, upperWarp(src, {sx: 1.025}), src, src];
+    const hop = [0, -2, -5, -7, -5, -2, 0].map(y => move(src, 0, y));
+    const flap = [wing(src, species, 'up'), wing(src, species, 'out'), src,
+      wing(src, species, 'down'), src, wing(src, species, 'out')];
+    const sleep = [upperWarp(close, {sx: 1.04, sy: .91}), upperWarp(close, {sx: 1.06, sy: .90})];
+    const happy = [close, upperWarp(close, {sx: 1.05, sy: .97}), close,
+      upperWarp(close, {sx: 1.025, sy: .99})];
+    const call = [src, upperWarp(src, {dy: -1, sx: 1.02}), src,
+      upperWarp(src, {dy: -1, sx: 1.02}), src];
+    const look = [src, upperWarp(src, {dx: -1}), upperWarp(src, {dx: 1}), src];
+    const walk = steps(src, species);
+    const definitions = {
+      idle: [idle, 6, true],
+      blink: [[src, close, close, src], 10, false],
+      walk: [walk, species === 'crow' ? 10 : 6, true, null, [{frame: 1, sound: 'step'}, {frame: 4, sound: 'step'}]],
+      hop: [hop, 10, false, 'idle', [{frame: 1, sound: 'flap'}]],
+      takeoff: [[src, ...flap.slice(0, 3)], 10, false, 'fly', [{frame: 1, sound: 'flap'}]],
+      fly: [flap, 10, true, null, [{frame: 0, sound: 'flap'}]],
+      land: [[...flap.slice(3), upperWarp(src, {sx: 1.05, sy: .97}), src], 10, false, 'idle'],
+      look_around: [look, 6, false],
+      preen: [preen(src, species), 8, false],
+      eat: [eatFrames(src, species), 8, false, 'idle', [{frame: 2, sound: 'peck'}, {frame: 4, sound: 'peck'}]],
+      call: [call, 8, false, 'idle', [{frame: 1, sound: species + '_call'}]],
+      pet_happy: [happy, 6, false, 'idle', [{frame: 1, sound: 'pet'}]],
+      dragged: [flap, 10, true, null, [{frame: 0, sound: 'flap'}]],
+      sleep: [sleep, 6, true],
+      wake_up: [[sleep[0], close, src, upperWarp(src, {dy: -1}), src], 8, false],
+    };
+    if (species === 'crow') Object.assign(definitions, {
+      shiny_notice: [[src, upperWarp(src, {dx: 1, dy: -1}), src, upperWarp(src, {dx: 1})], 8, false, 'shiny_excite'],
+      shiny_excite: [hop, 12, false, 'walk', [{frame: 1, sound: 'shiny'}]],
+      pickup_item: [eatFrames(src, species), 10, false, 'carry_item', [{frame: 2, sound: 'peck'}]],
+      carry_item: [walk, 10, true],
+      showoff: [[src, upperWarp(src, {sx: 1.04, dy: -1}), src, upperWarp(src, {sx: 1.04, dy: -1})], 8, false, 'idle', [{frame: 1, sound: 'collect'}]],
+      gift_item: [eatFrames(src, species), 8, false],
+    });
+    else Object.assign(definitions, {
+      neck_extend: [neck, 8, false, 'neck_hold'],
+      neck_hold: [[tall], 6, true],
+      neck_retract: [[...neck].reverse(), 8, false, 'idle'],
+      neck_super_extend: [superNeck, 8, false, 'neck_super_hold'],
+      neck_super_hold: [[superNeck.at(-1)], 6, true],
+      neck_super_retract: [[...superNeck].reverse(), 8, false, 'idle'],
+      one_leg_stand: [[oneLeg(src), oneLeg(upperWarp(src, {sx: 1.025}))], 6, true],
+      stare: [[src, src, src, close, src], 6, false],
+    });
+    fs.mkdirSync(path.join(gameRoot, species), {recursive: true});
+    manifest[species] = {name: species === 'crow' ? '小黑' : '小夜', animations: {}};
+    for (const [state, [frames, fps, loop, next, soundFrames]] of Object.entries(definitions)) {
+      validateFrames(species, state, frames, species === 'heron' && state.startsWith('neck_') ? rest : null);
+      const file = path.join(gameRoot, species, state + '.png');
+      await sharp(sheetPixels(frames), {raw: {width: W * frames.length, height: H, channels: 4}}).png().toFile(file);
+      manifest[species].animations[state] = {
+        file: `/assets/game/${species}/${state}.png`, frameWidth: W, frameHeight: H,
+        frameCount: frames.length, fps, loop, anchor: {x: 48, y: 86},
+        next: loop ? null : (next || 'idle'), soundFrames: soundFrames || [],
+      };
+    }
+  }
+  fs.writeFileSync(path.join(gameRoot, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
+  const previews = [...neck, ...neck.slice(1, -1).reverse()];
+  await sharp(sheetPixels(previews), {raw: {width: W * previews.length, height: H, channels: 4}})
+    .png().toFile(path.join(gameRoot, 'neck-cycle-inspection.png'));
+  return manifest;
+}
+
+// Seeded noise makes every sound reproducible. All samples are newly synthesized.
+const RATE = 22050;
+let seed = 0x43524f57;
+const noise = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 0xffffffff * 2 - 1);
+const smoothEnv = (t, duration, attack = .012) => Math.min(1, t / attack) * Math.max(0, 1 - t / duration) ** 1.3;
+function wav(samples) {
+  const output = Buffer.alloc(44 + samples.length * 2);
+  output.write('RIFF'); output.writeUInt32LE(output.length - 8, 4); output.write('WAVE', 8);
+  output.write('fmt ', 12); output.writeUInt32LE(16, 16); output.writeUInt16LE(1, 20);
+  output.writeUInt16LE(1, 22); output.writeUInt32LE(RATE, 24); output.writeUInt32LE(RATE * 2, 28);
+  output.writeUInt16LE(2, 32); output.writeUInt16LE(16, 34); output.write('data', 36);
+  output.writeUInt32LE(samples.length * 2, 40);
+  for (let i = 0; i < samples.length; i++) output.writeInt16LE(Math.round(Math.max(-1, Math.min(1, samples[i])) * 32767), 44 + i * 2);
+  return output;
+}
+function synth(duration, fn) {
+  const data = new Float64Array(Math.round(RATE * duration));
+  for (let i = 0; i < data.length; i++) data[i] = fn(i / RATE, duration, i);
+  return data;
+}
+function callVoice(species, variant) {
+  const crow = species === 'crow', duration = (crow ? .32 : .25) + variant * .035;
+  let lowpass = 0;
+  return synth(duration, (t, d) => {
+    const f = (crow ? 410 : 155) + variant * (crow ? 22 : 9);
+    const wobble = crow ? 3.5 : 1.8;
+    const phase = 2 * Math.PI * (f * t + wobble * Math.sin(t * 38));
+    lowpass = lowpass * .77 + noise() * .23;
+    const voice = Math.sin(phase) + .3 * Math.sin(phase * 2.01) + .12 * Math.sin(phase * 3.02);
+    const syllable = crow ? .65 + .35 * Math.sin(t * 42) ** 2 : 1;
+    return (voice * .12 + lowpass * (crow ? .23 : .11)) * smoothEnv(t, d) * syllable;
+  });
+}
+function noteSound(frequencies, duration, strum = .07) {
+  return synth(duration, (t, d) => frequencies.reduce((n, f, k) => {
+    const dt = t - k * strum;
+    return n + (dt < 0 ? 0 : (Math.sin(2 * Math.PI * f * dt) + .12 * Math.sin(2 * Math.PI * f * 2 * dt)) *
+      Math.exp(-dt * 11) * Math.min(1, dt / .008) * .12);
+  }, 0) * Math.max(0, 1 - (t / d) ** 8));
+}
+function noiseSound(duration, amplitude, filter = .85) {
+  let p = 0;
+  return synth(duration, (t, d) => { p = p * filter + noise() * (1 - filter); return p * amplitude * smoothEnv(t, d, .004); });
+}
+function audioAssets() {
+  fs.mkdirSync(audioRoot, {recursive: true});
+  const manifest = {sampleRate: RATE, channels: 1, bitsPerSample: 16,
+    source: 'Original game synthesis; not real species recordings.', files: {}};
+  const save = (key, samples, description) => {
+    const filename = key.replaceAll('_', '-') + '.wav';
+    fs.writeFileSync(path.join(audioRoot, filename), wav(samples));
+    const peak = Math.max(...samples.map(Math.abs));
+    manifest.files[key] = {file: '/assets/audio/' + filename, duration: samples.length / RATE, description};
+    validation.audio.push({key, sampleCount: samples.length, duration: samples.length / RATE, peak, clipped: peak >= 1});
+  };
+  for (const species of ['crow', 'heron']) for (let i = 1; i <= 3; i++)
+    save(species + '_call_' + i, callVoice(species, i), species === 'crow'
+      ? 'Short soft raspy fictional crow chirp, variation ' + i
+      : 'Quiet low fictional night-heron croak, variation ' + i);
+  save('flap', noiseSound(.15, .30, .89), 'Soft feather flutter');
+  save('peck', synth(.065, (t, d) => Math.sin(2 * Math.PI * (940 * t - 1900 * t * t)) * Math.exp(-t * 65) * .16 * smoothEnv(t, d, .002)), 'Tiny peck');
+  save('step', noiseSound(.045, .20, .75), 'Very quiet pixel footstep');
+  save('shiny', noteSound([1046.5, 1318.5, 1568], .46), 'Three-note discovery sparkle');
+  save('collect', noteSound([659.3, 987.8, 1318.5], .42, .055), 'Gentle collection confirmation');
+  save('pet', noteSound([659.3, 987.8], .32, .08), 'Soft two-note happy response');
+  fs.writeFileSync(path.join(audioRoot, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
+}
+
+(async () => {
+  fs.mkdirSync(gameRoot, {recursive: true});
+  await spriteAssets();
+  audioAssets();
+  fs.writeFileSync(path.join(gameRoot, 'validation.json'), JSON.stringify(validation, null, 2) + '\n');
+  fs.writeFileSync(path.join(gameRoot, 'PROVENANCE.md'), `# Bird.exe animation assets\n\nOriginal AI-assisted character designs are preserved in ../birds, including the approved thick-neck tall heron. These sheets are programmatically authored pixel animation derived from those designs: head/neck layer movement, nearest-neighbor deformation, pixel eyelid and foot animation, and wing poses. They are not independent hand-painted frames.\n\nEvery frame is 96 × 96 RGBA, uses binary transparency and at most 18 opaque colors. The anchor is (48, 86). Grounded feet reach row 85; hop/takeoff/flight frames can lift above it. Heron neck-extension frames lock rows 62–95 exactly. The super-extension Easter egg adds six logical pixels of neck height beyond the ordinary tall form, raising the crown from row 10 to row 4 without changing the head size, thick-neck design, lower body or feet. Its 11-frame extension, single-frame hold and reversed 11-frame retraction all fit inside the 96 × 96 canvas without clipping.\n\nManifest entries explicitly describe fps, loop, next and optional soundFrames. Files are project assets and may be redistributed with Bird.exe. No third-party character art was added.\n`);
+  fs.writeFileSync(path.join(audioRoot, 'PROVENANCE.md'), `# Bird.exe original synthesized audio\n\nAll 12 WAV files were synthesized from sine harmonics, seeded noise, envelopes and original note patterns in tools/build-game-assets.cjs. No field recordings, sampled species calls or third-party sound packs were used. The three crow and three heron variants are fictional, game-like vocalizations and must not be represented as accurate species recordings.\n\nPCM WAV: 22,050 Hz, mono, 16 bit. Sounds are intentionally short and low in amplitude. Apply the application's default 20% master volume and a voice cooldown.\n\nThese original project sound assets may be redistributed as part of Bird.exe.\n`);
+  console.log(JSON.stringify({spriteSheets: validation.sprites.length,
+    frames: validation.sprites.reduce((n, s) => n + s.frames, 0), sounds: validation.audio.length,
+    maxPalette: Math.max(...validation.sprites.map(s => s.colors)),
+    maxAudioPeak: Math.max(...validation.audio.map(s => s.peak)),
+    neckBaseLocked: validation.sprites.filter(s => s.state.startsWith('neck_')).every(s => s.fixedBase)}, null, 2));
+})().catch(error => { console.error(error); process.exitCode = 1; });

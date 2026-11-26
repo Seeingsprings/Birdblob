@@ -1,0 +1,5 @@
+export default {
+  crow:{idle:['A clever brain at work.','Caw?','What will I find today?'],click:['Caw?','You get birds.','Very busy being a bird.'],repeat:['Yes, the bird is here!','Clever brain cooling down.'],pet:['You get birds.','One more scritch.'],drag:['How did bird get up here?','Caaaw?'],food:['Good snack.','This nut is mine.'],shiny:['SHINY!!!','Mine now.'],showoff:['Look at my treasures!','A very wealthy bird.'],gift:['This one is for you.'],sleep:['More treasures tomorrow.'],wake:['Caw. Morning.']},
+  heron:{idle:['…','Currently standing.','Still round today.','Observing the air.','Bird is loading.'],click:['Hm?','Let me see.'],repeat:['…hm?','Please wait. Bird is loading.'],pet:['…nice.','Mhm.'],drag:['…?','Where did the ground go?'],food:['A little fish.','…thank you.'],neck:['Loading neck…','Better reception.','Let me see.'],super:['Nothing.'],sleep:['…goodnight.'],wake:['My time of day.'],oneleg:['Saving one leg.']},
+  pair:[['Look! I found a shiny!','…let me see.','Pretty great, right?','…mhm.'],['What are we doing?','Standing.'],['Why are you still awake?','Just woke up.']]
+};

@@ -1,0 +1,32 @@
+import type { SaveData, Settings, Treasure } from '../core/types';
+import { treasures } from '../characters/config';
+export const STORAGE_KEY='bird.exe.v1';
+export const defaults:Settings={volume:0.2,muted:false,autoCalls:true,bubbles:true,scale:3,activity:0.6,language:'zh-CN',background:'sage',alwaysOnTop:true,nicknames:{crow:'小黑',heron:'小夜'},birds:['crow','heron']};
+const clamp=(n:unknown,min:number,max:number,fallback:number)=>typeof n==='number'&&Number.isFinite(n)?Math.min(max,Math.max(min,n)):fallback;
+export function cleanSave(raw:unknown):SaveData {
+  const obj=(raw&&typeof raw==='object'?raw:{}) as Partial<SaveData>;
+  const s=(obj.settings&&typeof obj.settings==='object'?obj.settings:{}) as Partial<Settings>;
+  const settings:Settings={...defaults,...s,volume:clamp(s.volume,0,1,.2),scale:Math.round(clamp(s.scale,2,4,3)),activity:clamp(s.activity,0,1,.6),
+    muted:typeof s.muted==='boolean'?s.muted:false,autoCalls:typeof s.autoCalls==='boolean'?s.autoCalls:true,bubbles:typeof s.bubbles==='boolean'?s.bubbles:true,
+    alwaysOnTop:typeof s.alwaysOnTop==='boolean'?s.alwaysOnTop:true,
+    language:['zh-CN','zh-TW','en'].includes(String(s.language))?s.language!:'zh-CN',
+    background:['sage','sand','night'].includes(String(s.background))?s.background!:'sage',
+    nicknames:{crow:String(s.nicknames?.crow||'小黑').slice(0,16),heron:String(s.nicknames?.heron||'小夜').slice(0,16)},
+    birds:Array.isArray(s.birds)&&s.birds.length?s.birds.filter((x)=>x==='crow'||x==='heron').slice(0,6):['crow','heron']};
+  if(!settings.birds.length)settings.birds=['crow','heron'];
+  const seen=new Set<string>();
+  const collection:Treasure[]=[];
+  if(Array.isArray(obj.collection))for(const t of obj.collection){
+    if(t&&treasures.some(x=>x.id===t.kind)&&!seen.has(t.kind)&&Number.isFinite(t.count)&&t.count>=1&&Number.isFinite(Date.parse(t.discoveredAt))){
+      seen.add(t.kind);collection.push({kind:t.kind,count:Math.min(999999,Math.floor(t.count)),discoveredAt:new Date(t.discoveredAt).toISOString()});
+    }
+  }
+  return {version:1,settings,collection};
+}
+export function loadSave(storage:Pick<Storage,'getItem'>|undefined):SaveData{try{return cleanSave(JSON.parse(storage?.getItem(STORAGE_KEY)||'null'))}catch{return cleanSave(null)}}
+export function saveData(storage:Pick<Storage,'setItem'>|undefined,data:SaveData):boolean{try{storage?.setItem(STORAGE_KEY,JSON.stringify(cleanSave(data)));return !!storage}catch{return false}}
+export function collect(collection:Treasure[],kind:string,date:Date):Treasure[]{
+  if(!treasures.some(t=>t.id===kind))return collection;
+  const existing=collection.find(t=>t.kind===kind);
+  return existing?collection.map(t=>t.kind===kind?{...t,count:Math.min(999999,t.count+1)}:t):[...collection,{kind,count:1,discoveredAt:date.toISOString()}];
+}

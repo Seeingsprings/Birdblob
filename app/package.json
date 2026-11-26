@@ -1,0 +1,38 @@
+{
+  "name": "bird-exe",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Two small pixel birds living at the edge of your desktop.",
+  "author": "Bird.exe contributors",
+  "type": "module",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "check": "tsc --noEmit",
+    "test": "node --import tsx --test tests/*.test.ts",
+    "build": "node tools/copy-assets.mjs && tsc --noEmit && vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "build:offline": "npm run build && node tools/build-offline.mjs",
+    "desktop:setup": "node node_modules/electron/install.js",
+    "desktop": "npm run desktop:setup && electron .",
+    "desktop:build": "npm run build && npm run desktop:setup && electron-builder --win portable --publish never",
+    "desktop:dir": "npm run build && npm run desktop:setup && electron-builder --win dir --publish never"
+  },
+  "dependencies": { "react": "^19.2.0", "react-dom": "^19.2.0" },
+  "devDependencies": {
+    "@types/react": "^19.2.0", "@types/react-dom": "^19.2.0", "@types/node": "^24.0.0",
+    "@vitejs/plugin-react": "^5.1.0", "vite": "^7.2.0", "typescript": "^5.9.0",
+    "tsx": "^4.20.0", "electron": "43.8.13", "electron-builder": "^26.18.0"
+  },
+  "allowScripts": { "electron": true, "esbuild": true, "electron-winstaller": false },
+  "overrides": { "minimatch": "^11.0.1" },
+  "build": {
+    "appId": "studio.bird.exe", "productName": "Bird",
+    "directories": { "output": "release" },
+    "files": ["dist/**/*", "electron/**/*", "package.json"],
+    "asar": true,
+    "electronDist": "node_modules/electron/dist",
+    "win": { "target": "portable", "artifactName": "Bird-${version}-Windows.${ext}", "icon": "electron/icon.ico", "signExecutable": false },
+    "portable": { "requestExecutionLevel": "user" }
+  }
+}

@@ -1,0 +1,532 @@
+{
+  "version": 1,
+  "sprites": [
+    {
+      "species": "crow",
+      "state": "idle",
+      "frames": 6,
+      "uniqueFrames": 2,
+      "colors": 16,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "crow",
+      "state": "blink",
+      "frames": 4,
+      "uniqueFrames": 2,
+      "colors": 16,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "crow",
+      "state": "walk",
+      "frames": 6,
+      "uniqueFrames": 4,
+      "colors": 16,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "crow",
+      "state": "hop",
+      "frames": 7,
+      "uniqueFrames": 4,
+      "colors": 16,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "crow",
+      "state": "takeoff",
+      "frames": 4,
+      "uniqueFrames": 3,
+      "colors": 16,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "crow",
+      "state": "fly",
+      "frames": 6,
+      "uniqueFrames": 4,
+      "colors": 16,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "crow",
+      "state": "land",
+      "frames": 5,
+      "uniqueFrames": 4,
+      "colors": 16,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "crow",
+      "state": "look_around",
+      "frames": 4,
+      "uniqueFrames": 3,
+      "colors": 16,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "crow",
+      "state": "preen",
+      "frames": 6,
+      "uniqueFrames": 4,
+      "colors": 15,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "crow",
+      "state": "eat",
+      "frames": 6,
+      "uniqueFrames": 4,
+      "colors": 16,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "crow",
+      "state": "call",
+      "frames": 5,
+      "uniqueFrames": 2,
+      "colors": 16,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "crow",
+      "state": "pet_happy",
+      "frames": 4,
+      "uniqueFrames": 3,
+      "colors": 15,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "crow",
+      "state": "dragged",
+      "frames": 6,
+      "uniqueFrames": 4,
+      "colors": 16,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "crow",
+      "state": "sleep",
+      "frames": 2,
+      "uniqueFrames": 2,
+      "colors": 15,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "crow",
+      "state": "wake_up",
+      "frames": 5,
+      "uniqueFrames": 4,
+      "colors": 16,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "crow",
+      "state": "shiny_notice",
+      "frames": 4,
+      "uniqueFrames": 3,
+      "colors": 16,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "crow",
+      "state": "shiny_excite",
+      "frames": 7,
+      "uniqueFrames": 4,
+      "colors": 16,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "crow",
+      "state": "pickup_item",
+      "frames": 6,
+      "uniqueFrames": 4,
+      "colors": 16,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "crow",
+      "state": "carry_item",
+      "frames": 6,
+      "uniqueFrames": 4,
+      "colors": 16,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "crow",
+      "state": "showoff",
+      "frames": 4,
+      "uniqueFrames": 2,
+      "colors": 16,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "crow",
+      "state": "gift_item",
+      "frames": 6,
+      "uniqueFrames": 4,
+      "colors": 16,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "heron",
+      "state": "idle",
+      "frames": 6,
+      "uniqueFrames": 2,
+      "colors": 16,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "heron",
+      "state": "blink",
+      "frames": 4,
+      "uniqueFrames": 2,
+      "colors": 16,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "heron",
+      "state": "walk",
+      "frames": 6,
+      "uniqueFrames": 4,
+      "colors": 16,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "heron",
+      "state": "hop",
+      "frames": 7,
+      "uniqueFrames": 4,
+      "colors": 16,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "heron",
+      "state": "takeoff",
+      "frames": 4,
+      "uniqueFrames": 3,
+      "colors": 16,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "heron",
+      "state": "fly",
+      "frames": 6,
+      "uniqueFrames": 4,
+      "colors": 16,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "heron",
+      "state": "land",
+      "frames": 5,
+      "uniqueFrames": 4,
+      "colors": 16,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "heron",
+      "state": "look_around",
+      "frames": 4,
+      "uniqueFrames": 3,
+      "colors": 16,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "heron",
+      "state": "preen",
+      "frames": 6,
+      "uniqueFrames": 4,
+      "colors": 15,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "heron",
+      "state": "eat",
+      "frames": 6,
+      "uniqueFrames": 4,
+      "colors": 16,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "heron",
+      "state": "call",
+      "frames": 5,
+      "uniqueFrames": 2,
+      "colors": 16,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "heron",
+      "state": "pet_happy",
+      "frames": 4,
+      "uniqueFrames": 3,
+      "colors": 15,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "heron",
+      "state": "dragged",
+      "frames": 6,
+      "uniqueFrames": 4,
+      "colors": 16,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "heron",
+      "state": "sleep",
+      "frames": 2,
+      "uniqueFrames": 2,
+      "colors": 15,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "heron",
+      "state": "wake_up",
+      "frames": 5,
+      "uniqueFrames": 4,
+      "colors": 16,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "heron",
+      "state": "neck_extend",
+      "frames": 9,
+      "uniqueFrames": 9,
+      "colors": 16,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": true
+    },
+    {
+      "species": "heron",
+      "state": "neck_hold",
+      "frames": 1,
+      "uniqueFrames": 1,
+      "colors": 16,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": true
+    },
+    {
+      "species": "heron",
+      "state": "neck_retract",
+      "frames": 9,
+      "uniqueFrames": 9,
+      "colors": 16,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": true
+    },
+    {
+      "species": "heron",
+      "state": "neck_super_extend",
+      "frames": 11,
+      "uniqueFrames": 11,
+      "colors": 16,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": true
+    },
+    {
+      "species": "heron",
+      "state": "neck_super_hold",
+      "frames": 1,
+      "uniqueFrames": 1,
+      "colors": 16,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": true
+    },
+    {
+      "species": "heron",
+      "state": "neck_super_retract",
+      "frames": 11,
+      "uniqueFrames": 11,
+      "colors": 16,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": true
+    },
+    {
+      "species": "heron",
+      "state": "one_leg_stand",
+      "frames": 2,
+      "uniqueFrames": 2,
+      "colors": 15,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "heron",
+      "state": "stare",
+      "frames": 5,
+      "uniqueFrames": 2,
+      "colors": 16,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    }
+  ],
+  "audio": [
+    {
+      "key": "crow_call_1",
+      "sampleCount": 7828,
+      "duration": 0.3550113378684807,
+      "peak": 0.24206750204543068,
+      "clipped": false
+    },
+    {
+      "key": "crow_call_2",
+      "sampleCount": 8600,
+      "duration": 0.3900226757369615,
+      "peak": 0.255475872488437,
+      "clipped": false
+    },
+    {
+      "key": "crow_call_3",
+      "sampleCount": 9371,
+      "duration": 0.42498866213151926,
+      "peak": 0.218484584817234,
+      "clipped": false
+    },
+    {
+      "key": "heron_call_1",
+      "sampleCount": 6284,
+      "duration": 0.2849886621315193,
+      "peak": 0.1826282369776406,
+      "clipped": false
+    },
+    {
+      "key": "heron_call_2",
+      "sampleCount": 7056,
+      "duration": 0.32,
+      "peak": 0.15506595538430523,
+      "clipped": false
+    },
+    {
+      "key": "heron_call_3",
+      "sampleCount": 7828,
+      "duration": 0.3550113378684807,
+      "peak": 0.1768735785298592,
+      "clipped": false
+    },
+    {
+      "key": "flap",
+      "sampleCount": 3308,
+      "duration": 0.15002267573696146,
+      "peak": 0.0839714177741674,
+      "clipped": false
+    },
+    {
+      "key": "peck",
+      "sampleCount": 1433,
+      "duration": 0.06498866213151927,
+      "peak": 0.1303086153386698,
+      "clipped": false
+    },
+    {
+      "key": "step",
+      "sampleCount": 992,
+      "duration": 0.04498866213151927,
+      "peak": 0.08694668960168578,
+      "clipped": false
+    },
+    {
+      "key": "shiny",
+      "sampleCount": 10143,
+      "duration": 0.46,
+      "peak": 0.1701912855459332,
+      "clipped": false
+    },
+    {
+      "key": "collect",
+      "sampleCount": 9261,
+      "duration": 0.42,
+      "peak": 0.19587427607901087,
+      "clipped": false
+    },
+    {
+      "key": "pet",
+      "sampleCount": 7056,
+      "duration": 0.32,
+      "peak": 0.158384863674368,
+      "clipped": false
+    }
+  ],
+  "warnings": []
+}

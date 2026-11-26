@@ -1,0 +1,12 @@
+import type { Rect } from '../../animation/renderer';
+declare global {interface Window {
+  birdDesktop?:{
+    setHitboxes:(rects:Rect[])=>void;
+    configure:(options:{alwaysOnTop?:boolean;interactive?:boolean;dragging?:boolean;muted?:boolean})=>void;
+    quit:()=>void;hide:()=>void;
+    onCommand:(callback:(command:string)=>void)=>()=>void;
+    getDisplays:()=>Promise<{id:number;name:string;primary:boolean}[]>;
+    moveToDisplay:(id:number)=>void;
+  };
+}}
+export {};
