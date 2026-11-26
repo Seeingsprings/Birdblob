@@ -5,15 +5,20 @@ export interface Settings {
   volume:number; muted:boolean; autoCalls:boolean; bubbles:boolean; scale:number;
   activity:number; language:Language; background:'sage'|'sand'|'night';
   alwaysOnTop:boolean; nicknames:Record<Species,string>; birds:Species[];
+  uiSize:'standard'|'large'; habitat:'simple'|'wetland'|'woodland';
 }
 export interface Treasure { kind:string; count:number; discoveredAt:string }
-export interface SaveData { version:1; settings:Settings; collection:Treasure[] }
+export type IntentionKey='food'|'closeness'|'exploration'|'rest';
+export type Intentions=Record<IntentionKey,number>;
+export interface BirdProfile {id:string;species:Species;intentions:Intentions}
+export interface SaveData { version:1|2; settings:Settings; collection:Treasure[]; profiles?:BirdProfile[] }
 export interface Bubble { key:string; text:string; until:number }
 export interface Bird {
   id:string; species:Species; x:number; y:number; direction:1|-1;
   state:BirdState; elapsed:number; duration:number; targetX:number;
   targetItem?:string; task?:'shiny'|'food'; speech?:Bubble;
   nextSpeech:number; nextCall:number; lastLine?:string; clicks:number; lastClick:number;
+  intentions:Intentions;
 }
 export interface Item { id:string; kind:string; type:'shiny'|'food'; x:number; y:number; claimedBy?:string }
 export interface Effect { id:number; type:'heart'|'sparkle'|'note'; x:number; y:number; until:number }

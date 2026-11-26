@@ -1,0 +1,18 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {Engine} from '../src/core/engine';
+import {cleanSave,loadSave,saveData,LEGACY_KEY,STORAGE_KEY} from '../src/storage/store';
+test('v1 migration retains settings and treasures without overwriting backup',()=>{
+  const old={version:1,settings:{birds:['heron','heron'],muted:true},collection:[{kind:'coin',count:7,discoveredAt:'2026-01-01T00:00:00Z'}]};
+  const map=new Map([[LEGACY_KEY,JSON.stringify(old)]]),storage={getItem:(k:string)=>map.get(k)||null,setItem:(k:string,v:string)=>{map.set(k,v)}};
+  const data=loadSave(storage);assert.equal(data.version,2);assert.equal(data.collection[0].count,7);assert.equal(data.settings.muted,true);assert.notEqual(data.profiles![0].id,data.profiles![1].id);
+  assert.ok(saveData(storage,data));assert.equal(map.get(LEGACY_KEY),JSON.stringify(old));assert.ok(map.has(STORAGE_KEY));
+});
+test('corrupt v2 falls back to v1 and profiles retain independent identities',()=>{
+  const old=cleanSave(null),map=new Map([[STORAGE_KEY,'bad'],[LEGACY_KEY,JSON.stringify(old)]]);
+  const e=new Engine(loadSave({getItem:k=>map.get(k)||null}));e.birds[0].intentions.food=.1;
+  const saved=cleanSave(e.snapshot()),again=new Engine(saved);assert.equal(again.birds[0].id,e.birds[0].id);assert.equal(again.birds[0].intentions.food,.1);
+  const added=again.addBird('crow')!;assert.equal(new Set(again.birds.map(b=>b.id)).size,3);assert.notEqual(added.id,again.birds[0].id);
+});
+test('independent pause reasons cannot accidentally resume one another',()=>{
+  const e=new Engine(cleanSave(null));e.setPaused('hidden',true);e.setPaused('capture',true);e.setPaused('capture',false);e.tick(.1);assert.equal(e.time,0);e.setPaused('hidden',false);e.tick(.1);assert.equal(e.time,.1);
+});

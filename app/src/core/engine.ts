@@ -1,3 +1,4 @@
+import {baseIntentions} from '../storage/migrations';
 import { characters, foods, treasures } from '../characters/config';
 import { lines, dictionaries } from '../dialogue';
 import { collect } from '../storage/store';
@@ -8,25 +9,30 @@ const defaultTimes:Partial<Record<BirdState,number>>={blink:.5,hop:.75,preen:1.8
 const interactive=new Set<BirdState>(['dragged','pet_happy','eat','pickup_item','carry_item','showoff','gift_item','neck_extend','neck_hold','neck_retract','neck_super_extend','neck_super_hold','neck_super_retract']);
 type Scheduled={at:number;birds:string[];run:()=>void};
 export class Engine {
-  birds:Bird[]=[];items:Item[]=[];effects:Effect[]=[];time=0;width=1000;height=460;paused=false;
+  birds:Bird[]=[];items:Item[]=[];effects:Effect[]=[];time=0;width=1000;height=460;private pauseReasons=new Set<string>();
+  get paused(){return this.pauseReasons.size>0}
+  set paused(value:boolean){this.setPaused('legacy',value)}
+  setPaused(reason:string,value:boolean){if(value)this.pauseReasons.add(reason);else this.pauseReasons.delete(reason)}
   settings:Settings;collection:SaveData['collection'];manifest?:Manifest;
   onSound:(event:SoundEvent)=>void=()=>{};onSave:(data:SaveData)=>void=()=>{};
   private counter=0;private scheduled:Scheduled[]=[];private pairAt=30;private dayHour=12;
   constructor(data:SaveData,public random:()=>number=Math.random,public now:()=>Date=()=>new Date()){
     this.settings=structuredClone(data.settings);this.collection=structuredClone(data.collection);
-    this.dayHour=this.now().getHours();data.settings.birds.forEach(s=>this.addBird(s,false));
+    this.dayHour=this.now().getHours();data.settings.birds.forEach((s,i)=>{const b=this.addBird(s,false)!;const profile=data.profiles?.[i];if(profile){b.id=profile.id;b.intentions={...profile.intentions}}});
   }
   get ground(){return Math.max(86,this.height-28)}
   get margin(){return 30*this.settings.scale}
   private range(a:number,b:number){return a+this.random()*(b-a)}
   private sound(name:string,bird?:Species){this.onSound({name,bird})}
-  private persist(){this.settings.birds=this.birds.map(b=>b.species);this.onSave({version:1,settings:this.settings,collection:this.collection})}
+  snapshot():SaveData{return {version:2,settings:structuredClone(this.settings),collection:structuredClone(this.collection),profiles:this.birds.map(b=>({id:b.id,species:b.species,intentions:{...b.intentions}}))}}
+  private persist(){this.settings.birds=this.birds.map(b=>b.species);this.onSave(this.snapshot())}
   setSettings(patch:Partial<Settings>){this.settings={...this.settings,...patch};if(!this.settings.bubbles)this.birds.forEach(b=>b.speech=undefined);this.resize(this.width,this.height);this.persist()}
   resize(width:number,height:number){const oldWidth=this.width;this.width=Math.max(190,width);this.height=Math.max(190,height);const ratio=this.width/oldWidth;this.birds.forEach(b=>{b.x=limit(b.x*ratio,this.margin,this.width-this.margin);b.y=Math.min(b.y,this.ground);b.targetX=limit(b.targetX*ratio,this.margin,this.width-this.margin)});this.items.forEach(i=>{i.x=limit(i.x*ratio,16,this.width-16);i.y=this.ground})}
   addBird(species:Species,persist=true){
     if(this.birds.length>=6)return;
     const x=limit(this.width*(this.birds.length%2===0?.26:.74)+this.range(-20,20),this.margin,this.width-this.margin);
-    const b:Bird={id:'bird-'+(++this.counter),species,x,y:this.ground,direction:1,state:'idle',elapsed:0,duration:this.range(2,5),targetX:x,nextSpeech:this.range(45,120),nextCall:this.range(30,70),clicks:0,lastClick:-100};
+    let id:string;do{id='bird-'+(++this.counter)}while(this.birds.some(b=>b.id===id));
+    const b:Bird={id,intentions:baseIntentions(species),species,x,y:this.ground,direction:1,state:'idle',elapsed:0,duration:this.range(2,5),targetX:x,nextSpeech:this.range(45,120),nextCall:this.range(30,70),clicks:0,lastClick:-100};
     this.birds.push(b);if(persist)this.persist();return b;
   }
   removeBird(id:string){const b=this.birds.find(b=>b.id===id);if(!b||this.birds.length<=1)return;this.cancelTask(b);this.birds=this.birds.filter(b=>b.id!==id);this.scheduled=this.scheduled.filter(s=>!s.birds.includes(id));this.persist()}
