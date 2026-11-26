@@ -12,4 +12,13 @@ class DesktopInput {
     }
   }
 }
-module.exports={DesktopInput};
+function configureWindow(window,{interactive,alwaysOnTop}){
+  if(typeof interactive==='boolean'){
+    if(window.isFocusable()!==interactive)window.setFocusable(interactive);
+    if(interactive)window.focus();
+  }
+  // Apply z-order after focusability changes. On this Windows runtime, floating
+  // does not retain native topmost status after the transparent window is shown.
+  if(typeof alwaysOnTop==='boolean'&&window.isAlwaysOnTop()!==alwaysOnTop)window.setAlwaysOnTop(alwaysOnTop,alwaysOnTop?'pop-up-menu':'normal');
+}
+module.exports={DesktopInput,configureWindow};

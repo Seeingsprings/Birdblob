@@ -1,0 +1,22 @@
+{
+  "description": "Small-size night-heron icon, derived from the approved resting sprite. Larger sizes use the original trimmed sprite.",
+  "palette": {".": "00000000", "O": "181b2aff", "N": "2f354bff", "G": "7e899cff", "C": "eee0c7ff", "R": "90464bff", "Y": "d0b46aff"},
+  "small": [
+    "................",
+    "......OOOO......",
+    "....OONNNNOO....",
+    "...ONNNNNNNNO...",
+    "..ONNNNNNCROOO..",
+    "..ONNNNCCCCOOO..",
+    "..ONNNGCCCCOO...",
+    "..ONGGGGCCCCO...",
+    "..OGGGGGCCCCO...",
+    "...OGGGGCCCO....",
+    "....OCCCCCO.....",
+    ".....OOOOO......",
+    ".....Y...Y......",
+    "....YYY.YYY.....",
+    "................",
+    "................"
+  ]
+}
