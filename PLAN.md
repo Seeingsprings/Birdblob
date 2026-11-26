@@ -42,7 +42,7 @@ Retain original tests; cover motion completion/interruption, food/dialogue condi
 
 - Baseline: 12/12 tests and TypeScript check passed during analysis. Clean tracked working tree; baseline commit 1975b70.
 - [x] Stage 1 — foundation: v2 migration preserves v1 backup, stable per-bird profiles and independent pause reasons. Typecheck passed; 15/15 tests passed (original 12 plus migration/pause coverage).
-- [ ] Stage 2 — UI/dialogue
+- [x] Stage 2 — UI/dialogue: standard/large typography independent of sprites; contextual CN/TW/EN banks, recent history, priority and cancelable heron delays. Typecheck passed; 18/18 tests passed. Browser layout review is scheduled with final integration.
 - [ ] Stage 3 — motion
 - [ ] Stage 4 — intentions/gifts
 - [ ] Stage 5 — habitats/capture
