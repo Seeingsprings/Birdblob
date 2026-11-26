@@ -1,4 +1,51 @@
-# Bird.exe 0.2.0 验证记录 — 2026-11-26
+# Bird.exe 0.3.0 验证记录 — 2026-11-26
+
+## 0.3.0 本轮结果
+
+基线为 61e357c，工作区开始时干净。方案保存在 PLAN.md；阶段一 c5cade5 修复输入，阶段二 2c611bc 接入图标，阶段三 47a41c7 加入寻宝与收藏，均为本地提交，未推送。
+
+| 检查 | 结果 |
+| --- | --- |
+| 全部单元/引擎测试 | 45/45，通过；TAP 记录 output/qa/unit-tests.tap |
+| TypeScript | tsc --noEmit 通过 |
+| 像素素材 | 50 图集/286 帧；二值透明、最多18色、边缘与夜鹭底部验证通过；本轮未修改身体/翅膀/脖子 |
+| Web 构建与界面 | Vite 通过；背景、大字、右键、意愿卡、反向框选、实际 PNG 下载、失焦取消、窄屏英文通过 |
+| 单文件离线版 | 内嵌资源/CSP/语法通过；直接打开 file:// HTML，在隔离 Electron Chromium 完成上述界面和截图检查 |
+| 收藏专项 | 八格、拖动/按钮/键盘排序、重载顺序、旧数量与日期、独立预览不改真实数据、简繁英和窄屏通过 |
+| 桌面集成 | 源码与实际打包 ASAR 分别通过主进程/preload/renderer 检查；透明像素、sandbox、反复置顶开关、面板/截图焦点清理与飞行命令通过 |
+| 图标 | ICO 七个尺寸16/24/32/48/64/128/256，与实际 EXE 资源逐字节核对；专用24/48托盘；不清理系统缓存 |
+| 最终便携包 | 实际 output/Bird-0.3.0-Windows.exe 以独立存档启动，通过其独立 loopback 端点确认 Bird 页面；只属启动 smoke，完整 renderer 断言另在最终 ASAR 运行 |
+| 交付一致性 | 97 项包内文件/元数据与最终源码构建一致；便携 EXE 128289248 字节；归档、提交和 SHA-256 见 delivery.json |
+
+自主寻宝测试覆盖 300–600 秒随机区间、全体乌鸦共用时钟、关闭/隐藏/暂停/无乌鸦冻结、物品满额和忙碌延期、不堆积机会、八种等概率区间、旁边存在食物时优先预订新宝物、拖拽/切换/移除后重新拾取、唯一入账及重启无离线补发。既有六鸟30模拟分钟、喂食、抚摸、飞行、意愿、临时礼物、v1迁移和截图测试全部保留通过。
+
+定位发现：用户明确复现“刚启动正常，切换窗口后左键失效，右键仍可用”。仅恢复 Chromium 网页输入焦点后，用户已确认“先点击/拖动→切换其他窗口→再点击/拖动”成功。保留透明窗口、软件渲染、Electron 43.8.13 和沙箱，不引入原生依赖。透明窗口显示后 floating 层级在当前环境不能保持置顶，实际对比后使用 pop-up-menu 并跳过重复设置；反复开关及面板开关均通过。图集缓存重载的 decode 等待问题也经实际重载修复验证。
+
+**尚未完成的原生验收：** 两种鸟各20次真实系统拖拽、快速按下/屏幕边缘完整矩阵、透明空白区域真实点击穿透、物理多显示器和完整DPI组合。用户确认的定位性成功不能代替这套批量验收。全透明截图被自动审批拒绝，原因是可能包含下方私人应用；之后在已证明全不透明的自有测试幕布上，原生捕获工具仍返回非目标窗口，故停止该工具的截图/点击，不继续尝试，不把 renderer 模拟事件算成原生验收。应用自己的 capturePage 仅用于独立页面证据。
+
+可复现本轮专项命令：
+
+    cd app
+    node --import tsx --test tests/*.test.ts
+    node node_modules/typescript/bin/tsc --noEmit
+    node node_modules/vite/bin/vite.js build
+    node tools/build-offline.mjs
+    node --experimental-vm-modules tools/check-offline.mjs
+    node node_modules/electron/cli.js tools/browser-qa.cjs
+    node node_modules/electron/cli.js tools/collection-qa.cjs
+    node node_modules/electron/cli.js tools/desktop-qa.cjs
+    node node_modules/electron/cli.js tools/desktop-qa.cjs --packaged
+
+    cd ..
+    node tools/validate-game-assets.cjs
+    node tools/build-icons.cjs
+    node tools/check-exe-icons.cjs
+
+最终产物校验、源码提交与包内文件一致性见 output/delivery.json。便携包采用 ELECTRON_BUILDER_COMPRESSION_LEVEL=1；较高压缩尝试已停止，没有用未完成文件作为交付。
+
+---
+
+# 0.2.0 历史验证记录
 
 ## 分阶段记录
 

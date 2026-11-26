@@ -1,11 +1,11 @@
 // Isolated app-only integration tests. No existing browser profile or user pages.
 const {app,BrowserWindow}=require('electron');const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
-app.disableHardwareAcceleration();const out=path.resolve(__dirname,'../../output/qa');fs.mkdirSync(out,{recursive:true});
+app.disableHardwareAcceleration();const out=path.resolve(__dirname,'../../output/qa'),offline=process.env.BIRD_QA_URL?.startsWith('file:')||false,resultFile=path.join(out,offline?'offline-results.json':'browser-results.json');fs.mkdirSync(out,{recursive:true});
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 app.whenReady().then(async()=>{
  const root=path.resolve(__dirname,'../dist');const server=require('node:http').createServer((req,res)=>{const relative=decodeURIComponent(new URL(req.url,'http://localhost').pathname);const file=path.resolve(root,'.'+(relative==='/'?'/index.html':relative));if(!file.startsWith(root+path.sep)){res.writeHead(403).end();return}const types={'.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.wav':'audio/wav','.html':'text/html'};res.setHeader('Content-Type',types[path.extname(file)]||'application/octet-stream');const stream=fs.createReadStream(file);stream.on('error',()=>res.writeHead(404).end());stream.pipe(res)});await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const win=new BrowserWindow({width:1280,height:960,title:'Bird.exe isolated QA',show:true,webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false,partition:'bird-qa-'+Date.now()}});
- fs.writeFileSync(path.join(out,'browser-results.json'),JSON.stringify({passed:false,status:'running'}));
+ fs.writeFileSync(resultFile,JSON.stringify({passed:false,status:'running'}));
  const errors=[];win.webContents.on('console-message',(_e,...args)=>{if(args[0]===3)errors.push(String(args[1]))});win.webContents.on('render-process-gone',(_e,d)=>errors.push(JSON.stringify(d)));
  const run=code=>win.webContents.executeJavaScript(code,true);
  const click=async text=>{assert.ok(await run(`(()=>{const b=[...document.querySelectorAll('button')].find(b=>(b.textContent.trim()===${JSON.stringify(text)}||b.getAttribute('aria-label')===${JSON.stringify(text)}));if(!b)return false;b.click();return true})()`),text);await sleep(120)};
@@ -24,6 +24,6 @@ app.whenReady().then(async()=>{
   await click('拍张照');await run("window.dispatchEvent(new Event('blur'))");await sleep(100);assert.equal(await run("!!document.querySelector('.capture-screen')"),false);
   win.setContentSize(390,844);await sleep(500);assert.ok(await run('document.documentElement.scrollWidth<=innerWidth'),'no horizontal mobile overflow');await snap('mobile');
   await click('偏好设置');await snap('mobile-large-settings');await run("(()=>{const e=document.querySelector('#language');e.value='en';e.dispatchEvent(new Event('change',{bubbles:true}))})()");await sleep(200);await click('Close');await click('Snapshot');await click('Full scene');await click('Cancel');
-  assert.equal(errors.length,0,errors.join('\n'));fs.writeFileSync(path.join(out,'browser-results.json'),JSON.stringify({passed:true,isolatedProfile:true,viewport:[1280,960,390,844],checks:['asset loading','habitat switching','large text','bird context menu','four intention meters','reverse rectangle selection','PNG preview and actual download','capture blur cleanup','mobile no horizontal overflow','English UI/capture'],errors},null,2));console.log('Browser integration checks passed; evidence: '+out);
+  assert.equal(errors.length,0,errors.join('\n'));fs.writeFileSync(resultFile,JSON.stringify({passed:true,isolatedProfile:true,offlineFile:offline,viewport:[1280,960,390,844],checks:['asset loading','habitat switching','large text','bird context menu','four intention meters','reverse rectangle selection','PNG preview and actual download','capture blur cleanup','mobile no horizontal overflow','English UI/capture'],errors},null,2));console.log('Browser integration checks passed; evidence: '+out);
  }finally{win.destroy();server.close();app.quit()}
 }).catch(e=>{console.error(e);process.exitCode=1;app.exit(1)});
