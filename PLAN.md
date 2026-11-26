@@ -57,3 +57,5 @@ Retain original tests; cover motion completion/interruption, food/dialogue condi
 - Stage 4: 74e57d6
 - Stage 5: fa75f1a
 - Stage 6: final regression/delivery commit (git log; archive uses this HEAD).
+
+Final artifact verification: 94 packaged files/metadata matched the final build; Windows ASAR lookup uses native path separators. Verification script correction is committed separately after Stage 6. Final source ZIP is generated directly from the final Git HEAD.
