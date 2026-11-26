@@ -1,6 +1,8 @@
 import type {BirdCommand,Flight} from './motion';
 export type Species = 'crow' | 'heron';
 export type Language = 'zh-CN' | 'zh-TW' | 'en';
+export type RoamingMode='bottom'|'nearby'|'desktop';
+export interface Point {x:number;y:number}
 export type BirdState = 'crouch_down'|'crouch_hold'|'stand_up'|'idle'|'blink'|'walk'|'hop'|'takeoff'|'fly'|'land'|'look_around'|'preen'|'eat'|'call'|'pet_happy'|'dragged'|'sleep'|'wake_up'|'shiny_notice'|'shiny_excite'|'pickup_item'|'carry_item'|'showoff'|'gift_item'|'neck_extend'|'neck_hold'|'neck_retract'|'neck_super_extend'|'neck_super_hold'|'neck_super_retract'|'one_leg_stand'|'stare';
 export interface Settings {
   volume:number; muted:boolean; autoCalls:boolean; bubbles:boolean; scale:number;
@@ -12,12 +14,14 @@ export interface Settings {
 export interface Treasure { kind:string; count:number; discoveredAt:string }
 export type IntentionKey='food'|'closeness'|'exploration'|'rest';
 export type Intentions=Record<IntentionKey,number>;
-export interface BirdProfile {id:string;species:Species;intentions:Intentions}
+export interface BirdProfile {id:string;species:Species;intentions:Intentions;roaming:RoamingMode;perch?:Point;anchor?:Point}
 export interface SaveData { version:1|2; settings:Settings; collection:Treasure[]; profiles?:BirdProfile[] }
 export interface Bubble { key:string; text:string; until:number }
 export interface Bird {
   id:string; species:Species; x:number; y:number; direction:1|-1;
   state:BirdState; elapsed:number; duration:number; targetX:number;
+  /** y is the shared rendered foot position: surfaceY - altitude. */
+  surfaceY:number;altitude:number;targetY:number;roaming:RoamingMode;perch:Point;anchor:Point;
   targetItem?:string; task?:'shiny'|'food'; speech?:Bubble;
   nextSpeech:number; nextCall:number; lastLine?:string; clicks:number; lastClick:number;
   intentions:Intentions;pendingCommand?:BirdCommand;manual?:boolean;flight?:Flight;landFrom?:number;wasDragged?:boolean;nextGift?:number;
