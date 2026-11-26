@@ -1,0 +1,54 @@
+// Real OS input observation only. This harness never synthesizes mouse events.
+// Drive the two returned Bird.exe windows with computer-use or a physical mouse.
+const {app,BrowserWindow,screen,ipcMain}=require('electron');
+const fs=require('node:fs'),path=require('node:path');
+const out=path.resolve(__dirname,'../../output/qa/native-input');
+fs.mkdirSync(out,{recursive:true});
+app.setPath('userData',path.join(out,'profile'));
+const command=path.join(out,'command.json'),report=path.join(out,'report.json');
+const record={startedAt:new Date().toISOString(),events:[],configurations:[],displays:[],backgroundClicks:0};
+const originalIgnore=BrowserWindow.prototype.setIgnoreMouseEvents;
+BrowserWindow.prototype.setIgnoreMouseEvents=function(value,options){record.passthrough=record.passthrough||[];record.passthrough.push({at:Date.now(),value,cursor:screen.getCursorScreenPoint()});record.passthrough=record.passthrough.slice(-500);return originalIgnore.call(this,value,options)};
+ipcMain.on('bird:configure',(_e,options)=>{record.configurations.push({at:Date.now(),...options});record.configurations=record.configurations.slice(-500)});
+require('../electron/main.cjs');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+app.whenReady().then(async()=>{
+  record.displays=screen.getAllDisplays().map(({id,bounds,workArea,scaleFactor})=>({id,bounds,workArea,scaleFactor}));
+  let bird;for(let i=0;i<100;i++){bird=BrowserWindow.getAllWindows().find(w=>w.webContents.getURL().startsWith('bird://app/'));if(bird&&!bird.webContents.isLoading())break;await sleep(100)}
+  if(!bird)throw new Error('Bird window not ready');
+  const background=new BrowserWindow({...screen.getPrimaryDisplay().workArea,title:'Bird.exe isolated input surface',frame:false,backgroundColor:'#e3e9dc',webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false}});
+  await background.loadURL('data:text/html;charset=utf-8,'+encodeURIComponent('<style>body{margin:0;background:#e3e9dc;color:#394934;font:24px sans-serif}main{padding:40px}button{font:24px sans-serif;padding:25px}</style><main><h1>Bird.exe isolated input surface</h1><p>Local test surface. No other application content.</p><button onclick="this.textContent=\'Background clicks: \'+(++window.clicks)">Background clicks: 0</button></main><script>window.clicks=0</script>'));
+  const setup=async()=>{
+    await bird.webContents.executeJavaScript(`(()=>{const key='bird.exe.v2',d=JSON.parse(localStorage.getItem(key)||'{}');d.version=2;d.collection=d.collection||[];d.settings={...d.settings,activity:0,muted:true,birds:['crow','heron']};localStorage.setItem(key,JSON.stringify(d))})()`);
+    bird.reload();await sleep(1200);
+    await bird.webContents.executeJavaScript(`(()=>{window.__nativeInput=[];for(const type of ['pointerdown','pointermove','pointerup','pointercancel','gotpointercapture','lostpointercapture','blur','focus','error'])window.addEventListener(type,e=>{if(type==='pointermove'&&!e.buttons)return;window.__nativeInput.push({type,at:Date.now(),x:e.clientX,y:e.clientY,buttons:e.buttons,button:e.button,pointerId:e.pointerId,target:e.target?.tagName,message:e.message,captured:e.target?.hasPointerCapture?.(e.pointerId)});if(window.__nativeInput.length>2000)window.__nativeInput.shift()},true);
+      const root=document.getElementById('root'),key=Object.keys(root).find(k=>k.startsWith('__reactContainer$'));let start=root[key];start=start?.stateNode?.current||start;const queue=[start];while(queue.length){const f=queue.shift();if(!f)continue;for(let hook=f.memoizedState;hook&&typeof hook==='object';hook=hook.next){const engine=hook.memoizedState;if(engine?.birds&&typeof engine.tick==='function'){window.__qaEngine=engine;window.__qaCalls=[];engine.settings.autoTreasure=false;engine.chooseBehavior=b=>{b.state='idle';b.elapsed=0;b.duration=1000000};engine.pair=()=>{};engine.birds.forEach(b=>{b.state='idle';b.elapsed=0;b.duration=1000000});for(const method of ['click','drag','release']){const original=engine[method];engine[method]=function(...args){window.__qaCalls.push({method,args,at:Date.now()});return original.apply(this,args)}}return}}queue.push(f.child,f.sibling)}
+    })()`);
+    // An opaque renderer-only test curtain prevents desktop content from being
+    // captured. Native transparent-window flags and hit-test masks stay intact.
+    if(process.argv.includes('--transparent-observation')){
+      record.captureGuard={allAppPixelsOpaque:false,description:'Transparent input observation; never take a native screenshot'};
+      bird.moveTop();bird.showInactive();return;
+    }
+    await bird.webContents.executeJavaScript(`document.documentElement.style.setProperty('background','#e3e9dc','important');document.body.style.setProperty('background','#e3e9dc','important')`);
+    bird.moveTop();bird.showInactive();await sleep(350);
+    const safeImage=await bird.webContents.capturePage(),pixels=safeImage.toBitmap();
+    let clear=0;for(let i=3;i<pixels.length;i+=4)if(pixels[i]!==255)clear++;
+    if(clear)throw Error('Opaque observation curtain incomplete; native capture must not proceed');
+    record.captureGuard={allAppPixelsOpaque:true,totalPixels:pixels.length/4,nonOpaquePixels:clear,description:'Opaque test curtain in Bird renderer; native transparent window and input masks unchanged'};
+    bird.setTitle('Bird.exe opaque input test');
+    bird.moveTop();bird.showInactive();
+  };
+  await setup();
+  let lastCommand=fs.existsSync(command)?fs.readFileSync(command,'utf8'):'';
+  const timer=setInterval(async()=>{try{
+    if(bird.isDestroyed()||background.isDestroyed()){clearInterval(timer);app.quit();return}
+    record.events=await bird.webContents.executeJavaScript('window.__nativeInput||[]');
+    record.game=await bird.webContents.executeJavaScript(`({calls:window.__qaCalls||[],birds:window.__qaEngine?.birds.map(b=>({id:b.id,species:b.species,x:b.x,y:b.y,state:b.state,speech:b.speech?.text}))})`);
+    record.backgroundClicks=await background.webContents.executeJavaScript('window.clicks');
+    record.window={bounds:bird.getBounds(),focusable:bird.isFocusable(),focused:bird.isFocused(),webFocused:bird.webContents.isFocused()};
+    fs.writeFileSync(report,JSON.stringify(record,null,2));
+    if(fs.existsSync(command)){const raw=fs.readFileSync(command,'utf8');if(raw!==lastCommand){lastCommand=raw;const next=JSON.parse(raw);if(next.action==='close'){clearInterval(timer);app.quit()}else if(next.action==='reset'){record.events=[];record.configurations=[];await setup()}}}
+  }catch(e){console.error(e);clearInterval(timer);app.quit()}},250);
+  console.log('Native input surface ready; report:',report);
+}).catch(e=>{console.error(e);app.exit(1)});
