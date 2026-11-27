@@ -1,0 +1,33 @@
+{
+  "date": "2026-11-27",
+  "tool": "built-in image_gen",
+  "sources": {
+    "gull": {
+      "file": "source/gull-balanced-width-v1.png",
+      "prompt": "Small proportion correction of this approved Bird.exe pixel gull. User likes the slimmer belly but now thinks its LEFT-RIGHT WIDTH is slightly too narrow. Find the MIDDLE GROUND: widen the torso and folded wing ONLY about7-8percent, approximately from42 to44 logical pixels overall width while keeping the50-logical-pixel height. Extend the back/rear flank about2 logical pixels outward, widen the folded gray wing correspondingly, let the tail root follow the back while preserving tail length. Keep the FRONT chest and gently tucked belly curve almost unchanged, so it does NOT become pot-bellied or spherical again. Preserve head size/shape, tiny single side-facing eye with small highlight, beak length/color, feather detail, feet, posture and expression. Do not mechanically stretch the full bird, stretch eye, increase height or thicken head/neck. Retain a softly plump but balanced bird-like oval torso, a touch broader through shoulders and wings than the supplied narrow version. Same RIGHT-facing pose, same96x96 logical canvas, same feet baseline85, same vertical size and framing, genuine transparent margins. Keep fine handcrafted16-bit pixel clusters matching existing crow/heron, coherent cream body/blue-gray layered wings/black tips/ochre beak and feet,12-18muted flat colors, selective charcoal outline, upper-left light. No gradients, antialiasing, blur, smooth curves,3D, text, objects, scenery, floor shadow or frame. Make it clearly the SAME character with just a small increase in WIDTH, preserving the successful slim belly and natural small eye."
+    },
+    "dove": {
+      "file": "source/dove-calm-eye-v1.png",
+      "prompt": "Surgical EYE-ONLY expression edit of this approved Bird.exe pixel spotted dove. User says the eye looks SAD, HURT and PATHETIC instead of cute. Keep absolutely all bird body, silhouette/width/height, beak, feather details, pearl neck patch, feet, colors and right-facing pose unchanged. Replace ONLY the near-side eye and the immediately surrounding4x4 logical-pixel feather area. Give the bird ONE tiny naturally OPEN rounded/soft-oval dark charcoal bird eye, about3x3 logical pixels, with one tiny warm cream highlight in the upper-left. Gently curious, peaceful, innocently alert and quietly happy, like noticing a friend. Keep a neutral level upper rim; DO NOT make a drooping upper lid, raised inner brow, arched pleading eyebrow, heavy dark eye ring, reddish tear-like blotch underneath, watery highlight, downturned corner or depressed half-closed eye. Remove the current reddish lower-eye patch and drooping eyelid completely, replacing those surrounding pixels with the existing light warm head-feather colors. The eye must be a small bird eye embedded naturally in feathers, matching the existing game's handcrafted96x96 style; not a black square sticker, huge anime eye or human eye with white sclera. Do not add smile lines, blush, eyelashes or a second eye. Small subtle1-pixel highlight only, no teardrops. Same canvas and full-body scale, same position and proportions. Crisp square pixels, flat12-18color muted palette, selective dark outline, genuine transparent background. No gradients, blur, antialiasing, text, props, background, shadow,3D or any other edits. The only change should be an endearing calm curious eye replacing the sad-looking eye.",
+      "approvedByUser": true
+    }
+  },
+  "production": {
+    "exporter": "tools/export-new-birds.cjs",
+    "canvas": [
+      96,
+      96
+    ],
+    "baseline": 85,
+    "anchor": [
+      48,
+      86
+    ],
+    "sourceFacing": "right",
+    "gameFacing": "right",
+    "sizeRule": "Uniform nearest-neighbor scaling; same96x96 canvas and baseline85. Gull is44x50 logical pixels, midway between the previous42px slim and46px full-width versions; tucked front belly retained. Dove remains the exact user-approved50x50 bitmap.",
+    "palette": "Shared muted 12–18 colors per bird, binary alpha."
+  },
+  "review": "output/art-review/four-birds-balanced-width.png",
+  "revision": "User approved dove-calm-eye-v1 and requested slightly broader gull shoulders/wing. Dove SHA256 verified unchanged after export."
+}

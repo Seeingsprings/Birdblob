@@ -125,5 +125,35 @@
     "base": "68758c",
     "shade": "4f586e",
     "highlight": "99a3b4"
+  },
+  "gull": {
+    "root": [
+      45,
+      65
+    ],
+    "sample": [
+      27,
+      61,
+      47,
+      73
+    ],
+    "base": "78839b",
+    "shade": "5b657b",
+    "highlight": "99a3b4"
+  },
+  "dove": {
+    "root": [
+      44,
+      65
+    ],
+    "sample": [
+      27,
+      62,
+      48,
+      75
+    ],
+    "base": "9d8177",
+    "shade": "625155",
+    "highlight": "c9b29b"
   }
 }

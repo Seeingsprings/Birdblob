@@ -242,6 +242,36 @@
       "fixedBase": false
     },
     {
+      "species": "crow",
+      "state": "run",
+      "frames": 6,
+      "uniqueFrames": 6,
+      "colors": 16,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "crow",
+      "state": "fries_pickup",
+      "frames": 6,
+      "uniqueFrames": 4,
+      "colors": 16,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "crow",
+      "state": "fries_escape",
+      "frames": 6,
+      "uniqueFrames": 6,
+      "colors": 16,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
       "species": "heron",
       "state": "crouch_down",
       "frames": 4,
@@ -500,6 +530,406 @@
       "partialAlpha": 0,
       "edgePixels": 0,
       "fixedBase": false
+    },
+    {
+      "species": "gull",
+      "state": "crouch_down",
+      "frames": 4,
+      "uniqueFrames": 4,
+      "colors": 15,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "gull",
+      "state": "crouch_hold",
+      "frames": 2,
+      "uniqueFrames": 1,
+      "colors": 14,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "gull",
+      "state": "stand_up",
+      "frames": 4,
+      "uniqueFrames": 4,
+      "colors": 15,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "gull",
+      "state": "idle",
+      "frames": 6,
+      "uniqueFrames": 2,
+      "colors": 15,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "gull",
+      "state": "blink",
+      "frames": 4,
+      "uniqueFrames": 2,
+      "colors": 15,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "gull",
+      "state": "walk",
+      "frames": 6,
+      "uniqueFrames": 6,
+      "colors": 15,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "gull",
+      "state": "hop",
+      "frames": 7,
+      "uniqueFrames": 3,
+      "colors": 15,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "gull",
+      "state": "takeoff",
+      "frames": 7,
+      "uniqueFrames": 7,
+      "colors": 15,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "gull",
+      "state": "fly",
+      "frames": 12,
+      "uniqueFrames": 12,
+      "colors": 15,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "gull",
+      "state": "land",
+      "frames": 6,
+      "uniqueFrames": 5,
+      "colors": 15,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "gull",
+      "state": "look_around",
+      "frames": 4,
+      "uniqueFrames": 3,
+      "colors": 15,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "gull",
+      "state": "preen",
+      "frames": 6,
+      "uniqueFrames": 4,
+      "colors": 15,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "gull",
+      "state": "eat",
+      "frames": 6,
+      "uniqueFrames": 4,
+      "colors": 15,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "gull",
+      "state": "call",
+      "frames": 5,
+      "uniqueFrames": 2,
+      "colors": 15,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "gull",
+      "state": "pet_happy",
+      "frames": 4,
+      "uniqueFrames": 3,
+      "colors": 15,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "gull",
+      "state": "dragged",
+      "frames": 12,
+      "uniqueFrames": 12,
+      "colors": 15,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "gull",
+      "state": "sleep",
+      "frames": 2,
+      "uniqueFrames": 2,
+      "colors": 15,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "gull",
+      "state": "wake_up",
+      "frames": 5,
+      "uniqueFrames": 4,
+      "colors": 15,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "gull",
+      "state": "run",
+      "frames": 6,
+      "uniqueFrames": 6,
+      "colors": 15,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "gull",
+      "state": "fries_pickup",
+      "frames": 6,
+      "uniqueFrames": 4,
+      "colors": 15,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "gull",
+      "state": "fries_escape",
+      "frames": 6,
+      "uniqueFrames": 6,
+      "colors": 15,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "dove",
+      "state": "crouch_down",
+      "frames": 4,
+      "uniqueFrames": 4,
+      "colors": 15,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "dove",
+      "state": "crouch_hold",
+      "frames": 2,
+      "uniqueFrames": 1,
+      "colors": 15,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "dove",
+      "state": "stand_up",
+      "frames": 4,
+      "uniqueFrames": 4,
+      "colors": 15,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "dove",
+      "state": "idle",
+      "frames": 6,
+      "uniqueFrames": 2,
+      "colors": 15,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "dove",
+      "state": "blink",
+      "frames": 4,
+      "uniqueFrames": 2,
+      "colors": 16,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "dove",
+      "state": "walk",
+      "frames": 6,
+      "uniqueFrames": 6,
+      "colors": 15,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "dove",
+      "state": "hop",
+      "frames": 7,
+      "uniqueFrames": 3,
+      "colors": 15,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "dove",
+      "state": "takeoff",
+      "frames": 7,
+      "uniqueFrames": 7,
+      "colors": 16,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "dove",
+      "state": "fly",
+      "frames": 12,
+      "uniqueFrames": 12,
+      "colors": 16,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "dove",
+      "state": "land",
+      "frames": 6,
+      "uniqueFrames": 5,
+      "colors": 16,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "dove",
+      "state": "look_around",
+      "frames": 4,
+      "uniqueFrames": 3,
+      "colors": 15,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "dove",
+      "state": "preen",
+      "frames": 6,
+      "uniqueFrames": 4,
+      "colors": 16,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "dove",
+      "state": "eat",
+      "frames": 6,
+      "uniqueFrames": 4,
+      "colors": 16,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "dove",
+      "state": "call",
+      "frames": 5,
+      "uniqueFrames": 2,
+      "colors": 15,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "dove",
+      "state": "pet_happy",
+      "frames": 4,
+      "uniqueFrames": 3,
+      "colors": 16,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "dove",
+      "state": "dragged",
+      "frames": 12,
+      "uniqueFrames": 12,
+      "colors": 16,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "dove",
+      "state": "sleep",
+      "frames": 2,
+      "uniqueFrames": 2,
+      "colors": 16,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "dove",
+      "state": "wake_up",
+      "frames": 5,
+      "uniqueFrames": 4,
+      "colors": 16,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "dove",
+      "state": "coo",
+      "frames": 6,
+      "uniqueFrames": 5,
+      "colors": 15,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
     }
   ],
   "audio": [
@@ -585,6 +1015,48 @@
       "sampleCount": 7056,
       "duration": 0.32,
       "peak": 0.158384863674368,
+      "clipped": false
+    },
+    {
+      "key": "gull_call_1",
+      "sampleCount": 5954,
+      "duration": 0.2700226757369614,
+      "peak": 0.1308298328790222,
+      "clipped": false
+    },
+    {
+      "key": "gull_call_2",
+      "sampleCount": 6395,
+      "duration": 0.29002267573696144,
+      "peak": 0.13122901343305426,
+      "clipped": false
+    },
+    {
+      "key": "gull_call_3",
+      "sampleCount": 6836,
+      "duration": 0.31002267573696146,
+      "peak": 0.13040952234872086,
+      "clipped": false
+    },
+    {
+      "key": "dove_call_1",
+      "sampleCount": 3859,
+      "duration": 0.17501133786848072,
+      "peak": 0.15466093151174348,
+      "clipped": false
+    },
+    {
+      "key": "dove_call_2",
+      "sampleCount": 4190,
+      "duration": 0.19002267573696144,
+      "peak": 0.15466455188578,
+      "clipped": false
+    },
+    {
+      "key": "dove_call_3",
+      "sampleCount": 4520,
+      "duration": 0.20498866213151928,
+      "peak": 0.15461309595110484,
       "clipped": false
     }
   ],

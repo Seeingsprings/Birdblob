@@ -3,23 +3,60 @@
   "frameWidth": 96,
   "frameHeight": 96,
   "baselineY": 85,
-  "anchor": { "x": 48, "y": 86 },
+  "anchor": {
+    "x": 48,
+    "y": 86
+  },
   "smoothing": false,
   "direction": "right",
   "characters": {
     "crow": {
       "file": "crow.png",
       "palette": "crow",
-      "poses": { "rest": { "x": 0, "y": 0 } }
+      "poses": {
+        "rest": {
+          "x": 0,
+          "y": 0
+        }
+      }
     },
     "night-heron": {
       "file": "night-heron-poses.png",
       "palette": "heron",
       "sharedBaseFromY": 62,
       "poses": {
-        "rest": { "x": 0, "y": 0 },
-        "curious": { "x": 96, "y": 0 },
-        "tall": { "x": 192, "y": 0 }
+        "rest": {
+          "x": 0,
+          "y": 0
+        },
+        "curious": {
+          "x": 96,
+          "y": 0
+        },
+        "tall": {
+          "x": 192,
+          "y": 0
+        }
+      }
+    },
+    "gull": {
+      "file": "gull.png",
+      "palette": "gull",
+      "poses": {
+        "rest": {
+          "x": 0,
+          "y": 0
+        }
+      }
+    },
+    "dove": {
+      "file": "dove.png",
+      "palette": "dove",
+      "poses": {
+        "rest": {
+          "x": 0,
+          "y": 0
+        }
       }
     }
   }

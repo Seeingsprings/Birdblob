@@ -4,9 +4,9 @@ const root=path.resolve(__dirname,'..');
 for(const [species,c] of Object.entries(manifest))for(const [state,a] of Object.entries(c.animations)){
  const {data,info}=await sharp(path.join(root,a.file)).ensureAlpha().raw().toBuffer({resolveWithObject:true});assert.equal(info.width,96*a.frameCount);assert.equal(info.height,96);const colors=new Set();
  if(state==='fly'){
-  const original=species==='heron'?base:await sharp(path.join(root,'assets/birds/crow.png')).ensureAlpha().raw().toBuffer();
+  const original=species==='heron'?base:await sharp(path.join(root,'assets/birds',species+'.png')).ensureAlpha().raw().toBuffer();
   for(let f=0;f<a.frameCount;f++){
-   for(let y=77;y<=(species==='heron'?80:79);y++)for(let x=20;x<70;x++)if(original[(y*96+x)*4+3])assert.equal(data[(y*info.width+f*96+x)*4+3],255,`${species} lower body missing: frame ${f}/${x}/${y}`);
+   for(let y=77;y<=(['gull','dove'].includes(species)?81:species==='heron'?80:79);y++)for(let x=20;x<70;x++)if(original[(y*96+x)*4+3])assert.equal(data[(y*info.width+f*96+x)*4+3],255,`${species} lower body missing: frame ${f}/${x}/${y}`);
    if(species==='heron')for(let x=41;x<=49;x++)assert.equal(data[(81*info.width+f*96+x)*4+3],255,'heron abdomen must extend below old crop');
   }
  }

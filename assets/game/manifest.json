@@ -395,6 +395,48 @@
         },
         "next": "idle",
         "soundFrames": []
+      },
+      "run": {
+        "file": "/assets/game/crow/run.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 6,
+        "fps": 12,
+        "loop": true,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": null,
+        "soundFrames": []
+      },
+      "fries_pickup": {
+        "file": "/assets/game/crow/fries_pickup.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 6,
+        "fps": 10,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": "fries_escape",
+        "soundFrames": []
+      },
+      "fries_escape": {
+        "file": "/assets/game/crow/fries_escape.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 6,
+        "fps": 12,
+        "loop": true,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": null,
+        "soundFrames": []
       }
     }
   },
@@ -805,6 +847,672 @@
         "frameHeight": 96,
         "frameCount": 5,
         "fps": 6,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": "idle",
+        "soundFrames": []
+      }
+    }
+  },
+  "gull": {
+    "name": "小鸥",
+    "animations": {
+      "crouch_down": {
+        "file": "/assets/game/gull/crouch_down.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 4,
+        "fps": 8,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": "crouch_hold",
+        "soundFrames": []
+      },
+      "crouch_hold": {
+        "file": "/assets/game/gull/crouch_hold.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 2,
+        "fps": 6,
+        "loop": true,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": null,
+        "soundFrames": []
+      },
+      "stand_up": {
+        "file": "/assets/game/gull/stand_up.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 4,
+        "fps": 8,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": "idle",
+        "soundFrames": []
+      },
+      "idle": {
+        "file": "/assets/game/gull/idle.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 6,
+        "fps": 6,
+        "loop": true,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": null,
+        "soundFrames": []
+      },
+      "blink": {
+        "file": "/assets/game/gull/blink.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 4,
+        "fps": 10,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": "idle",
+        "soundFrames": []
+      },
+      "walk": {
+        "file": "/assets/game/gull/walk.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 6,
+        "fps": 6,
+        "loop": true,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": null,
+        "soundFrames": [
+          {
+            "frame": 1,
+            "sound": "step"
+          },
+          {
+            "frame": 4,
+            "sound": "step"
+          }
+        ]
+      },
+      "hop": {
+        "file": "/assets/game/gull/hop.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 7,
+        "fps": 10,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": "idle",
+        "soundFrames": [
+          {
+            "frame": 5,
+            "sound": "step"
+          }
+        ]
+      },
+      "takeoff": {
+        "file": "/assets/game/gull/takeoff.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 7,
+        "fps": 12,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": "fly",
+        "soundFrames": [
+          {
+            "frame": 1,
+            "sound": "flap"
+          }
+        ]
+      },
+      "fly": {
+        "file": "/assets/game/gull/fly.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 12,
+        "fps": 12,
+        "loop": true,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": null,
+        "soundFrames": [
+          {
+            "frame": 0,
+            "sound": "flap"
+          }
+        ]
+      },
+      "land": {
+        "file": "/assets/game/gull/land.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 6,
+        "fps": 12,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": "idle",
+        "soundFrames": []
+      },
+      "look_around": {
+        "file": "/assets/game/gull/look_around.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 4,
+        "fps": 6,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": "idle",
+        "soundFrames": []
+      },
+      "preen": {
+        "file": "/assets/game/gull/preen.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 6,
+        "fps": 8,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": "idle",
+        "soundFrames": []
+      },
+      "eat": {
+        "file": "/assets/game/gull/eat.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 6,
+        "fps": 8,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": "idle",
+        "soundFrames": [
+          {
+            "frame": 2,
+            "sound": "peck"
+          },
+          {
+            "frame": 4,
+            "sound": "peck"
+          }
+        ]
+      },
+      "call": {
+        "file": "/assets/game/gull/call.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 5,
+        "fps": 8,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": "idle",
+        "soundFrames": [
+          {
+            "frame": 1,
+            "sound": "gull_call"
+          }
+        ]
+      },
+      "pet_happy": {
+        "file": "/assets/game/gull/pet_happy.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 4,
+        "fps": 6,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": "idle",
+        "soundFrames": [
+          {
+            "frame": 1,
+            "sound": "pet"
+          }
+        ]
+      },
+      "dragged": {
+        "file": "/assets/game/gull/dragged.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 12,
+        "fps": 12,
+        "loop": true,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": null,
+        "soundFrames": [
+          {
+            "frame": 0,
+            "sound": "flap"
+          }
+        ]
+      },
+      "sleep": {
+        "file": "/assets/game/gull/sleep.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 2,
+        "fps": 6,
+        "loop": true,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": null,
+        "soundFrames": []
+      },
+      "wake_up": {
+        "file": "/assets/game/gull/wake_up.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 5,
+        "fps": 8,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": "idle",
+        "soundFrames": []
+      },
+      "run": {
+        "file": "/assets/game/gull/run.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 6,
+        "fps": 12,
+        "loop": true,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": null,
+        "soundFrames": []
+      },
+      "fries_pickup": {
+        "file": "/assets/game/gull/fries_pickup.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 6,
+        "fps": 10,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": "fries_escape",
+        "soundFrames": []
+      },
+      "fries_escape": {
+        "file": "/assets/game/gull/fries_escape.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 6,
+        "fps": 12,
+        "loop": true,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": null,
+        "soundFrames": []
+      }
+    }
+  },
+  "dove": {
+    "name": "咕咕",
+    "animations": {
+      "crouch_down": {
+        "file": "/assets/game/dove/crouch_down.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 4,
+        "fps": 8,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": "crouch_hold",
+        "soundFrames": []
+      },
+      "crouch_hold": {
+        "file": "/assets/game/dove/crouch_hold.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 2,
+        "fps": 6,
+        "loop": true,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": null,
+        "soundFrames": []
+      },
+      "stand_up": {
+        "file": "/assets/game/dove/stand_up.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 4,
+        "fps": 8,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": "idle",
+        "soundFrames": []
+      },
+      "idle": {
+        "file": "/assets/game/dove/idle.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 6,
+        "fps": 6,
+        "loop": true,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": null,
+        "soundFrames": []
+      },
+      "blink": {
+        "file": "/assets/game/dove/blink.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 4,
+        "fps": 10,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": "idle",
+        "soundFrames": []
+      },
+      "walk": {
+        "file": "/assets/game/dove/walk.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 6,
+        "fps": 6,
+        "loop": true,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": null,
+        "soundFrames": [
+          {
+            "frame": 1,
+            "sound": "step"
+          },
+          {
+            "frame": 4,
+            "sound": "step"
+          }
+        ]
+      },
+      "hop": {
+        "file": "/assets/game/dove/hop.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 7,
+        "fps": 10,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": "idle",
+        "soundFrames": [
+          {
+            "frame": 5,
+            "sound": "step"
+          }
+        ]
+      },
+      "takeoff": {
+        "file": "/assets/game/dove/takeoff.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 7,
+        "fps": 12,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": "fly",
+        "soundFrames": [
+          {
+            "frame": 1,
+            "sound": "flap"
+          }
+        ]
+      },
+      "fly": {
+        "file": "/assets/game/dove/fly.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 12,
+        "fps": 12,
+        "loop": true,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": null,
+        "soundFrames": [
+          {
+            "frame": 0,
+            "sound": "flap"
+          }
+        ]
+      },
+      "land": {
+        "file": "/assets/game/dove/land.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 6,
+        "fps": 12,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": "idle",
+        "soundFrames": []
+      },
+      "look_around": {
+        "file": "/assets/game/dove/look_around.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 4,
+        "fps": 6,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": "idle",
+        "soundFrames": []
+      },
+      "preen": {
+        "file": "/assets/game/dove/preen.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 6,
+        "fps": 8,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": "idle",
+        "soundFrames": []
+      },
+      "eat": {
+        "file": "/assets/game/dove/eat.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 6,
+        "fps": 8,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": "idle",
+        "soundFrames": [
+          {
+            "frame": 2,
+            "sound": "peck"
+          },
+          {
+            "frame": 4,
+            "sound": "peck"
+          }
+        ]
+      },
+      "call": {
+        "file": "/assets/game/dove/call.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 5,
+        "fps": 8,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": "idle",
+        "soundFrames": [
+          {
+            "frame": 1,
+            "sound": "dove_call"
+          }
+        ]
+      },
+      "pet_happy": {
+        "file": "/assets/game/dove/pet_happy.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 4,
+        "fps": 6,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": "idle",
+        "soundFrames": [
+          {
+            "frame": 1,
+            "sound": "pet"
+          }
+        ]
+      },
+      "dragged": {
+        "file": "/assets/game/dove/dragged.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 12,
+        "fps": 12,
+        "loop": true,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": null,
+        "soundFrames": [
+          {
+            "frame": 0,
+            "sound": "flap"
+          }
+        ]
+      },
+      "sleep": {
+        "file": "/assets/game/dove/sleep.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 2,
+        "fps": 6,
+        "loop": true,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": null,
+        "soundFrames": []
+      },
+      "wake_up": {
+        "file": "/assets/game/dove/wake_up.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 5,
+        "fps": 8,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": "idle",
+        "soundFrames": []
+      },
+      "coo": {
+        "file": "/assets/game/dove/coo.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 6,
+        "fps": 10,
         "loop": false,
         "anchor": {
           "x": 48,

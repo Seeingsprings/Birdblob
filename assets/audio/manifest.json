@@ -63,6 +63,36 @@
       "file": "/assets/audio/pet.wav",
       "duration": 0.32,
       "description": "Soft two-note happy response"
+    },
+    "gull_call_1": {
+      "file": "/assets/audio/gull-call-1.wav",
+      "duration": 0.2700226757369614,
+      "description": "Soft fictional gull voice, variation 1"
+    },
+    "gull_call_2": {
+      "file": "/assets/audio/gull-call-2.wav",
+      "duration": 0.29002267573696144,
+      "description": "Soft fictional gull voice, variation 2"
+    },
+    "gull_call_3": {
+      "file": "/assets/audio/gull-call-3.wav",
+      "duration": 0.31002267573696146,
+      "description": "Soft fictional gull voice, variation 3"
+    },
+    "dove_call_1": {
+      "file": "/assets/audio/dove-call-1.wav",
+      "duration": 0.17501133786848072,
+      "description": "Soft fictional dove voice, variation 1"
+    },
+    "dove_call_2": {
+      "file": "/assets/audio/dove-call-2.wav",
+      "duration": 0.19002267573696144,
+      "description": "Soft fictional dove voice, variation 2"
+    },
+    "dove_call_3": {
+      "file": "/assets/audio/dove-call-3.wav",
+      "duration": 0.20498866213151928,
+      "description": "Soft fictional dove voice, variation 3"
     }
   }
 }

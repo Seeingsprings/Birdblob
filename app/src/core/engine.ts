@@ -202,7 +202,7 @@ export class Engine {
       if(b.fall){advanceFall(b.fall,dt,this.settings.fallStrength,this.settings.fallBounce);b.altitude=b.fall.height;b.y=b.surfaceY-b.altitude;if(b.fall.settled){b.fall=undefined;this.landed(b);if(b.state==='land')this.enter(b,'land')}}
       if(!b.fall)this.findItem(b);const before=b.elapsed;b.elapsed+=dt;
       const anim=this.manifest?.[b.species].animations[b.state];
-      if(anim)for(const trigger of anim.soundFrames||[]){const first=Math.floor(before*anim.fps),last=Math.floor(b.elapsed*anim.fps);for(let f=first+1;f<=last;f++)if((anim.loop?f%anim.frameCount:f)===trigger.frame)this.sound(trigger.sound==='crow_call' || trigger.sound==='heron_call'?'call':trigger.sound,b.species)}
+      if(anim)for(const trigger of anim.soundFrames||[]){const first=Math.floor(before*anim.fps),last=Math.floor(b.elapsed*anim.fps);for(let f=first+1;f<=last;f++)if((anim.loop?f%anim.frameCount:f)===trigger.frame)this.sound(trigger.sound.endsWith('_call')?'call':trigger.sound,b.species)}
       if(b.state==='walk'&&!b.fall){
         const dx=b.targetX-b.x,dy=b.targetY-b.surfaceY,distance=Math.hypot(dx,dy),step=Math.min(distance,characters[b.species].speed*dt);
         if(distance>0){b.x+=dx/distance*step;b.surfaceY+=dy/distance*step;b.direction=dx>=0?1:-1}b.y=b.surfaceY;
