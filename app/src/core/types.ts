@@ -1,6 +1,6 @@
 import type {BirdCommand,Flight} from './motion';
 import type {Fall} from './fall';
-export type Species = 'crow' | 'heron';
+export type Species = 'crow' | 'heron' | 'gull' | 'dove';
 export type Language = 'zh-CN' | 'zh-TW' | 'en';
 export type RoamingMode='bottom'|'nearby'|'desktop';
 export interface Point {x:number;y:number}

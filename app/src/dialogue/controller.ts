@@ -1,5 +1,5 @@
 import type {Bird} from '../core/types';
-export type DialogueEvent='idle'|'click'|'repeat'|'pet'|'drag'|'drop'|'shiny'|'acquired'|'showoff'|'received'|'gift'|'gift_ack'|'food'|'food_fish'|'stare'|'sleep'|'wake'|'night_wake'|'meet'|'walk'|'crouch'|'takeoff'|'fly'|'land'|'habitat'|'photo'|'neck'|'super'|'retract'|'fish'|'oneleg'|'pair';
+export type DialogueEvent='idle'|'click'|'repeat'|'pet'|'drag'|'drop'|'shiny'|'acquired'|'showoff'|'received'|'gift'|'gift_ack'|'food'|'food_fish'|'stare'|'sleep'|'wake'|'night_wake'|'meet'|'walk'|'crouch'|'takeoff'|'fly'|'land'|'habitat'|'photo'|'neck'|'super'|'retract'|'fish'|'oneleg'|'pair'|'fries_notice'|'fries_pickup'|'fries_escape'|'fries_lost'|'coo'|'echo'|'duplicate';
 const priority=(event:string)=>event==='idle'||event==='stare'?0:event==='neck'||event==='retract'?1:event==='pair'?2:3;
 export class DialogueController {
   private history=new Map<string,string[]>();

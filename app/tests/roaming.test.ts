@@ -22,7 +22,7 @@ test('free walking uses both coordinates and free pickup never pulls the bird to
 test('high-level pickup releases reservations on drag, switch and removal without duplicate accounting',()=>{
  for(const action of ['drag','switch','remove']){
   const e=make(),b=e.birds[0];e.addBird('crow');e.setRoaming(b.id,'desktop');e.drag(b.id,500,350);e.release(b.id);advance(e,1);const i=e.spawnNear('shiny','key',b.id)!;assert.equal(i.claimedBy,b.id);
-  if(action==='drag'){e.drag(b.id,b.x,b.y);e.release(b.id)}else if(action==='switch')e.switchBird(b.id);else e.removeBird(b.id);
+  if(action==='drag'){e.drag(b.id,b.x,b.y);e.release(b.id)}else if(action==='switch')e.switchBird(b.id,'heron');else e.removeBird(b.id);
   assert.equal(i.claimedBy,undefined);const other=e.birds.find(b=>b.species==='crow')!;e.setRoaming(other.id,'desktop');advance(e,25);assert.equal(e.collection.reduce((n,t)=>n+t.count,0),1);assert.equal(e.items.length,0);
  }
 });

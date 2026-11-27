@@ -14,5 +14,5 @@ test('display gift is click-once, expires, respects cooldown and never changes c
  e.gifts.push({id:'temporary',owner:b.id,kind:'coin',x:200,y:e.ground,until:e.time+.1});advance(e,.2);assert.equal(e.gifts.length,0);
 });
 test('removing gift owner or switching species cleans gift and reservations',()=>{
- const e=new Engine(cleanSave(null));const b=e.birds[0];e.gifts.push({id:'x',owner:b.id,kind:'coin',x:100,y:100,until:50});e.switchBird(b.id);assert.equal(e.gifts.length,0);e.gifts.push({id:'y',owner:b.id,kind:'coin',x:100,y:100,until:50});e.removeBird(b.id);assert.equal(e.gifts.length,0);
+ const e=new Engine(cleanSave(null));const b=e.birds[0];e.gifts.push({id:'x',owner:b.id,kind:'coin',x:100,y:100,until:50});e.switchBird(b.id,'heron');assert.equal(e.gifts.length,0);e.gifts.push({id:'y',owner:b.id,kind:'coin',x:100,y:100,until:50});e.removeBird(b.id);assert.equal(e.gifts.length,0);
 });

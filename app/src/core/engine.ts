@@ -7,7 +7,7 @@ import type {DisplayGift} from './types';
 import {flightPlan,flightPoint,hopPoint,type BirdCommand} from './motion';
 import {DialogueController, type DialogueEvent} from '../dialogue/controller';
 import {baseIntentions} from '../storage/migrations';
-import { characters, foods, treasures } from '../characters/config';
+import { characters, foods, treasures, canEat, speciesList } from '../characters/config';
 import { lines, dictionaries } from '../dialogue';
 import { collect } from '../storage/store';
 import type { Bird, BirdState, Effect, Item, Manifest, SaveData, Settings, SoundEvent, Species } from './types';
@@ -43,9 +43,9 @@ export class Engine {
   private landed(b:Bird){this.remember(b);const moved=this.relocated.delete(b.id),recalled=this.recalled.delete(b.id);if(moved||recalled)b.anchor={...b.perch};this.persist()}
   private startLanding(b:Bird){b.fall=createFall(b.altitude);this.enter(b,'land',b.fall.settled?undefined:Infinity);if(b.fall.settled){b.fall=undefined;this.landed(b)}}
   private startHop(b:Bird,count=1){
-    const p=roamingPoint(b,this,this.random),dx=p.x-b.x,dy=p.y-b.surfaceY,distance=Math.hypot(dx,dy),step=Math.min(distance,b.species==='crow'?60:28),ratio=distance>0?step/distance:0;
+    const p=roamingPoint(b,this,this.random),dx=p.x-b.x,dy=p.y-b.surfaceY,distance=Math.hypot(dx,dy),step=Math.min(distance,characters[b.species].hopStep),ratio=distance>0?step/distance:0;
     const endY=b.surfaceY+dy*ratio,top=Math.min(this.ground,85*this.scale+8);
-    b.hop={startX:b.x,startY:b.surfaceY,endX:b.x+dx*ratio,endY,ground:this.ground,lift:Math.max(0,Math.min(b.species==='crow'?22:12,Math.min(b.surfaceY,endY)-top))};b.hopsRemaining=count-1;b.direction=dx>=0?1:-1;this.enter(b,'hop',.7);
+    b.hop={startX:b.x,startY:b.surfaceY,endX:b.x+dx*ratio,endY,ground:this.ground,lift:Math.max(0,Math.min(characters[b.species].hopLift,Math.min(b.surfaceY,endY)-top))};b.hopsRemaining=count-1;b.direction=dx>=0?1:-1;this.enter(b,'hop',.7);
   }
   setRoaming(id:string,mode:RoamingMode){const b=this.birds.find(b=>b.id===id);if(!b||!['bottom','nearby','desktop'].includes(mode))return;this.restoredPerches.delete(b.id);this.interrupt(b);b.roaming=mode;const p=fitPoint({x:b.x,y:b.y},this,mode);b.x=p.x;b.surfaceY=p.y;b.altitude=Math.max(0,p.y-b.y);b.y=p.y-b.altitude;b.targetX=b.x;b.targetY=p.y;this.remember(b);b.anchor={...b.perch};if(b.altitude>0)this.startLanding(b);else b.fall=undefined;this.persist()}
   recall(id:string){const b=this.birds.find(b=>b.id===id);if(!b)return;this.interrupt(b);this.recalled.add(b.id);b.manual=true;b.surfaceY=this.ground;b.altitude=Math.max(0,this.ground-b.y);b.targetX=b.x;b.targetY=this.ground;this.startLanding(b);b.wasDragged=false}
@@ -69,7 +69,7 @@ export class Engine {
     this.birds.push(b);if(persist)this.persist();return b;
   }
   removeBird(id:string){const b=this.birds.find(b=>b.id===id);if(!b||this.birds.length<=1)return;this.recalled.delete(id);this.relocated.delete(id);this.restoredPerches.delete(id);this.gifts=this.gifts.filter(g=>g.owner!==id);this.dialogue.forget(b.id);this.cancelTask(b);this.birds=this.birds.filter(b=>b.id!==id);this.scheduled=this.scheduled.filter(s=>!s.birds.includes(id));this.persist()}
-  switchBird(id:string){const b=this.birds.find(b=>b.id===id);if(!b)return;this.interrupt(b);this.gifts=this.gifts.filter(g=>g.owner!==id);b.species=b.species==='crow'?'heron':'crow';b.intentions=baseIntentions(b.species);this.enter(b,'idle');this.persist()}
+  switchBird(id:string,species:Species){const b=this.birds.find(b=>b.id===id);if(!b||!speciesList.includes(species))return;this.interrupt(b);this.gifts=this.gifts.filter(g=>g.owner!==id);b.species=species;b.intentions=baseIntentions(b.species);this.enter(b,'idle');this.persist()}
   say(b:Bird,event:DialogueEvent,text?:string){
     if(!this.settings.bubbles)return;
     this.dialogue.speak(b,event,lines(this.settings.language,b.species,event),this.time,this.random,text);
@@ -93,7 +93,7 @@ export class Engine {
   release(id:string){const b=this.birds.find(b=>b.id===id);if(!b)return;b.manual=true;b.wasDragged=true;b.surfaceY=b.roaming==='bottom'?this.ground:Math.min(this.ground,b.y+12);b.altitude=b.surfaceY-b.y;this.relocated.add(b.id);this.startLanding(b);this.sound('flap')}
   neck(id?:string,superLong=false){const b=id?this.birds.find(b=>b.id===id&&b.species==='heron'):this.birds.find(b=>b.species==='heron');if(b)this.command(b.id,superLong?'super_neck':'neck')}
   rest(id:string){this.command(id,'rest')}
-  command(id:string,command:BirdCommand){const b=this.birds.find(b=>b.id===id);if(!b)return;const sleep=b.state==='sleep';this.interrupt(b);b.manual=true;
+  command(id:string,command:BirdCommand){const b=this.birds.find(b=>b.id===id);if(!b||((command==='neck'||command==='super_neck')&&b.species!=='heron'))return;const sleep=b.state==='sleep';this.interrupt(b);b.manual=true;
     if(b.altitude>.01){b.pendingCommand=command;this.startLanding(b);return}
     if(sleep){b.pendingCommand=command;this.enter(b,'wake_up');return}this.startCommand(b,command);
   }
@@ -101,7 +101,7 @@ export class Engine {
     b.manual=true;
     if(command==='hop'){this.startHop(b);return}
     if(command==='rest'){this.enter(b,'sleep');return}
-    if(command==='neck'||command==='super_neck'){this.enter(b,command==='neck'?'neck_extend':'neck_super_extend');return}
+    if((command==='neck'||command==='super_neck')&&b.species==='heron'){this.enter(b,command==='neck'?'neck_extend':'neck_super_extend');return}
     if(command==='crouch'){this.enter(b,'crouch_down');return}
     const target=roamingPoint(b,this,this.random,true);b.targetX=target.x;b.targetY=target.y;b.direction=b.targetX>=b.x?1:-1;
     if(command==='fly'){
@@ -133,13 +133,14 @@ export class Engine {
   }
   spawnNear(type:'food'|'shiny',kind?:string,preferredId?:string):Item|undefined{
     const species=type==='shiny'?'crow':foods.find(f=>f.id===kind)?.species;
-    const b=this.birds.find(b=>b.id===preferredId&&b.species===species)||this.birds.find(b=>b.species===species);if(!b)return;
+    const compatible=(b:Bird)=>type==='shiny'?b.species==='crow':canEat(b.species,kind||'');
+    const b=this.birds.find(b=>b.id===preferredId&&compatible(b))||this.birds.find(b=>b.species===species&&compatible(b))||this.birds.find(compatible);if(!b)return;
     const p=itemPoint(b,this,this.random);
     const item=this.spawn(type,kind,p.x,p.y);if(item)this.findItem(b,item.id);return item;
   }
   private findItem(b:Bird,preferredId?:string){
     if(b.manual||b.altitude>.01||interactive.has(b.state)||b.state==='sleep'||b.state==='land'||b.state==='fly'||b.targetItem)return;
-    const candidates=this.items.filter(i=>!i.claimedBy&&reachable(b,i,this)&&(i.type==='shiny'?b.species==='crow':foods.find(f=>f.id===i.kind)?.species===b.species)).sort((a,c)=>Math.hypot(a.x-b.x,a.y-b.surfaceY)-Math.hypot(c.x-b.x,c.y-b.surfaceY));
+    const candidates=this.items.filter(i=>!i.claimedBy&&reachable(b,i,this)&&(i.type==='shiny'?b.species==='crow':canEat(b.species,i.kind))).sort((a,c)=>Math.hypot(a.x-b.x,a.y-b.surfaceY)-Math.hypot(c.x-b.x,c.y-b.surfaceY));
     const item=preferredId?candidates.find(i=>i.id===preferredId):candidates[0];if(!item)return;item.claimedBy=b.id;b.targetItem=item.id;b.task=item.type==='shiny'?'shiny':'food';b.targetX=limit(item.x,this.margin,this.width-this.margin);b.targetY=item.y;b.direction=b.targetX>=b.x?1:-1;
     if(b.task==='shiny'){this.enter(b,'shiny_notice');this.say(b,this.random()<.25?'received':'shiny')}else {this.enter(b,'walk',Math.hypot(b.targetX-b.x,b.targetY-b.surfaceY)/characters[b.species].speed+1);if(item.kind==='fish')this.say(b,'fish')}
   }
@@ -175,7 +176,7 @@ export class Engine {
     if(state==='neck_extend'||state==='neck_super_extend'){this.enter(b,state==='neck_super_extend'?'neck_super_hold':'neck_hold',state==='neck_super_extend'?4:2.5);if(state==='neck_super_extend')this.say(b,'super');return}
     if(state==='neck_hold'){satisfy(b.intentions,'exploration');this.enter(b,'neck_retract');this.say(b,'retract');return}
     if(state==='neck_super_hold'){satisfy(b.intentions,'exploration');this.enter(b,'neck_super_retract');this.say(b,'retract');return}
-    if(state==='takeoff'){b.flight=flightPlan(b.x,b.targetX,this.width,this.ground,this.scale,b.surfaceY,b.targetY);this.enter(b,'fly',Math.max(b.species==='crow'?2.4:3.2,Math.hypot(b.targetX-b.x,b.targetY-b.surfaceY)/(b.species==='crow'?250:170)));this.say(b,'fly');return}
+    if(state==='takeoff'){b.flight=flightPlan(b.x,b.targetX,this.width,this.ground,this.scale,b.surfaceY,b.targetY);this.enter(b,'fly',Math.max(characters[b.species].flyTime,Math.hypot(b.targetX-b.x,b.targetY-b.surfaceY)/characters[b.species].flySpeed));this.say(b,'fly');return}
     if(state==='fly'){if(b.flight){b.x=b.flight.endX;b.surfaceY=b.flight.endY}b.y=b.surfaceY;b.altitude=0;b.flight=undefined;this.enter(b,'land',.65);return}
     if(state==='sleep'){this.enter(b,'wake_up');this.say(b,this.now().getHours()<7||this.now().getHours()>=19?'night_wake':'wake');return}
     if(state==='land'){b.y=b.surfaceY;b.altitude=0;b.fall=undefined;this.landed(b);this.say(b,b.wasDragged?'drop':'land');b.wasDragged=false}

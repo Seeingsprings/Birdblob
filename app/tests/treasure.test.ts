@@ -32,7 +32,7 @@ test('interrupted ambient treasure can be reclaimed after switch/remove without 
  for(const action of ['drag','switch','remove']as const){
   const e=new Engine(cleanSave({settings:{birds:['crow','crow'],activity:0}}),()=>0);e.birds.forEach(b=>e.drag(b.id,b.x,b.y));advance(e,301);
   const first=e.birds[0];e.release(first.id);advance(e,.6);const item=e.items[0];assert.ok(item);
-  if(action==='drag'){e.drag(first.id,first.x,first.y);e.release(first.id)}else if(action==='switch')e.switchBird(first.id);else e.removeBird(first.id);
+  if(action==='drag'){e.drag(first.id,first.x,first.y);e.release(first.id)}else if(action==='switch')e.switchBird(first.id,'heron');else e.removeBird(first.id);
   e.birds.filter(b=>b.state==='dragged').forEach(b=>e.release(b.id));advance(e,30);
   assert.equal(e.collection.reduce((sum,t)=>sum+t.count,0),1,action);assert.equal(e.items.length,0,action);
  }

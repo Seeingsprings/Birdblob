@@ -4,9 +4,8 @@ export function normalizedPoint(raw:unknown):Point|undefined{
  if(!Number.isFinite(p.x)||!Number.isFinite(p.y))return;
  return {x:Math.max(0,Math.min(1,p.x)),y:Math.max(0,Math.min(1,p.y))};
 }
-export const baseIntentions=(species:Species):Intentions=>species==='crow'
-  ?{food:.45,closeness:.4,exploration:.75,rest:.25}
-  :{food:.5,closeness:.3,exploration:.4,rest:.6};
+const intentions:Record<Species,Intentions>={crow:{food:.45,closeness:.4,exploration:.75,rest:.25},heron:{food:.5,closeness:.3,exploration:.4,rest:.6},gull:{food:.65,closeness:.35,exploration:.7,rest:.3},dove:{food:.4,closeness:.45,exploration:.35,rest:.45}};
+export const baseIntentions=(species:Species):Intentions=>({...intentions[species]});
 export function migrateProfiles(raw:unknown,species:Species[]):BirdProfile[]{
   const source=Array.isArray(raw)?raw:[],ids=new Set<string>();
   return species.map((s,i)=>{

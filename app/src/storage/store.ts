@@ -1,11 +1,11 @@
 import type { SaveData, Settings, Treasure } from '../core/types';
-import { treasures } from '../characters/config';
+import { treasures, speciesList, defaultNicknames } from '../characters/config';
 import {migrateProfiles} from './migrations';
 import {cleanCollectionOrder} from '../core/collection';
 import {fallDefaults} from '../core/fall';
 export const STORAGE_KEY='bird.exe.v2';
 export const LEGACY_KEY='bird.exe.v1';
-export const defaults:Settings={...fallDefaults,volume:0.2,muted:false,autoCalls:true,bubbles:true,scale:3,activity:0.6,language:'zh-CN',background:'sage',uiSize:'standard',habitat:'simple',alwaysOnTop:true,nicknames:{crow:'小黑',heron:'小夜'},birds:['crow','heron'],autoTreasure:true,collectionOrder:cleanCollectionOrder(null)};
+export const defaults:Settings={...fallDefaults,volume:0.2,muted:false,autoCalls:true,bubbles:true,scale:3,activity:0.6,language:'zh-CN',background:'sage',uiSize:'standard',habitat:'simple',alwaysOnTop:true,nicknames:{...defaultNicknames},birds:['crow','heron'],autoTreasure:true,collectionOrder:cleanCollectionOrder(null)};
 const clamp=(n:unknown,min:number,max:number,fallback:number)=>typeof n==='number'&&Number.isFinite(n)?Math.min(max,Math.max(min,n)):fallback;
 export function cleanSave(raw:unknown):SaveData {
   const obj=(raw&&typeof raw==='object'?raw:{}) as Partial<SaveData>;
@@ -20,8 +20,8 @@ export function cleanSave(raw:unknown):SaveData {
     alwaysOnTop:typeof s.alwaysOnTop==='boolean'?s.alwaysOnTop:true,
     language:['zh-CN','zh-TW','en'].includes(String(s.language))?s.language!:'zh-CN',
     background:['sage','sand','night'].includes(String(s.background))?s.background!:'sage',
-    nicknames:{crow:String(s.nicknames?.crow||'小黑').slice(0,16),heron:String(s.nicknames?.heron||'小夜').slice(0,16)},
-    birds:Array.isArray(s.birds)&&s.birds.length?s.birds.filter((x)=>x==='crow'||x==='heron').slice(0,6):['crow','heron']};
+    nicknames:Object.fromEntries(speciesList.map(kind=>[kind,String(s.nicknames?.[kind]||defaultNicknames[kind]).slice(0,16)])) as Settings['nicknames'],
+    birds:Array.isArray(s.birds)&&s.birds.length?s.birds.filter((x)=>speciesList.includes(x)).slice(0,6):['crow','heron']};
   if(!settings.birds.length)settings.birds=['crow','heron'];
   const seen=new Set<string>();
   const collection:Treasure[]=[];
