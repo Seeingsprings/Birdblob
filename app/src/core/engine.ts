@@ -19,25 +19,24 @@ import type { Bird, BirdState, Effect, Item, Manifest, SaveData, Settings, Sound
 const limit=(v:number,a:number,b:number)=>Math.min(Math.max(v,a),Math.max(a,b));
 const defaultTimes:Partial<Record<BirdState,number>>={blink:.5,hop:.75,preen:1.8,eat:1.5,call:.8,pet_happy:1.5,look_around:1.5,shiny_notice:.6,shiny_excite:.7,pickup_item:.6,carry_item:1,showoff:2,gift_item:1,neck_extend:1.15,neck_retract:1.15,neck_super_extend:1.15,takeoff:.7,land:.5,wake_up:1};
 const interactive=new Set<BirdState>(['hop','crouch_down','crouch_hold','stand_up','takeoff','dragged','pet_happy','eat','pickup_item','carry_item','showoff','gift_item','neck_extend','neck_hold','neck_retract','neck_super_extend','neck_super_hold','neck_super_retract']);
-type Scheduled={at:number;birds:string[];run:()=>void};
+type Scheduled={at:number;birds:string[];kind?:'fries';run:()=>void};
 export class Engine {
   private coo=new CooRhythms();
   private cancelCoo(b:Bird,keepInput=false){this.coo.cancel(b.id,keepInput);this.onSound({name:'cancel_voice',voice:b.id});if(b.state==='coo')this.enter(b,'idle',1)}
   private advanceCoo(){for(const event of this.coo.advance(this.time)){const b=this.birds.find(b=>b.id===event.bird);if(!b)continue;if(event.kind==='start')this.say(b,event.echo?'echo':'coo');if(event.kind==='beat'){this.enter(b,'coo',.6);this.onSound({name:'coo_note',bird:'dove',voice:b.id});this.effects.push({id:++this.counter,type:'note',x:b.x,y:b.y-45*this.scale,until:this.time+.6})}if(event.kind==='done'&&b.state==='coo')this.enter(b,'idle',1)}}
-  private frySessions=new Map<string,FrySession>();private nextFriesContest=0;
+  private frySessions=new Map<string,FrySession>();
   private fryFor(id:string){return [...this.frySessions.values()].find(s=>s.birds.includes(id))}
   private cancelFries(id:string){
     const session=this.fryFor(id);if(!session)return;this.frySessions.delete(session.item);
     const item=this.items.find(i=>i.id===session.item);if(item)item.claimedBy=undefined;
-    for(const key of session.birds){const bird=this.birds.find(b=>b.id===key);if(!bird)continue;bird.targetItem=undefined;bird.task=undefined;if(key!==id){bird.manual=false;this.enter(bird,'idle',1)}}
+    this.scheduled=this.scheduled.filter(s=>s.kind!=='fries'||!s.birds.includes(id));
+    for(const key of session.birds){const bird=this.birds.find(b=>b.id===key);if(!bird)continue;bird.targetItem=undefined;bird.task=undefined;bird.manual=false;if(bird.speech?.key.startsWith('fries_'))bird.speech=undefined;this.enter(bird,'idle',1)}
   }
   private findFries(){
     for(const item of this.items.filter(i=>i.kind==='fries'&&!i.claimedBy)){
-      const gull=this.birds.filter(b=>b.species==='gull'&&canRush(b,item,this,this.time)&&!this.fryFor(b.id)).sort((a,b)=>Math.hypot(a.x-item.x,a.surfaceY-item.y)-Math.hypot(b.x-item.x,b.surfaceY-item.y))[0];if(!gull)continue;
-      const crow=this.birds.filter(b=>b.species==='crow'&&canRush(b,item,this,this.time)&&!this.fryFor(b.id)&&Math.hypot(b.x-gull.x,b.surfaceY-gull.surfaceY)<=180).sort((a,b)=>Math.hypot(a.x-item.x,a.surfaceY-item.y)-Math.hypot(b.x-item.x,b.surfaceY-item.y))[0];
-      const contest=!!crow&&this.time>=this.nextFriesContest&&this.random()<.25,participants=contest?[gull,crow]:[gull];if(contest)this.nextFriesContest=this.time+90;
-      const session:FrySession={item:item.id,birds:participants.map(b=>b.id),arrival:{},phase:'approach'};
-      for(const b of participants){this.interrupt(b);b.targetItem=item.id;b.task='food';b.targetX=item.x;b.targetY=item.y;b.direction=item.x>=b.x?1:-1;session.arrival[b.id]=this.time+Math.hypot(b.x-item.x,b.surfaceY-item.y)/rushSpeed(b);this.enter(b,'run',Infinity);this.say(b,'fries_notice')}
+      const participants=(['gull','crow'] as const).flatMap(species=>this.birds.filter(b=>b.species===species&&canRush(b,item,this,this.time)&&!this.fryFor(b.id)&&!this.scheduled.some(s=>s.kind==='fries'&&s.birds.includes(b.id))).sort((a,b)=>Math.hypot(a.x-item.x,a.surfaceY-item.y)-Math.hypot(b.x-item.x,b.surfaceY-item.y)).slice(0,1));if(!participants.length)continue;
+      const session:FrySession={item:item.id,birds:participants.map(b=>b.id),arrival:{},noticeUntil:this.time+1.2,phase:'approach'};
+      for(const b of participants){this.interrupt(b);b.targetItem=item.id;b.task='food';b.targetX=item.x;b.targetY=item.y;b.direction=item.x>=b.x?1:-1;session.arrival[b.id]=this.time+Math.hypot(b.x-item.x,b.surfaceY-item.y)/rushSpeed(b);this.enter(b,'run',Infinity);this.say(b,'fries_notice',undefined,1.2)}
       item.claimedBy='fries:'+item.id;this.frySessions.set(item.id,session);
     }
   }
@@ -49,7 +48,10 @@ export class Engine {
         const arrived=birds.filter(b=>Math.hypot(b.x-item.x,b.surfaceY-item.y)<.1).sort((a,b)=>(session.arrival[a.id]-session.arrival[b.id])||(a.species==='gull'?-1:1));
         const winner=arrived[0];if(!winner)continue;session.winner=winner.id;session.phase='pickup';item.claimedBy=winner.id;
         for(const b of birds)if(b!==winner){b.targetItem=undefined;b.task=undefined;this.enter(b,'run',Infinity)}
-        this.enter(winner,'fries_pickup',.6);this.say(winner,'fries_pickup');this.sound('peck');
+        this.enter(winner,'fries_pickup',.6);this.sound('peck');
+        const at=Math.max(this.time,session.noticeUntil),ids=[...session.birds];
+        // On very short windows, show the loser after the winner has been readable.
+        for(const b of [winner,...birds.filter(b=>b!==winner)])this.scheduled.push({at:at+(b!==winner&&this.height<230?3:0),birds:ids,kind:'fries',run:()=>this.say(b,b===winner?'fries_pickup':'fries_lost',undefined,2.5)});
       }
       const winner=birds.find(b=>b.id===session.winner);if(!winner)continue;
       item.x=winner.x;item.y=winner.surfaceY;
@@ -63,7 +65,7 @@ export class Engine {
   birds:Bird[]=[];items:Item[]=[];effects:Effect[]=[];time=0;width=1000;height=460;private pauseReasons=new Set<string>();
   get paused(){return this.pauseReasons.size>0}
   set paused(value:boolean){this.setPaused('legacy',value)}
-  setPaused(reason:string,value:boolean){if(value&&!this.pauseReasons.has(reason))this.birds.forEach(b=>this.cancelCoo(b));if(value)this.pauseReasons.add(reason);else this.pauseReasons.delete(reason)}
+  setPaused(reason:string,value:boolean){if(value&&!this.pauseReasons.has(reason)){this.birds.forEach(b=>this.cancelCoo(b));if(reason==='hidden'){for(const b of this.birds){this.cancelFries(b.id);if(b.speech?.key.startsWith('fries_'))b.speech=undefined}this.scheduled=this.scheduled.filter(s=>s.kind!=='fries')}}if(value)this.pauseReasons.add(reason);else this.pauseReasons.delete(reason)}
   settings:Settings;collection:SaveData['collection'];manifest?:Manifest;
   onSound:(event:SoundEvent)=>void=()=>{};onSave:(data:SaveData)=>void=()=>{};
   private dialogue=new DialogueController();private counter=0;private scheduled:Scheduled[]=[];private pairAt=30;private dayHour=12;
@@ -119,9 +121,9 @@ export class Engine {
   }
   removeBird(id:string){const b=this.birds.find(b=>b.id===id);if(!b||this.birds.length<=1)return;this.recalled.delete(id);this.relocated.delete(id);this.restoredPerches.delete(id);this.gifts=this.gifts.filter(g=>g.owner!==id);this.dialogue.forget(b.id);this.cancelCoo(b);this.cancelTask(b);this.birds=this.birds.filter(b=>b.id!==id);this.scheduled=this.scheduled.filter(s=>!s.birds.includes(id));this.persist()}
   switchBird(id:string,species:Species){const b=this.birds.find(b=>b.id===id);if(!b||!speciesList.includes(species))return;this.interrupt(b);this.gifts=this.gifts.filter(g=>g.owner!==id);b.species=species;b.intentions=baseIntentions(b.species);this.enter(b,'idle');this.persist()}
-  say(b:Bird,event:DialogueEvent,text?:string){
-    if(!this.settings.bubbles)return;
-    this.dialogue.speak(b,event,lines(this.settings.language,b.species,event),this.time,this.random,text);
+  say(b:Bird,event:DialogueEvent,text?:string,minimumSeconds=0){
+    if(!this.settings.bubbles)return false;
+    return this.dialogue.speak(b,event,lines(this.settings.language,b.species,event),this.time,this.random,text,minimumSeconds);
   }
   private enter(b:Bird,state:BirdState,duration?:number){
     b.state=state;b.elapsed=0;if(state==='land')b.landFrom=b.y;
@@ -189,7 +191,7 @@ export class Engine {
   }
   private findItem(b:Bird,preferredId?:string){
     if(this.coo.has(b.id)||this.fryFor(b.id)||b.manual||b.altitude>.01||interactive.has(b.state)||b.state==='sleep'||b.state==='land'||b.state==='fly'||b.targetItem)return;
-    const candidates=this.items.filter(i=>!i.claimedBy&&!(i.kind==='fries'&&b.species==='gull')&&reachable(b,i,this)&&(i.type==='shiny'?b.species==='crow':canEat(b.species,i.kind))).sort((a,c)=>Math.hypot(a.x-b.x,a.y-b.surfaceY)-Math.hypot(c.x-b.x,c.y-b.surfaceY));
+    const candidates=this.items.filter(i=>!i.claimedBy&&i.kind!=='fries'&&reachable(b,i,this)&&(i.type==='shiny'?b.species==='crow':canEat(b.species,i.kind))).sort((a,c)=>Math.hypot(a.x-b.x,a.y-b.surfaceY)-Math.hypot(c.x-b.x,c.y-b.surfaceY));
     const item=preferredId?candidates.find(i=>i.id===preferredId):candidates[0];if(!item)return;item.claimedBy=b.id;b.targetItem=item.id;b.task=item.type==='shiny'?'shiny':'food';b.targetX=limit(item.x,this.margin,this.width-this.margin);b.targetY=item.y;b.direction=b.targetX>=b.x?1:-1;
     if(b.task==='shiny'){this.enter(b,'shiny_notice');this.say(b,this.random()<.25?'received':'shiny')}else {this.enter(b,'walk',Math.hypot(b.targetX-b.x,b.targetY-b.surfaceY)/characters[b.species].speed+1);if(item.kind==='fish')this.say(b,'fish')}
   }
@@ -209,10 +211,10 @@ export class Engine {
     if(state==='run'&&fries){b.elapsed=0;return}
     if(state==='fries_pickup'&&fries){
       const other=this.birds.find(bird=>fries.birds.includes(bird.id)&&bird.id!==b.id),p=escapePoint(b,this,other?.x??b.x-b.direction);
-      b.targetX=p.x;b.targetY=p.y;b.direction=p.x>=b.x?1:-1;fries.phase='escape';this.enter(b,'fries_escape',Math.max(.8,Math.hypot(p.x-b.x,p.y-b.surfaceY)/rushSpeed(b)));this.say(b,'fries_escape');return;
+      b.targetX=p.x;b.targetY=p.y;b.direction=p.x>=b.x?1:-1;fries.phase='escape';this.enter(b,'fries_escape',Math.max(.8,Math.hypot(p.x-b.x,p.y-b.surfaceY)/rushSpeed(b)));return;
     }
     if(state==='fries_escape'&&fries){
-      fries.phase='eat';for(const id of fries.birds.filter(id=>id!==b.id)){const loser=this.birds.find(b=>b.id===id);if(loser){loser.targetItem=undefined;loser.task=undefined;this.enter(loser,'look_around',1);this.say(loser,'fries_lost')}}fries.birds=[b.id];this.enter(b,'eat',1.5);return;
+      fries.phase='eat';for(const id of fries.birds.filter(id=>id!==b.id)){const loser=this.birds.find(b=>b.id===id);if(loser){loser.targetItem=undefined;loser.task=undefined;this.enter(loser,'look_around',1)}}fries.birds=[b.id];this.enter(b,'eat',1.5);return;
     }
     if(state==='eat'&&fries)this.frySessions.delete(fries.item);
     if(b.pendingCommand&&['wake_up','land','walk'].includes(state)){const command=b.pendingCommand;b.pendingCommand=undefined;if(state==='land'){b.y=b.surfaceY;b.altitude=0;this.remember(b)}this.startCommand(b,command);return}

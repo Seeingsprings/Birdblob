@@ -26,10 +26,16 @@ app.whenReady().then(async()=>{
    assert.ok(await run(`(()=>{const e=window.__e,b=e.birds.find(b=>b.species===${JSON.stringify(species)});return e.birds.length===4&&e.items.some(i=>i.y===b.surfaceY&&Math.abs(i.x-b.x)<100)})()`));
    await run("window.__e.birds.forEach(b=>window.__e.setRoaming(b.id,b.roaming));window.__e.items=[]");
   }
+  for(const crowWins of [false,true]){
+   const result=await run(`(()=>{const e=window.__e;e.random=()=>.99;e.birds.forEach(b=>e.setRoaming(b.id,'bottom'));const g=e.birds.find(b=>b.species==='gull'),c=e.birds.find(b=>b.species==='crow');g.x=e.width*.4;c.x=g.x+160;e.spawn('food','fries',g.x+${crowWins?155:5});e.setPaused('qa',false);for(let i=0;i<130;i++)e.tick(.01);e.setPaused('qa',true);window.__r.draw(document.querySelector('.bird-canvas'),e);return {g:g.speech?.key,c:c.speech?.key}})()`);
+   assert.deepEqual(result,crowWins?{g:'fries_lost',c:'fries_pickup'}:{g:'fries_pickup',c:'fries_lost'});
+   await sleep(180);fs.writeFileSync(path.join(out,'fries-victory-'+(crowWins?'crow':'gull')+suffix+'.png'),(await win.webContents.capturePage()).toPNG());
+   await run("(()=>{const e=window.__e;e.setPaused('qa',false);for(let i=0;i<600;i++)e.tick(.01);e.setPaused('qa',true)})()");assert.equal(await run('window.__e.items.length'),0);
+  }
   await click('小鸟们');await click('全部改为附近活动');assert.ok(await run("window.__e.birds.every(b=>b.roaming==='nearby')"));await click('关闭');
   await run("window.__e.birds.forEach(b=>window.__e.switchBird(b.id,'dove'))");await click('放亮晶晶');assert.equal(await run('window.__e.birds.length'),4);assert.equal(await run('window.__e.items.length'),0);assert.ok(await run("document.querySelector('.toast').textContent.includes('添加一只乌鸦')"));
   win.reload();await sleep(400);for(let i=0;i<150&&await run("!!document.querySelector('.loading')");i++)await sleep(50);
   await click('小鸟们');assert.ok(await run("[...document.querySelectorAll('.roaming-control select')].every(s=>s.value==='nearby')"));await click('关闭');
-  assert.deepEqual(errors,[]);fs.writeFileSync(path.join(out,'interactions'+suffix+'-results.json'),JSON.stringify({passed:true,isolatedProfile:true,packagedAsar:packaged,offlineFile:offline,checks:['four species-specific menus and immediate status','context food filtering and local placement','direct roaming controls','bulk nearby mode and reload','no implicit crow creation'],errors},null,2));console.log('Interaction integration passed'+suffix);
+  assert.deepEqual(errors,[]);fs.writeFileSync(path.join(out,'interactions'+suffix+'-results.json'),JSON.stringify({passed:true,isolatedProfile:true,packagedAsar:packaged,offlineFile:offline,checks:['four species-specific menus and immediate status','context food filtering and local placement','direct roaming controls','bulk nearby mode and reload','no implicit crow creation','both species fry victories and loser reactions','unique fry consumption'],errors},null,2));console.log('Interaction integration passed'+suffix);
  }finally{win.destroy();server.close();app.quit()}
 }).catch(e=>{console.error(e);app.exit(1)});

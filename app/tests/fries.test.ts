@@ -24,9 +24,29 @@ test('interrupting either bird releases one item and clears both tasks before re
   if(g.state==='dragged')e.release(g.id);advance(e,25);assert.equal(e.items.length,0,phase+'/'+action);assert.equal(e.collection.length,0);
  }
 });
-test('contest cooldown is global and pause freezes both motion and opportunity',()=>{
+test('every eligible pair competes without probability or cooldown; hiding cancels safely',()=>{
  const e=make(),[g,c]=e.birds;e.spawn('food','fries',490);advance(e,.1);e.setPaused('hidden',true);const snapshot=JSON.stringify(e.birds),time=e.time;advance(e,100);assert.equal(e.time,time);assert.equal(JSON.stringify(e.birds),snapshot);e.setPaused('hidden',false);advance(e,8);
- g.x=450;c.x=530;e.spawn('food','fries',490);assert.equal(g.state,'run');assert.notEqual(c.state,'run');advance(e,8);advance(e,80);g.x=450;c.x=530;e.spawn('food','fries',490);assert.equal(c.state,'run');
+ assert.ok(e.birds.every(b=>b.targetItem===undefined));g.x=300;c.x=900;e.random=()=>.99;e.spawn('food','fries',600);assert.equal(g.state,'run');assert.equal(c.state,'run');advance(e,10);g.x=450;c.x=530;e.spawn('food','fries',490);assert.equal(g.state,'run');assert.equal(c.state,'run');
+});
+
+test('discovery and both species victory lines are readable and user interruption cancels pending results',()=>{
+ for(const crowWins of [false,true]){const e=make(()=>.99),[g,c]=e.birds;c.x=crowWins?495:650;e.spawn('food','fries',490);
+  advance(e,1.19);assert.equal(g.speech?.key,'fries_notice');assert.equal(c.speech?.key,'fries_notice');advance(e,.03);
+  const [winner,loser]=crowWins?[c,g]:[g,c];assert.equal(winner.speech?.key,'fries_pickup');assert.equal(loser.speech?.key,'fries_lost');
+  const text=winner.speech?.text;e.say(winner,'food');assert.equal(winner.speech?.text,text);advance(e,2.4);assert.equal(winner.speech?.text,text);
+  e.click(winner.id);assert.equal(winner.speech?.key,'click');
+ }
+ const e=make();e.spawn('food','fries',490);advance(e,.3);e.drag(e.birds[0].id,450,600);advance(e,1.5);assert.equal(e.birds[0].speech?.key,'drag');assert.notEqual(e.birds[1].speech?.key,'fries_lost');
+});
+
+test('only nearest one per species participates, unreachable birds wait, and crow can eat alone',()=>{
+ const e=make(()=>.99),[g,c]=e.birds,extra=e.addBird('gull')!;e.setRoaming(extra.id,'bottom');extra.x=950;g.x=450;c.x=530;e.spawn('food','fries',490);assert.equal(g.state,'run');assert.notEqual(extra.state,'run');assert.equal(c.state,'run');
+ const solo=new Engine(cleanSave({settings:{birds:['crow'],activity:0,autoTreasure:false}}));solo.resize(1200,700);solo.spawn('food','fries',solo.birds[0].x);advance(solo,5);assert.equal(solo.items.length,0);
+ const far=make(),bird=far.birds[1];far.setRoaming(bird.id,'nearby');far.drag(bird.id,1000,350);far.release(bird.id);advance(far,1);far.spawn('food','fries',450);assert.notEqual(bird.state,'run');
+});
+
+test('very short windows sequence results rather than covering both bubbles',()=>{
+ const e=make();e.resize(350,210);e.birds.forEach(b=>b.x=170);e.spawn('food','fries',170);advance(e,1.22);assert.equal(e.birds[0].speech?.key,'fries_pickup');assert.equal(e.birds[1].speech?.key,'fries_notice');advance(e,3.05);assert.equal(e.birds[1].speech?.key,'fries_lost');
 });
 test('nearby escape remains inside the original anchor and full scene rejects extra food',()=>{
  const e=make(()=>.8),g=e.birds[0];e.setRoaming(g.id,'nearby');advance(e,3);e.spawnNear('food','fries',g.id);for(let i=0;i<1000;i++){e.tick(.01);assert.ok(Math.hypot(g.x-g.anchor.x*e.width,g.surfaceY-g.anchor.y*e.ground)<=220.5)}

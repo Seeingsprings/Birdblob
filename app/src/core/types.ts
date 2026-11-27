@@ -18,7 +18,7 @@ export type IntentionKey='food'|'closeness'|'exploration'|'rest';
 export type Intentions=Record<IntentionKey,number>;
 export interface BirdProfile {id:string;species:Species;intentions:Intentions;roaming:RoamingMode;perch?:Point;anchor?:Point}
 export interface SaveData { version:1|2; settings:Settings; collection:Treasure[]; profiles?:BirdProfile[] }
-export interface Bubble { key:string; text:string; until:number }
+export interface Bubble { key:string; text:string; until:number; minimumUntil?:number }
 export interface Bird {
   id:string; species:Species; x:number; y:number; direction:1|-1;
   state:BirdState; elapsed:number; duration:number; targetX:number;
