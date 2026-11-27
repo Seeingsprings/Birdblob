@@ -10,7 +10,7 @@ app.whenReady().then(async()=>{
   res.setHeader('Content-Type',({'.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.html':'text/html','.wav':'audio/wav'})[path.extname(file)]||'application/octet-stream');
   const stream=fs.createReadStream(file);stream.on('error',()=>res.writeHead(404).end());stream.pipe(res);
  });await new Promise(r=>server.listen(0,'127.0.0.1',r));
- const win=new BrowserWindow({title:'Bird.exe roaming QA',width:1120,height:1000,alwaysOnTop:true,webPreferences:{partition:'roaming-qa-'+Date.now(),sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false}});
+ const win=new BrowserWindow({show:false,title:'Bird.exe roaming QA',width:1120,height:1000,alwaysOnTop:true,webPreferences:{partition:'roaming-qa-'+Date.now(),sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false,offscreen:true}});
  const run=code=>win.webContents.executeJavaScript(code,true),click=async text=>{assert.ok(await run(`(()=>{const b=[...document.querySelectorAll('button')].find(b=>b.textContent.trim()===${JSON.stringify(text)}||b.getAttribute('aria-label')===${JSON.stringify(text)});if(!b)return false;b.click();return true})()`),text);await sleep(100)};
  const ready=async()=>{for(let i=0;i<160;i++){if(await run("!!document.querySelector('.bird-canvas')&&!document.querySelector('.loading')"))return;await sleep(50)}throw Error('Assets not ready: '+await run('document.body.innerText'))};
  const snap=async name=>fs.writeFileSync(path.join(out,name+'.png'),(await win.webContents.capturePage()).toPNG());

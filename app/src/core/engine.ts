@@ -1,5 +1,6 @@
 import {updateIntentions,satisfy,intentionWeight} from './motivation';
 import {createFall,advanceFall} from './fall';
+import {chooseTreasure} from './treasureChoice';
 import {CooRhythms} from './coo';
 import {AmbientTreasure} from './ambientTreasure';
 import {canRush,rushSpeed,escapePoint,type FrySession} from './fries';
@@ -188,7 +189,7 @@ export class Engine {
     if(!due||this.items.length>=16||this.items.some(i=>i.type==='shiny'))return;
     const available=this.birds.filter(b=>b.species==='crow'&&b.altitude<.01&&!b.manual&&!b.targetItem&&['idle','blink','look_around','preen'].includes(b.state));
     const b=available.find(b=>b.id!==this.lastFinder)||available[0];if(!b)return;
-    const kind=treasures[Math.min(treasures.length-1,Math.floor(this.random()*treasures.length))].id;
+    const kind=chooseTreasure(this.collection,this.random);
     const p=itemPoint(b,this,this.random,90);
     const item=this.spawn('shiny',kind,p.x,p.y);if(!item)return;
     // Let the selected crow claim before another idle crow can reserve it.
@@ -216,9 +217,9 @@ export class Engine {
     if(state==='pickup_item'){this.enter(b,'carry_item');return}
     if(state==='carry_item'){this.enter(b,'showoff');this.say(b,'showoff');return}
     if(state==='showoff'){
-      const item=this.items.find(i=>i.id===b.targetItem);
+      const item=this.items.find(i=>i.id===b.targetItem),duplicate=!!item&&this.collection.some(t=>t.kind===item.kind);
       if(item){satisfy(b.intentions,'exploration');this.collection=collect(this.collection,item.kind,this.now());this.items=this.items.filter(i=>i.id!==item.id);this.sound('collect');this.effects.push({id:++this.counter,type:'sparkle',x:b.x,y:b.y-30*this.scale,until:this.time+1.5});this.persist()}
-      const gift=!!item&&this.random()<.15&&this.time>=(b.nextGift??0)&&!this.gifts.length;this.cancelTask(b);this.say(b,'acquired');if(gift){b.nextGift=this.time+180;this.gifts.push({id:'gift-'+(++this.counter),owner:b.id,kind:item!.kind,x:limit(b.x+b.direction*45,this.margin,this.width-this.margin),y:b.surfaceY,until:this.time+60});this.enter(b,'gift_item');this.say(b,'gift');return}
+      const gift=!!item&&this.random()<.15&&this.time>=(b.nextGift??0)&&!this.gifts.length;this.cancelTask(b);if(item)this.say(b,duplicate?'duplicate':'acquired');if(gift){b.nextGift=this.time+180;this.gifts.push({id:'gift-'+(++this.counter),owner:b.id,kind:item!.kind,x:limit(b.x+b.direction*45,this.margin,this.width-this.margin),y:b.surfaceY,until:this.time+60});this.enter(b,'gift_item');this.say(b,'gift');return}
     }
     if(state==='eat'){const eaten=this.items.find(i=>i.id===b.targetItem);if(eaten){satisfy(b.intentions,'food');this.persist()}const food=eaten?.kind;this.items=this.items.filter(i=>i.id!==b.targetItem);this.cancelTask(b);this.say(b,food==='fish'?'food_fish':'food');this.sound('pet')}
     if(state==='neck_extend'||state==='neck_super_extend'){this.enter(b,state==='neck_super_extend'?'neck_super_hold':'neck_hold',state==='neck_super_extend'?4:2.5);if(state==='neck_super_extend')this.say(b,'super');return}

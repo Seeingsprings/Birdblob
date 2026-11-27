@@ -1,3 +1,45 @@
+# Bird.exe 0.5.0 验证记录 — 2026-11-27
+
+本轮基线41f975d，起始工作区干净。阶段1 c07f8a4、阶段2 76d4ea1、阶段3 f9b5aea、阶段4 97d607e；第五阶段提交与最终产物哈希见 output/delivery.json。各阶段单独本地提交，不推送。
+
+- 最终85/85测试及TypeScript检查通过。旧60项随十款有限收藏规则更新重复计数断言，其余现有行为保留；新增四鸟配置/迁移、素材动作、抢薯条、节奏与有限收藏测试。
+- 素材实际PNG验证93张图集532帧，96×96、二值透明、最多16个实际色（限制18色）、边缘无裁切。新鸟静态15色、脚底基线85，比例和眼睛采用用户最后确认的定稿。已查看四鸟同场、专属动作及收藏画面；乌鸦/夜鹭原图保留。18段WAV为原创合成音。
+- 四鸟各自走、跳、蹲、飞、抚摸、喂食、睡觉、拖拽通过引擎测试；六鸟混合四品种30模拟分钟保持边界/任务/数量合法。原六鸟及混合活动范围两个30模拟分钟回归保留。这些是模拟时长，不是实际挂机时长。
+- 薯条先到先得、同时到达海鸥优先、25%触发/全场90秒活动冷却、暂停、180 DIP参与范围、附近逃跑边界、用户指令/睡觉/已有食物优先通过。拖拽/换鸟/移除/缩放中断释放双方任务和物品；唯一消费，没有收藏/关系奖励。实际图集叼取、逃跑与消费已在Web、离线和最终ASAR验证。
+- 斑鸠2–6拍输入、3秒窗口、0.7秒停手、相对间隔、极短间隔限制、新输入替换、单击正常回应通过。30/60/120 FPS声画触发同步；自动鸣叫互斥/冷却和开关、静音保留动画、拖拽/抚摸/暂停/隐藏/换鸟/移除/缩放取消通过。异步解码结束后不会复活已取消音频；实际画布点击的三拍回应对应3次WebAudio播放。
+- 十种宝物像素轮廓和整数像素绘制通过；戒指/水晶/硬币/宝石可区分。未发现权重2、已发现1；集齐仍可重复拾取/展示，但不增加数量或改日期。v1/v2旧37次等历史记录、日期和原八款顺序保留，新增两款补在末尾。中断后的重复拾取、十格上限、未知占位、拖动/按钮/键盘排序、重启和独立预览无奖励通过。
+- Web与file://单文件离线原有背景切换、大字、状态、菜单、反向框选、预览、实际PNG保存、失焦取消和窄屏英文通过。新四鸟头像/93图集/18段音频全部内嵌；修复了旧离线头像白名单遗漏新鸟的情况。七种食物兼容标签、六鸟/16物品满额提示、三语言大字窄屏通过。
+- 原菜单144组边界检查与活动范围/下落滑杆/独立试落/跳跃UI回归通过；原临时礼物、意愿和夜鹭伸颈测试通过。
+- 源码和最终ASAR实际main/preload/renderer集成通过：透明、sandbox、置顶反复切换、状态、截图取消及输入焦点清理。最终ASAR额外运行完整四鸟专项；149个dist/electron文件及package元数据共150项与当前构建一致。0.5.0便携EXE128464572字节，独立测试存档实际启动通过；启动器和程序七种尺寸夜鹭资源逐字节一致。旧0.4.0 EXE保留；本轮没有新增原生依赖或修改窗口/输入架构。
+
+**原生实测范围：** 各鸟种批量真实鼠标拖拽、透明空白真实点击穿透、物理多显示器和DPI组合尚未完成完整验收。早期用户确认的切换窗口修复是定位验证。本轮画布事件、独立离屏截图、ASAR集成和便携启动smoke均不能替代操作系统鼠标验收。所有截图只来自本项目隔离窗口，没有读取其他应用画面或生产存档。
+
+主要复核命令：
+
+    cd app
+    node --import tsx --test --test-reporter=tap tests/*.test.ts
+    node node_modules/typescript/bin/tsc --noEmit
+    node tools/build-offline.mjs
+    node --experimental-vm-modules tools/check-offline.mjs
+    node node_modules/electron/cli.js tools/four-birds-qa.cjs
+    node node_modules/electron/cli.js tools/four-birds-qa.cjs --packaged
+    node node_modules/electron/cli.js tools/browser-qa.cjs
+    node node_modules/electron/cli.js tools/collection-qa.cjs
+    node node_modules/electron/cli.js tools/menu-qa.cjs
+    node node_modules/electron/cli.js tools/roaming-qa.cjs
+    node node_modules/electron/cli.js tools/desktop-qa.cjs --packaged
+
+离线界面测试在本地进程环境中设置 BIRD_QA_URL=file:///D:/Documents/ChatGPT/Bird/output/Bird.exe-Web-Demo.html，再运行browser-qa与four-birds-qa。测试窗口为隔离内存分区；桌面/便携测试使用output/qa专属存档。
+
+    cd ..
+    node tools/validate-game-assets.cjs
+    node tools/check-exe-icons.cjs app/release/win-unpacked/Bird.exe output/Bird-0.5.0-Windows.exe
+    ./tools/package-smoke.ps1
+
+最终构建后保留原生矩阵限制；源码/Web归档与delivery.json在最后本地提交后生成，记录该HEAD与SHA-256。
+
+---
+
 # Bird.exe 0.4.0 验证记录 — 2026-11-26
 
 ## 0.4.0 本轮结果

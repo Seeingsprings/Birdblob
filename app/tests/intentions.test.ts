@@ -10,7 +10,7 @@ test('intentions respond to petting and food, remain independent and never decay
 });
 test('display gift is click-once, expires, respects cooldown and never changes collection',()=>{
  const e=new Engine(cleanSave(null),()=>.1);e.manifest=manifest;const b=e.birds[0];e.spawn('shiny','coin',b.x);advance(e,8);assert.equal(e.collection[0].count,1);assert.equal(e.gifts.length,1);const id=e.gifts[0].id;e.receiveGift(id);e.receiveGift(id);assert.equal(e.gifts.length,0);assert.equal(e.collection[0].count,1);
- e.spawn('shiny','coin',b.x);advance(e,10);assert.equal(e.gifts.length,0);assert.equal(e.collection[0].count,2);
+ e.spawn('shiny','coin',b.x);advance(e,10);assert.equal(e.gifts.length,0);assert.equal(e.collection[0].count,1);
  e.gifts.push({id:'temporary',owner:b.id,kind:'coin',x:200,y:e.ground,until:e.time+.1});advance(e,.2);assert.equal(e.gifts.length,0);
 });
 test('removing gift owner or switching species cleans gift and reservations',()=>{

@@ -4,9 +4,9 @@ app.disableHardwareAcceleration();const out=path.resolve(__dirname,'../../output
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 app.whenReady().then(async()=>{
  const root=path.resolve(__dirname,'../dist');const server=require('node:http').createServer((req,res)=>{const relative=decodeURIComponent(new URL(req.url,'http://localhost').pathname);const file=path.resolve(root,'.'+(relative==='/'?'/index.html':relative));if(!file.startsWith(root+path.sep)){res.writeHead(403).end();return}const types={'.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.wav':'audio/wav','.html':'text/html'};res.setHeader('Content-Type',types[path.extname(file)]||'application/octet-stream');const stream=fs.createReadStream(file);stream.on('error',()=>res.writeHead(404).end());stream.pipe(res)});await new Promise(r=>server.listen(0,'127.0.0.1',r));
- const win=new BrowserWindow({width:1280,height:960,title:'Bird.exe isolated QA',show:true,webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false,partition:'bird-qa-'+Date.now()}});
+ const win=new BrowserWindow({width:1280,height:960,title:'Bird.exe isolated QA',show:false,webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false,offscreen:true,partition:'bird-qa-'+Date.now()}});
  fs.writeFileSync(resultFile,JSON.stringify({passed:false,status:'running'}));
- const errors=[];win.webContents.on('console-message',(_e,...args)=>{if(args[0]===3)errors.push(String(args[1]))});win.webContents.on('render-process-gone',(_e,d)=>errors.push(JSON.stringify(d)));
+ const errors=[];win.webContents.on('console-message',event=>{if(event.level==='error')errors.push(event.message)});win.webContents.on('render-process-gone',(_e,d)=>errors.push(JSON.stringify(d)));
  const run=code=>win.webContents.executeJavaScript(code,true);
  const click=async text=>{assert.ok(await run(`(()=>{const b=[...document.querySelectorAll('button')].find(b=>(b.textContent.trim()===${JSON.stringify(text)}||b.getAttribute('aria-label')===${JSON.stringify(text)}));if(!b)return false;b.click();return true})()`),text);await sleep(120)};
  const snap=async name=>{await sleep(250);const img=await win.webContents.capturePage();fs.writeFileSync(path.join(out,name+'.png'),img.toPNG())};

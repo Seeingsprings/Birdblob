@@ -40,5 +40,5 @@ export function saveData(storage:Pick<Storage,'setItem'>|undefined,data:SaveData
 export function collect(collection:Treasure[],kind:string,date:Date):Treasure[]{
   if(!treasures.some(t=>t.id===kind))return collection;
   const existing=collection.find(t=>t.kind===kind);
-  return existing?collection.map(t=>t.kind===kind?{...t,count:Math.min(999999,t.count+1)}:t):[...collection,{kind,count:1,discoveredAt:date.toISOString()}];
+  return existing?collection:[...collection,{kind,count:1,discoveredAt:date.toISOString()}];
 }

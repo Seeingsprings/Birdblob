@@ -4,6 +4,7 @@ import {newBirds} from './newBirds';
 export const dictionaries={'zh-CN':{...zh,...newBirds['zh-CN']},'zh-TW':{...tw,...newBirds['zh-TW']},en:{...en,...newBirds.en}};
 export function lines(language:Language,species:Species,event:string):string[]{
  const bank=dictionaries[language][species] as Record<string,string[]>;
+ if(species==='crow'&&event==='duplicate')return {'zh-CN':['这件见过！还是很闪。','收藏里已经有一件啦。'],'zh-TW':['這件見過！還是很閃。','收藏裡已經有一件啦。'],en:['Seen this one! Still shiny.','Already got one in my collection.']}[language];
  if(species==='crow'&&event.startsWith('fries_'))return ({'zh-CN':{fries_notice:['嘎？薯条！'],fries_pickup:['这根我先到。'],fries_escape:['带走带走。'],fries_lost:['下一根再比！']},'zh-TW':{fries_notice:['嘎？薯條！'],fries_pickup:['這根我先到。'],fries_escape:['帶走帶走。'],fries_lost:['下一根再比！']},en:{fries_notice:['Caw? Fries!'],fries_pickup:['I got here first.'],fries_escape:['Taking this with me.'],fries_lost:['Race you for the next one!']}}[language] as Record<string,string[]>)[event]||bank.idle;
  return bank[event]||bank.idle;
 }

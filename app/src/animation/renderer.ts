@@ -1,7 +1,7 @@
 import {drawHabitat,drawBubbles} from '../scene/renderer';
 import type { Engine } from '../core/engine';
 import type { AnimationDef, Bird, Manifest } from '../core/types';
-import { treasures } from '../characters/config';
+import {drawPixelItem,itemArt} from './items';
 
 export type Rect={x:number;y:number;width:number;height:number};
 const embeddedNode=document.getElementById('bird-offline-assets');
@@ -58,10 +58,12 @@ export class SpriteRenderer {
 const heart=['0110110','1111111','1111111','0111110','0011100','0001000'];
 const spark=['00100','00100','11111','00100','00100'];
 export function pixel(ctx:CanvasRenderingContext2D,pattern:string[],x:number,y:number,scale:number,color:string){ctx.fillStyle=color;pattern.forEach((row,yy)=>[...row].forEach((v,xx)=>{if(v==='1')ctx.fillRect(Math.round(x+(xx-row.length/2)*scale),Math.round(y+(yy-pattern.length)*scale),scale,scale)}))}
-const itemPatterns:Record<string,string[]>={fries:['0101010','0101010','0101010','0101010','0101010','0111110','0011100'],grain:['0010001','0001000','1000010','0010000'],coin:['0011100','0111110','1111111','1111111','1111111','0111110','0011100'],marble:['0011100','0111110','1111111','1111111','1111111','0111110','0011100'],cap:['0111110','1101011','1111111','1101011','0111110'],clip:['001110','010010','010010','010010','010110','010100','001000'],key:['01110000','11011000','11011111','01110011','00000010'],button:['0011100','0111110','1101011','1111111','1101011','0111110','0011100'],crystal:['001100','011110','111111','011110','001100','001100'],star:['001000','011100','111110','011100','010100'],nut:['001110','011111','111111','111111','011110','001100'],berry:['001000','000110','011110','111111','111111','011110'],bug:['0010100','0111110','1111111','0111110','1111111','0010100'],fish:['00110000','01111010','11111110','01111010','00110000'],shrimp:['0011110','0110001','1100010','0101100','0011000']};
+const foodPatterns:Record<string,string[]>={nut:['001110','011111','111111','111111','011110','001100'],berry:['001000','000110','011110','111111','111111','011110'],bug:['0010100','0111110','1111111','0111110','1111111','0010100'],fish:['00110000','01111010','11111110','01111010','00110000'],shrimp:['0011110','0110001','1100010','0101100','0011000']};
 export function drawItem(ctx:CanvasRenderingContext2D,kind:string,x:number,y:number,scale:number,time=0){
-  const pattern=itemPatterns[kind]||itemPatterns.coin;const treasure=treasures.find(t=>t.id===kind);const color=treasure?.color||({fries:'#e3bc62',grain:'#c9ad75',berry:'#af646c',fish:'#8aadb4',shrimp:'#c78f80',bug:'#8a9f6f',nut:'#ba9268'} as Record<string,string>)[kind]||'#bc9e63';
-  pixel(ctx,pattern,x,y,scale,'#444a42');pixel(ctx,pattern,x,y-scale,Math.max(1,scale-.5),color);
-  ctx.fillStyle='#fff1cd';ctx.fillRect(Math.round(x-scale),Math.round(y-pattern.length*scale+scale),scale,scale);
-  if(treasure&&Math.sin(time*4)>0.4)pixel(ctx,spark,x+14,y-16,1,'#e4c76f');
+  if(!drawPixelItem(ctx,kind,x,y,scale)){
+    const pattern=foodPatterns[kind]||foodPatterns.nut,color=({berry:'#af646c',fish:'#8aadb4',shrimp:'#c78f80',bug:'#8a9f6f',nut:'#ba9268'} as Record<string,string>)[kind]||'#bc9e63';
+    pixel(ctx,pattern,x,y,scale,'#444a42');pixel(ctx,pattern,x,y-scale,Math.max(1,scale-.5),color);
+    ctx.fillStyle='#fff1cd';ctx.fillRect(Math.round(x-scale),Math.round(y-pattern.length*scale+scale),scale,scale);
+  }
+  if(itemArt[kind]&&!['fries','grain'].includes(kind)&&Math.sin(time*4)>.4)pixel(ctx,spark,x+14,y-16,1,'#e4c76f');
 }

@@ -9,14 +9,16 @@ export const characters:Record<Species,Character>={
 };
 export const defaultNicknames=Object.fromEntries(speciesList.map(s=>[s,characters[s].name])) as Record<Species,string>;
 export const treasures=[
-  {id:'coin',zh:'旧硬币',tw:'舊硬幣',en:'Old coin',color:'#d2ad60',note:'边缘有一点点磨损。'},
-  {id:'marble',zh:'玻璃珠',tw:'玻璃珠',en:'Glass marble',color:'#83aaa8',note:'里面好像藏着一小片海。'},
-  {id:'cap',zh:'瓶盖',tw:'瓶蓋',en:'Bottle cap',color:'#b17c6f',note:'这大概是一顶很小的帽子。'},
-  {id:'clip',zh:'回形针',tw:'迴紋針',en:'Paper clip',color:'#9ca6b5',note:'弯弯绕绕，也是宝贝。'},
-  {id:'key',zh:'小钥匙',tw:'小鑰匙',en:'Little key',color:'#c7ad70',note:'也许能打开一扇鸟知道的门。'},
-  {id:'button',zh:'纽扣',tw:'鈕扣',en:'Button',color:'#9c96b0',note:'四个洞的月亮。'},
-  {id:'crystal',zh:'水晶',tw:'水晶',en:'Crystal',color:'#b4b9d6',note:'很适合得意地展示。'},
-  {id:'star',zh:'星星碎片',tw:'星星碎片',en:'Star fragment',color:'#dfc97c',note:'小黑坚信这是从天上捡来的。'}
+  {id:'coin',zh:'旧硬币',tw:'舊硬幣',en:'Old coin',color:'#d2ad60',note:'边缘有一点点磨损。',noteTw:'邊緣有一點點磨損。',noteEn:'A little worn around the edge.'},
+  {id:'marble',zh:'玻璃珠',tw:'玻璃珠',en:'Glass marble',color:'#83aaa8',note:'里面好像藏着一小片海。',noteTw:'裡面好像藏著一小片海。',noteEn:'A tiny piece of sea seems to live inside.'},
+  {id:'cap',zh:'瓶盖',tw:'瓶蓋',en:'Bottle cap',color:'#b17c6f',note:'这大概是一顶很小的帽子。',noteTw:'這大概是一頂很小的帽子。',noteEn:'Perhaps a very small hat.'},
+  {id:'clip',zh:'回形针',tw:'迴紋針',en:'Paper clip',color:'#9ca6b5',note:'弯弯绕绕，也是宝贝。',noteTw:'彎彎繞繞，也是寶貝。',noteEn:'Bent and twisty. Still a treasure.'},
+  {id:'key',zh:'小钥匙',tw:'小鑰匙',en:'Little key',color:'#c7ad70',note:'也许能打开一扇鸟知道的门。',noteTw:'也許能打開一扇鳥知道的門。',noteEn:'Maybe it opens a door only birds know.'},
+  {id:'button',zh:'纽扣',tw:'鈕扣',en:'Button',color:'#9c96b0',note:'四个洞的月亮。',noteTw:'四個洞的月亮。',noteEn:'A moon with four holes.'},
+  {id:'crystal',zh:'水晶',tw:'水晶',en:'Crystal',color:'#b4b9d6',note:'很适合得意地展示。',noteTw:'很適合得意地展示。',noteEn:'Perfect for a very proud presentation.'},
+  {id:'star',zh:'星星碎片',tw:'星星碎片',en:'Star fragment',color:'#dfc97c',note:'小黑坚信这是从天上捡来的。',noteTw:'小黑堅信這是從天上撿來的。',noteEn:'Crow insists this fell from the sky.'},
+  {id:'ring',zh:'戒指',tw:'戒指',en:'Ring',color:'#cdb070',note:'大小刚好，适合套住一束阳光。',noteTw:'大小剛好，適合套住一束陽光。',noteEn:'Just the right size to hold a little sunshine.'},
+  {id:'gem',zh:'宝石',tw:'寶石',en:'Gem',color:'#81b7aa',note:'转一转，每一面都值得嘎一下。',noteTw:'轉一轉，每一面都值得嘎一下。',noteEn:'Every facet deserves a little caw.'}
 ] as const;
 export const foods=[
  {id:'nut',zh:'坚果',tw:'堅果',en:'Nut',species:'crow',edibleBy:['crow']},
