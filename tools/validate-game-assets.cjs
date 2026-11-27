@@ -13,6 +13,13 @@ for(let y=0;y<96;y++)for(let x=0;x<96;x++){const p=gp(x,y);if(!p[3])continue;
 assert.ok(white>100,'gull plumage must read neutral white, not cream');assert.ok(glints>0,'gull eye catchlight must survive the logical-size export');assert.ok(bill>=12&&billTip>=70,'gull bill must project beyond the face');assert.ok(feet>0,'gull standing baseline must stay at row85');
 for(const [species,c] of Object.entries(manifest))for(const [state,a] of Object.entries(c.animations)){
  const {data,info}=await sharp(path.join(root,a.file)).ensureAlpha().raw().toBuffer({resolveWithObject:true});assert.equal(info.width,96*a.frameCount);assert.equal(info.height,96);const colors=new Set();
+ if(species==='gull'&&['walk','run','fries_escape'].includes(state))for(let f=0;f<a.frameCount;f++){
+  const opaque=(x,y)=>x>=0&&x<96&&y>=0&&y<96&&data[(y*info.width+f*96+x)*4+3]===255;
+  const seen=new Set(),queue=[[48,60]];seen.add(60*96+48);
+  while(queue.length){const [x,y]=queue.pop();for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const xx=x+dx,yy=y+dy,k=yy*96+xx;if(opaque(xx,yy)&&!seen.has(k)){seen.add(k);queue.push([xx,yy])}}}
+  for(let y=79;y<=85;y++)for(let x=25;x<70;x++)if(opaque(x,y))assert.ok(seen.has(y*96+x),`gull/${state} frame ${f}: detached leg or foot at ${x},${y}`);
+  assert.ok([...Array(96).keys()].some(x=>opaque(x,85)),`gull/${state} frame ${f}: no planted foot`);
+ }
  if(state==='fly'){
   const original=species==='heron'?base:await sharp(path.join(root,'assets/birds',species+'.png')).ensureAlpha().raw().toBuffer();
   for(let f=0;f<a.frameCount;f++){

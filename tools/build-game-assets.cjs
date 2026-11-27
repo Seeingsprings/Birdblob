@@ -110,13 +110,25 @@ function steps(src, species) {
   return [0, 1, 2, 3, 4, 5].map((phase) => {
     const out=upperWarp(src,{dy:phase%3===1?-1:0});
     out.fill(0,(anatomy[species]?82:80)*W*4);
+    if(species==='gull'){
+      for(let y=77;y<82;y++)for(let x=25;x<70;x++){
+        const p=pixel(out,x,y);if(p[3]&&p[0]>p[2]+40&&p[1]>p[2]+25)set(out,x,y,[0,0,0,0]);
+      }
+      // Remove detached standing-foot outline remnants before finding hips.
+      const attached=new Set([60*W+48]),queue=[[48,60]];
+      while(queue.length){const [x,y]=queue.pop();for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const xx=x+dx,yy=y+dy,k=yy*W+xx;if(xx>=0&&xx<W&&yy>=0&&yy<H&&!attached.has(k)&&pixel(out,xx,yy)[3]){attached.add(k);queue.push([xx,yy])}}}
+      for(let y=77;y<82;y++)for(let x=25;x<70;x++)if(!attached.has(y*W+x))set(out,x,y,[0,0,0,0]);
+    }
     const color=anatomy[species]?.foot||(species==='heron'?hex('d0b46a'):hex('403a54'));
     const left=phase<3,shift=[-4,0,4,4,0,-4][phase];
     for(const [cx,up] of [[42+shift,left],[56-shift,!left]]){
       const lift=up&&phase%3===1?3:0;
       if(species==='gull'){
         const toe=cx+(up?2:-1),sole=85-lift;
-        line(out,cx,79,toe,sole-2,hex('b29353'));line(out,cx+1,80,toe+1,sole-2,color);
+        // Hips stay attached to the bobbing abdomen; only ankles/toes stride.
+        const hip=cx===42+shift?43:54;let rootY=81;
+        while(rootY>70&&!pixel(out,hip,rootY)[3])rootY--;
+        line(out,hip,rootY,toe,sole-2,hex('b29353'));line(out,hip+1,rootY,toe+1,sole-2,color);
         line(out,toe-1,sole-1,toe+2,sole-1,hex('e3bc62'));
         line(out,toe-2,sole,toe+3,sole,color);set(out,toe,sole-1,hex('f1d187'));
       }else{
