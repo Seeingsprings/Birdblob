@@ -27,7 +27,7 @@ export interface Bird {
   fall?:Fall;hop?:Flight;hopsRemaining?:number;
   targetItem?:string; task?:'shiny'|'food'; speech?:Bubble;
   nextSpeech:number; nextCall:number; lastLine?:string; clicks:number; lastClick:number;
-  intentions:Intentions;pendingCommand?:BirdCommand;manual?:boolean;flight?:Flight;landFrom?:number;wasDragged?:boolean;nextGift?:number;
+  intentions:Intentions;pendingCommand?:BirdCommand;manual?:boolean;flight?:Flight;landFrom?:number;wasDragged?:boolean;nextGift?:number;interactionUntil?:number;
 }
 export interface Item { id:string; kind:string; type:'shiny'|'food'; x:number; y:number; claimedBy?:string }
 export interface DisplayGift {id:string;owner:string;kind:string;x:number;y:number;until:number}
