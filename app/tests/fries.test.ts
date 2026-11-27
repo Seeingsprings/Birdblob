@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {Engine} from '../src/core/engine';import {cleanSave} from '../src/storage/store';
 const advance=(e:Engine,t:number)=>{for(let i=0;i<t*100;i++)e.tick(.01)};
-function make(random=()=>0){const e=new Engine(cleanSave({settings:{birds:['gull','crow'],autoTreasure:false,activity:0}}),random);e.resize(1200,700);const [g,c]=e.birds;g.x=450;c.x=530;return e}
+function make(random=()=>0){const e=new Engine(cleanSave({settings:{birds:['gull','crow'],autoTreasure:false,activity:0}}),random,()=>new Date(2026,10,27,14));e.resize(1200,700);const [g,c]=e.birds;g.x=450;c.x=530;return e}
 test('gull rushes, picks up, escapes within its range and eats each fry once',()=>{
  const e=make(()=>.8),g=e.birds[0],before=g.intentions.food,item=e.spawn('food','fries',490)!;assert.equal(g.state,'run');let states=new Set<string>(),saves=0;e.onSave=()=>saves++;
  for(let i=0;i<800;i++){e.tick(.01);states.add(g.state);assert.ok(g.x>=e.margin&&g.x<=e.width-e.margin)}

@@ -13,3 +13,14 @@ test('coo notes bypass ordinary cooldown, and cancellation stops active and pend
   await p.play({name:'coo_note',voice:'a'},{...settings,muted:true});assert.equal(starts,4);
  }finally{Object.assign(globalThis,originals)}
 });
+
+test('long coo uses its sustained buffer and a canceled preload cannot start later',async()=>{
+ const originals={document:globalThis.document,AudioContext:globalThis.AudioContext,fetch:globalThis.fetch};let starts=0,releaseLong:()=>void=()=>{};const urls:string[]=[];
+ class Context {state='running';currentTime=0;destination={};resume(){return Promise.resolve()}decodeAudioData(){return Promise.resolve({})}createGain(){return{gain:{value:0},connect(){},disconnect(){}}}createBufferSource(){return{buffer:undefined,onended:undefined as undefined|(()=>void),connect(){},disconnect(){},start(){starts++},stop(){this.onended?.()}}}}
+ globalThis.document={getElementById:()=>null,baseURI:'https://bird.test/'} as unknown as Document;globalThis.AudioContext=Context as unknown as typeof AudioContext;
+ globalThis.fetch=(async(url:unknown)=>{urls.push(String(url));if(String(url).includes('dove-coo-long'))await new Promise<void>(r=>releaseLong=r);return{ok:true,arrayBuffer:async()=>new ArrayBuffer(1)}}) as typeof fetch;
+ try{const {SoundPlayer}=await import('../src/audio/sound');const p=new SoundPlayer(),unlock=p.unlock();await new Promise(r=>setTimeout(r,0));
+  const pending=p.play({name:'coo_note',voice:'dove',cooLength:'long'},defaults);await p.play({name:'cancel_voice',voice:'dove'},defaults);releaseLong();await unlock;await pending;assert.equal(starts,0);
+  await p.play({name:'coo_note',voice:'dove',cooLength:'long'},defaults);assert.equal(starts,1);assert.ok(urls.some(u=>u.endsWith('dove-coo-long.wav')));await p.play({name:'stop_all'},defaults);
+ }finally{Object.assign(globalThis,originals)}
+});

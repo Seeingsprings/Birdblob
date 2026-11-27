@@ -1,4 +1,5 @@
 import type {BirdProfile, Intentions, Species,Point} from '../core/types';
+import {cleanGreetings} from '../core/greetings';
 export function normalizedPoint(raw:unknown):Point|undefined{
  if(!raw||typeof raw!=='object')return;const p=raw as Point;
  if(!Number.isFinite(p.x)||!Number.isFinite(p.y))return;
@@ -14,6 +15,6 @@ export function migrateProfiles(raw:unknown,species:Species[]):BirdProfile[]{
     while(ids.has(id))id+='-copy';ids.add(id);
     const intentions={...base};
     for(const key of Object.keys(base) as (keyof Intentions)[]){const value=p?.intentions?.[key];if(typeof value==='number'&&Number.isFinite(value))intentions[key]=Math.max(0,Math.min(1,value))}
-    return {id,species:s,intentions,roaming:['bottom','nearby','desktop'].includes(p?.roaming)?p.roaming:'bottom',perch:normalizedPoint(p?.perch),anchor:normalizedPoint(p?.anchor)};
+    return {id,species:s,intentions,roaming:['bottom','nearby','desktop'].includes(p?.roaming)?p.roaming:'bottom',perch:normalizedPoint(p?.perch),anchor:normalizedPoint(p?.anchor),greetings:cleanGreetings(p?.greetings)};
   });
 }

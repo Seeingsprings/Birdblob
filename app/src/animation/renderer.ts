@@ -2,6 +2,7 @@ import {drawHabitat,drawBubbles} from '../scene/renderer';
 import type { Engine } from '../core/engine';
 import type { AnimationDef, Bird, Manifest } from '../core/types';
 import {drawPixelItem,itemArt} from './items';
+import {cooFrame} from '../core/coo';
 
 export type Rect={x:number;y:number;width:number;height:number};
 const embeddedNode=document.getElementById('bird-offline-assets');
@@ -29,7 +30,7 @@ export class SpriteRenderer {
     }));return this.manifest;
   }
   definition(b:Bird){return this.manifest[b.species].animations[b.state==='land'&&b.fall&&!b.fall.settled?'dragged':b.state]||this.manifest[b.species].animations.idle}
-  frame(b:Bird,def=this.definition(b)){const frame=Math.floor(b.elapsed*def.fps);return def.loop?frame%def.frameCount:Math.min(def.frameCount-1,frame)}
+  frame(b:Bird,def=this.definition(b)){if(b.state==='coo'&&b.cooLength)return Math.min(def.frameCount-1,cooFrame(b.elapsed,b.cooLength));const frame=Math.floor(b.elapsed*def.fps);return def.loop?frame%def.frameCount:Math.min(def.frameCount-1,frame)}
   rects(b:Bird,scale:number):Rect[]{
     const def=this.definition(b),loaded=this.sheets.get(def.file);if(!loaded)return [];
     return loaded.masks[this.frame(b,def)].map(r=>({x:Math.round(b.x+(b.direction===1?r.x-def.anchor.x:def.anchor.x-r.x-r.width)*scale),y:Math.round(b.y+(r.y-def.anchor.y)*scale),width:r.width*scale,height:r.height*scale}));

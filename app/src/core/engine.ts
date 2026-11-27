@@ -2,6 +2,7 @@ import {updateIntentions,satisfy,intentionWeight} from './motivation';
 import {createFall,advanceFall} from './fall';
 import {chooseTreasure} from './treasureChoice';
 import {CooRhythms} from './coo';
+import {greetingDue} from './greetings';
 import {AmbientTreasure} from './ambientTreasure';
 import {canRush,rushSpeed,escapePoint,type FrySession} from './fries';
 import {fitPoint,roamingPoint,reachable,itemPoint,fitRoamingPoint,birdMargin} from './roaming';
@@ -23,7 +24,16 @@ type Scheduled={at:number;birds:string[];kind?:'fries';run:()=>void};
 export class Engine {
   private coo=new CooRhythms();
   private cancelCoo(b:Bird,keepInput=false){this.coo.cancel(b.id,keepInput);this.onSound({name:'cancel_voice',voice:b.id});if(b.state==='coo')this.enter(b,'idle',1)}
-  private advanceCoo(){for(const event of this.coo.advance(this.time)){const b=this.birds.find(b=>b.id===event.bird);if(!b)continue;if(event.kind==='start')this.say(b,event.echo?'echo':'coo');if(event.kind==='beat'){this.enter(b,'coo',.6);this.onSound({name:'coo_note',bird:'dove',voice:b.id});this.effects.push({id:++this.counter,type:'note',x:b.x,y:b.y-45*this.scale,until:this.time+.6})}if(event.kind==='done'&&b.state==='coo')this.enter(b,'idle',1)}}
+  private advanceCoo(){for(const event of this.coo.advance(this.time)){const b=this.birds.find(b=>b.id===event.bird);if(!b)continue;if(event.kind==='start')this.say(b,event.echo?'echo':'coo');if(event.kind==='beat'){this.enter(b,'coo',event.duration+.12);b.cooLength=event.length;this.onSound({name:'coo_note',bird:'dove',voice:b.id,cooLength:event.length});this.effects.push({id:++this.counter,type:'note',x:b.x,y:b.y-45*this.scale,until:this.time+.6})}if(event.kind==='done'&&b.state==='coo')this.enter(b,'idle',1)}}
+  private nextGreetingCheck=0;private nextGreetingAt=0;
+  private advanceGreetings(){
+    if(!this.settings.bubbles||this.time<this.nextGreetingCheck||this.time<this.nextGreetingAt)return;
+    this.nextGreetingCheck=this.time+1;const date=this.now();
+    for(const b of this.birds){
+      const due=greetingDue(b.greetings,date);if(!due||b.manual||b.fall||b.targetItem||this.coo.has(b.id)||this.fryFor(b.id)||b.altitude>.01||this.time<(b.interactionUntil??0)||this.scheduled.some(s=>s.birds.includes(b.id))||b.speech&&b.speech.until>this.time||!['idle','blink','look_around','stare','one_leg_stand'].includes(b.state))continue;
+      if(this.say(b,due.kind,undefined,2.5)){b.greetings[due.kind]=due.key;this.nextGreetingAt=(b.speech?.until??this.time+2.5)+1;this.persist();break}
+    }
+  }
   private frySessions=new Map<string,FrySession>();
   private fryFor(id:string){return [...this.frySessions.values()].find(s=>s.birds.includes(id))}
   private cancelFries(id:string){
@@ -72,14 +82,14 @@ export class Engine {
   constructor(data:SaveData,public random:()=>number=Math.random,public now:()=>Date=()=>new Date()){
     this.ambientTreasure=new AmbientTreasure(random);
     this.settings=structuredClone(data.settings);this.collection=structuredClone(data.collection);
-    this.dayHour=this.now().getHours();data.settings.birds.forEach((s,i)=>{const b=this.addBird(s,false)!;const profile=data.profiles?.[i];if(profile){b.id=profile.id;b.intentions={...profile.intentions};b.roaming=profile.roaming||'bottom';if(profile.perch){const p=fitPoint({x:profile.perch.x*this.width,y:profile.perch.y*this.ground},this,b.roaming);b.x=p.x;b.y=b.surfaceY=p.y;b.targetX=p.x;b.targetY=p.y;b.perch={...profile.perch};this.restoredPerches.set(b.id,{...profile.perch});b.anchor=profile.anchor?{...profile.anchor}:{...b.perch}}}});
+    this.dayHour=this.now().getHours();data.settings.birds.forEach((s,i)=>{const b=this.addBird(s,false)!;const profile=data.profiles?.[i];if(profile){b.id=profile.id;b.intentions={...profile.intentions};b.greetings={...profile.greetings};b.roaming=profile.roaming||'bottom';if(profile.perch){const p=fitPoint({x:profile.perch.x*this.width,y:profile.perch.y*this.ground},this,b.roaming);b.x=p.x;b.y=b.surfaceY=p.y;b.targetX=p.x;b.targetY=p.y;b.perch={...profile.perch};this.restoredPerches.set(b.id,{...profile.perch});b.anchor=profile.anchor?{...profile.anchor}:{...b.perch}}}});
   }
   get ground(){return Math.max(86,this.height-28)}
   get scale(){return Math.max(1,Math.min(this.settings.scale,Math.floor((this.width-16)/92),Math.floor((this.ground-8)/86)))}
   get margin(){return birdMargin*this.scale}
   private range(a:number,b:number){return a+this.random()*(b-a)}
   private sound(name:string,bird?:Species){this.onSound({name,bird})}
-  snapshot():SaveData{this.settings.birds=this.birds.map(b=>b.species);return {version:2,settings:structuredClone(this.settings),collection:structuredClone(this.collection),profiles:this.birds.map(b=>({id:b.id,species:b.species,intentions:{...b.intentions},roaming:b.roaming,perch:{...b.perch},anchor:{...b.anchor}}))}}
+  snapshot():SaveData{this.settings.birds=this.birds.map(b=>b.species);return {version:2,settings:structuredClone(this.settings),collection:structuredClone(this.collection),profiles:this.birds.map(b=>({id:b.id,species:b.species,intentions:{...b.intentions},roaming:b.roaming,perch:{...b.perch},anchor:{...b.anchor},greetings:{...b.greetings}}))}}
   private persist(){this.settings.birds=this.birds.map(b=>b.species);this.onSave(this.snapshot())}
   setSettings(patch:Partial<Settings>){if(patch.language||patch.bubbles===false){this.dialogue.clear();this.birds.forEach(b=>b.speech=undefined)}if(patch.autoCalls===false)for(const id of this.coo.automaticBirds()){const b=this.birds.find(b=>b.id===id);if(b)this.cancelCoo(b)}const sizeChanged=patch.scale!==undefined&&patch.scale!==this.settings.scale;this.settings={...this.settings,...patch};if(patch.muted===true||patch.volume===0)this.sound('stop_all');if(!this.settings.bubbles)this.birds.forEach(b=>b.speech=undefined);if(sizeChanged)this.resize(this.width,this.height,true);this.persist()}
   private remember(b:Bird){b.perch={x:b.x/this.width,y:b.surfaceY/this.ground}}
@@ -116,7 +126,7 @@ export class Engine {
     if(this.birds.length>=6)return;
     const x=limit(this.width*(this.birds.length%2===0?.26:.74)+this.range(-20,20),this.margin,this.width-this.margin);
     let id:string;do{id='bird-'+(++this.counter)}while(this.birds.some(b=>b.id===id));
-    const b:Bird={id,intentions:baseIntentions(species),species,x,y:this.ground,direction:1,state:'idle',elapsed:0,duration:this.range(2,5),targetX:x,targetY:this.ground,surfaceY:this.ground,altitude:0,roaming:'bottom',perch:{x:x/this.width,y:1},anchor:{x:x/this.width,y:1},nextSpeech:this.range(45,120),nextCall:this.range(30,70),clicks:0,lastClick:-100};
+    const b:Bird={id,greetings:{},intentions:baseIntentions(species),species,x,y:this.ground,direction:1,state:'idle',elapsed:0,duration:this.range(2,5),targetX:x,targetY:this.ground,surfaceY:this.ground,altitude:0,roaming:'bottom',perch:{x:x/this.width,y:1},anchor:{x:x/this.width,y:1},nextSpeech:this.range(45,120),nextCall:this.range(30,70),clicks:0,lastClick:-100};
     b.roaming='nearby';this.birds.push(b);if(persist)this.persist();return b;
   }
   removeBird(id:string){const b=this.birds.find(b=>b.id===id);if(!b||this.birds.length<=1)return;this.recalled.delete(id);this.relocated.delete(id);this.restoredPerches.delete(id);this.gifts=this.gifts.filter(g=>g.owner!==id);this.dialogue.forget(b.id);this.cancelCoo(b);this.cancelTask(b);this.birds=this.birds.filter(b=>b.id!==id);this.scheduled=this.scheduled.filter(s=>!s.birds.includes(id));this.persist()}
@@ -126,6 +136,7 @@ export class Engine {
     return this.dialogue.speak(b,event,lines(this.settings.language,b.species,event),this.time,this.random,text,minimumSeconds);
   }
   private enter(b:Bird,state:BirdState,duration?:number){
+    if(state!=='coo')b.cooLength=undefined;
     b.state=state;b.elapsed=0;if(state==='land')b.landFrom=b.y;
     if(state==='stare')this.say(b,'stare');if(state==='crouch_down')this.say(b,'crouch');if(state==='takeoff')this.say(b,'takeoff');
     const anim=this.manifest?.[b.species].animations[state];
@@ -275,6 +286,6 @@ export class Engine {
       if(b.elapsed>=b.duration&&!b.fall&&!this.coo.has(b.id)){if(b.state==='idle'||b.state==='stare'||b.state==='one_leg_stand')this.chooseBehavior(b);else this.complete(b)}
       if(this.time>=b.nextSpeech&&['idle','stare','one_leg_stand'].includes(b.state)){this.say(b,b.state==='stare'?'stare':'idle');b.nextSpeech=this.time+this.range(45,120)}
     }
-    this.advanceFries();this.pair();
+    this.advanceFries();this.pair();this.advanceGreetings();
   }
 }

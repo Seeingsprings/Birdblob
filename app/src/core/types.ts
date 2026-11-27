@@ -1,5 +1,7 @@
 import type {BirdCommand,Flight} from './motion';
 import type {Fall} from './fall';
+import type {GreetingMarks} from './greetings';
+import type {CooLength} from './coo';
 export type Species = 'crow' | 'heron' | 'gull' | 'dove';
 export type Language = 'zh-CN' | 'zh-TW' | 'en';
 export type RoamingMode='bottom'|'nearby'|'desktop';
@@ -16,7 +18,7 @@ export interface Settings {
 export interface Treasure { kind:string; count:number; discoveredAt:string }
 export type IntentionKey='food'|'closeness'|'exploration'|'rest';
 export type Intentions=Record<IntentionKey,number>;
-export interface BirdProfile {id:string;species:Species;intentions:Intentions;roaming:RoamingMode;perch?:Point;anchor?:Point}
+export interface BirdProfile {id:string;species:Species;intentions:Intentions;roaming:RoamingMode;perch?:Point;anchor?:Point;greetings?:GreetingMarks}
 export interface SaveData { version:1|2; settings:Settings; collection:Treasure[]; profiles?:BirdProfile[] }
 export interface Bubble { key:string; text:string; until:number; minimumUntil?:number }
 export interface Bird {
@@ -28,10 +30,11 @@ export interface Bird {
   targetItem?:string; task?:'shiny'|'food'; speech?:Bubble;
   nextSpeech:number; nextCall:number; lastLine?:string; clicks:number; lastClick:number;
   intentions:Intentions;pendingCommand?:BirdCommand;manual?:boolean;flight?:Flight;landFrom?:number;wasDragged?:boolean;nextGift?:number;interactionUntil?:number;
+  greetings:GreetingMarks;cooLength?:CooLength;
 }
 export interface Item { id:string; kind:string; type:'shiny'|'food'; x:number; y:number; claimedBy?:string }
 export interface DisplayGift {id:string;owner:string;kind:string;x:number;y:number;until:number}
 export interface Effect { id:number; type:'heart'|'sparkle'|'note'; x:number; y:number; until:number }
 export interface AnimationDef { file:string; frameWidth:number; frameHeight:number; frameCount:number; fps:number; loop:boolean; anchor:{x:number;y:number}; next:BirdState|null; soundFrames?:{frame:number;sound:string}[] }
 export type Manifest=Record<Species,{animations:Record<BirdState,AnimationDef>}>;
-export interface SoundEvent { name:string; bird?:Species;voice?:string }
+export interface SoundEvent { name:string; bird?:Species;voice?:string;cooLength?:CooLength }

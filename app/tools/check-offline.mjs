@@ -12,6 +12,6 @@ for(const c of Object.values(manifest))for(const animation of Object.values(c.an
   const png=decode(animation.file.replace(/^\//,''));assert.equal(png.subarray(1,4).toString(),'PNG');assert.equal(png.readUInt32BE(16),96*animation.frameCount);assert.equal(png.readUInt32BE(20),96);frames+=animation.frameCount;sheets++;
 }
 for(const bird of ['crow','heron','gull','dove'])for(let n=1;n<=3;n++){const wav=decode(`assets/audio/${bird}-call-${n}.wav`);assert.equal(wav.subarray(0,4).toString(),'RIFF');assert.equal(wav.subarray(8,12).toString(),'WAVE')}
-for(const name of ['flap','peck','step','shiny','collect','pet'])decode(`assets/audio/${name}.wav`);
+for(const name of ['flap','peck','step','shiny','collect','pet','dove-coo-long'])decode(`assets/audio/${name}.wav`);
 for(const name of ['crow','night-heron-rest','night-heron-curious','night-heron-tall','gull','dove'])decode(`assets/birds/${name}.png`);
-console.log(`Offline HTML validation passed: valid module syntax, matching CSP hash, ${sheets} sheets / ${frames} frames, 18 WAVs, no external entry or stylesheet.`);
+console.log(`Offline HTML validation passed: valid module syntax, matching CSP hash, ${sheets} sheets / ${frames} frames, 19 WAVs, no external entry or stylesheet.`);

@@ -93,6 +93,11 @@
       "file": "/assets/audio/dove-call-3.wav",
       "duration": 0.20498866213151928,
       "description": "Soft fictional dove voice, variation 3"
+    },
+    "dove_coo_long": {
+      "file": "/assets/audio/dove-coo-long.wav",
+      "duration": 0.8500226757369614,
+      "description": "Sustained soft dove coo, 0.85 seconds, with a gentle breath release"
     }
   }
 }

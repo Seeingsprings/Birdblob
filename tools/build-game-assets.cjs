@@ -418,6 +418,11 @@ function audioAssets() {
   save('collect', noteSound([659.3, 987.8, 1318.5], .42, .055), 'Gentle collection confirmation');
   save('pet', noteSound([659.3, 987.8], .32, .08), 'Soft two-note happy response');
   for(const species of ['gull','dove'])for(let i=1;i<=3;i++)save(species+'_call_'+i,callVoice(species,i),'Soft fictional '+species+' voice, variation '+i);
+  save('dove_coo_long',synth(.85,(t,d)=>{
+    const phase=2*Math.PI*(310*t-16*t*t+.003*Math.sin(t*12));
+    const envelope=Math.max(0,Math.min(1,t/.025,(d-t)/.14));
+    return (Math.sin(phase)+.18*Math.sin(phase*2)+.06*Math.sin(phase*3))*.12*envelope;
+  }),'Sustained soft dove coo, 0.85 seconds, with a gentle breath release');
   fs.writeFileSync(path.join(audioRoot, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
 }
 
@@ -427,7 +432,7 @@ function audioAssets() {
   audioAssets();
   fs.writeFileSync(path.join(gameRoot, 'validation.json'), JSON.stringify(validation, null, 2) + '\n');
   fs.writeFileSync(path.join(gameRoot, 'PROVENANCE.md'), `# Bird.exe animation assets\n\nOriginal AI-assisted character designs are preserved in ../birds, including the approved thick-neck tall heron. These sheets are programmatically authored pixel animation derived from those designs: head/neck layer movement, nearest-neighbor deformation, pixel eyelid and foot animation, and wing poses. They are not independent hand-painted frames.\n\nEvery frame is 96 × 96 RGBA, uses binary transparency and at most 18 opaque colors. The anchor is (48, 86). Grounded feet reach row 85; hop/takeoff/flight frames can lift above it. Heron neck-extension frames lock rows 62–95 exactly. The super-extension Easter egg adds six logical pixels of neck height beyond the ordinary tall form, raising the crown from row 10 to row 4 without changing the head size, thick-neck design, lower body or feet. Its 11-frame extension, single-frame hold and reversed 11-frame retraction all fit inside the 96 × 96 canvas without clipping.\n\nManifest entries explicitly describe fps, loop, next and optional soundFrames. Files are project assets and may be redistributed with Bird.exe. No third-party character art was added.\n`);
-  fs.writeFileSync(path.join(audioRoot, 'PROVENANCE.md'), `# Bird.exe original synthesized audio\n\nAll 18 WAV files were synthesized from sine harmonics, seeded noise, envelopes and original note patterns in tools/build-game-assets.cjs. No field recordings, sampled species calls or third-party sound packs were used. The four species’ three variants each are fictional, game-like vocalizations and must not be represented as accurate species recordings.\n\nPCM WAV: 22,050 Hz, mono, 16 bit. Sounds are intentionally short and low in amplitude. Apply the application's default 20% master volume and a voice cooldown.\n\nThese original project sound assets may be redistributed as part of Bird.exe.\n`);
+  fs.writeFileSync(path.join(audioRoot, 'PROVENANCE.md'), `# Bird.exe original synthesized audio\n\nAll 19 WAV files were synthesized from sine harmonics, seeded noise, envelopes and original note patterns in tools/build-game-assets.cjs. No field recordings, sampled species calls or third-party sound packs were used. The four species’ three variants each are fictional, game-like vocalizations and must not be represented as accurate species recordings.\n\nPCM WAV: 22,050 Hz, mono, 16 bit. Sounds are low in amplitude. The dove sustain lasts 0.85 seconds; rhythm cues use a short-short-long phrase. Apply the application's default 20% master volume and a voice cooldown.\n\nThese original project sound assets may be redistributed as part of Bird.exe.\n`);
   console.log(JSON.stringify({spriteSheets: validation.sprites.length,
     frames: validation.sprites.reduce((n, s) => n + s.frames, 0), sounds: validation.audio.length,
     maxPalette: Math.max(...validation.sprites.map(s => s.colors)),

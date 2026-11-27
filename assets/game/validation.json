@@ -1058,6 +1058,13 @@
       "duration": 0.20498866213151928,
       "peak": 0.15461309595110484,
       "clipped": false
+    },
+    {
+      "key": "dove_coo_long",
+      "sampleCount": 18743,
+      "duration": 0.8500226757369614,
+      "peak": 0.12345379053089633,
+      "clipped": false
     }
   ],
   "warnings": []
