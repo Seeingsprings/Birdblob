@@ -11,6 +11,7 @@ import {flightPlan,flightPoint,hopPoint,type BirdCommand} from './motion';
 import {DialogueController, type DialogueEvent} from '../dialogue/controller';
 import {baseIntentions} from '../storage/migrations';
 import { characters, foods, treasures, canEat, speciesList } from '../characters/config';
+import {specialActions,type SpecialAction} from '../characters/capabilities';
 import { lines, dictionaries } from '../dialogue';
 import { collect } from '../storage/store';
 import type { Bird, BirdState, Effect, Item, Manifest, SaveData, Settings, SoundEvent, Species } from './types';
@@ -88,6 +89,14 @@ export class Engine {
     b.hop={startX:b.x,startY:b.surfaceY,endX:b.x+dx*ratio,endY,ground:this.ground,lift:Math.max(0,Math.min(characters[b.species].hopLift,Math.min(b.surfaceY,endY)-top))};b.hopsRemaining=count-1;b.direction=dx>=0?1:-1;this.enter(b,'hop',.7);
   }
   setRoaming(id:string,mode:RoamingMode){const b=this.birds.find(b=>b.id===id);if(!b||!['bottom','nearby','desktop'].includes(mode))return;this.restoredPerches.delete(b.id);this.interrupt(b);b.roaming=mode;const p=fitPoint({x:b.x,y:b.y},this,mode);b.x=p.x;b.surfaceY=p.y;b.altitude=Math.max(0,p.y-b.y);b.y=p.y-b.altitude;b.targetX=b.x;b.targetY=p.y;this.remember(b);b.anchor={...b.perch};if(b.altitude>0)this.startLanding(b);else b.fall=undefined;this.persist()}
+  setAllNearby(){for(const b of this.birds)this.setRoaming(b.id,'nearby')}
+  special(id:string,action:SpecialAction):boolean{
+    const b=this.birds.find(b=>b.id===id);if(!b||!specialActions[b.species].includes(action))return false;
+    if(action==='shiny'||action==='fries')return !!this.spawnNear(action==='shiny'?'shiny':'food',action==='fries'?'fries':undefined,b.id);
+    if(action==='neck'){this.neck(id,true);return true}
+    this.interrupt(b,true);for(const other of this.birds)if(other!==b&&this.coo.has(other.id))this.cancelCoo(other);
+    return this.coo.ambient(id,this.time,this.random,false);
+  }
   recall(id:string){const b=this.birds.find(b=>b.id===id);if(!b)return;this.interrupt(b);this.recalled.add(b.id);b.manual=true;b.surfaceY=this.ground;b.altitude=Math.max(0,this.ground-b.y);b.targetX=b.x;b.targetY=this.ground;this.startLanding(b);b.wasDragged=false}
   resize(width:number,height:number,force=false){
     const oldWidth=this.width,oldGround=this.ground,newWidth=Math.max(190,width),newHeight=Math.max(190,height);if(!force&&this.width===newWidth&&this.height===newHeight&&!this.restoredPerches.size)return;
@@ -106,7 +115,7 @@ export class Engine {
     const x=limit(this.width*(this.birds.length%2===0?.26:.74)+this.range(-20,20),this.margin,this.width-this.margin);
     let id:string;do{id='bird-'+(++this.counter)}while(this.birds.some(b=>b.id===id));
     const b:Bird={id,intentions:baseIntentions(species),species,x,y:this.ground,direction:1,state:'idle',elapsed:0,duration:this.range(2,5),targetX:x,targetY:this.ground,surfaceY:this.ground,altitude:0,roaming:'bottom',perch:{x:x/this.width,y:1},anchor:{x:x/this.width,y:1},nextSpeech:this.range(45,120),nextCall:this.range(30,70),clicks:0,lastClick:-100};
-    this.birds.push(b);if(persist)this.persist();return b;
+    b.roaming='nearby';this.birds.push(b);if(persist)this.persist();return b;
   }
   removeBird(id:string){const b=this.birds.find(b=>b.id===id);if(!b||this.birds.length<=1)return;this.recalled.delete(id);this.relocated.delete(id);this.restoredPerches.delete(id);this.gifts=this.gifts.filter(g=>g.owner!==id);this.dialogue.forget(b.id);this.cancelCoo(b);this.cancelTask(b);this.birds=this.birds.filter(b=>b.id!==id);this.scheduled=this.scheduled.filter(s=>!s.birds.includes(id));this.persist()}
   switchBird(id:string,species:Species){const b=this.birds.find(b=>b.id===id);if(!b||!speciesList.includes(species))return;this.interrupt(b);this.gifts=this.gifts.filter(g=>g.owner!==id);b.species=species;b.intentions=baseIntentions(b.species);this.enter(b,'idle');this.persist()}

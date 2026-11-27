@@ -13,10 +13,10 @@ export class CooRhythms {
   const taps=old&&time-old.at(-1)!<.7&&time-old[0]<=3?[...old.slice(-5),time]:[time];
   this.phrases.set(id,{taps,ready:time+.7,beats:[],next:0,end:0,started:false,echo:taps.length>=2,automatic:false});
  }
- ambient(id:string,time:number,random:()=>number){
+ ambient(id:string,time:number,random:()=>number,automatic=true){
   if(this.busy)return false;
   const patterns=[[0,.28,.65],[0,.5],[0,.18,.36,.9]],pattern=patterns[Math.min(2,Math.floor(random()*3))];
-  this.phrases.set(id,{ready:time,beats:pattern.map(t=>time+t),next:0,end:time+pattern.at(-1)!+.6,started:false,echo:false,automatic:true});return true;
+  this.phrases.set(id,{ready:time,beats:pattern.map(t=>time+t),next:0,end:time+pattern.at(-1)!+.6,started:false,echo:false,automatic});return true;
  }
  advance(time:number):CooEvent[]{
   const events:CooEvent[]=[];
