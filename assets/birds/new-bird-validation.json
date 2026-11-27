@@ -32,20 +32,20 @@
   "sprites": [
     {
       "species": "gull",
-      "source": "gull-balanced-width-v1.png",
+      "source": "gull-white-reference-v2.png",
       "frame": [
         96,
         96
       ],
-      "left": 26,
-      "right": 69,
+      "left": 23,
+      "right": 72,
       "top": 36,
       "bottom": 85,
-      "width": 44,
+      "width": 50,
       "height": 50,
-      "opaque": 1348,
+      "opaque": 1361,
       "partialAlpha": 0,
-      "colors": 15,
+      "colors": 16,
       "baseline": 85,
       "anchor": [
         48,
@@ -56,9 +56,9 @@
         255
       ],
       "facing": "right",
-      "occupiedTarget": 1414.065,
-      "areaRatio": 0.8865504768168365,
-      "targetRatio": 0.953280082598749
+      "occupiedTarget": 1368.45,
+      "areaRatio": 0.8951002959552778,
+      "targetRatio": 0.9945558843947532
     },
     {
       "species": "dove",

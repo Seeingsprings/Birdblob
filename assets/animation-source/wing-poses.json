@@ -128,18 +128,18 @@
   },
   "gull": {
     "root": [
-      45,
-      65
+      53,
+      62
     ],
     "sample": [
-      27,
-      61,
-      47,
+      26,
+      59,
+      48,
       73
     ],
-    "base": "78839b",
-    "shade": "5b657b",
-    "highlight": "99a3b4"
+    "base": "8994a6",
+    "shade": "41485b",
+    "highlight": "c5cbd0"
   },
   "dove": {
     "root": [

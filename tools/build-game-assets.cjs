@@ -19,7 +19,7 @@ const blank = () => Buffer.alloc(W * H * CHANNELS);
 const clone = (src) => Buffer.from(src);
 const hex = (s) => [...Buffer.from(s, 'hex'), 255];
 const dark = {crow: hex('16151f'), heron: hex('181b2a'),gull:hex('16151f'),dove:hex('16151f')};
-const anatomy={gull:{foot:hex('d0b46a'),eyeFill:hex('eee0c7')},dove:{foot:hex('a06e79'),eyeFill:hex('c9b29b')}};
+const anatomy={gull:{foot:hex('d0b46a'),eyeFill:hex('edf0ee')},dove:{foot:hex('a06e79'),eyeFill:hex('c9b29b')}};
 const pixel = (src, x, y) => src.subarray((y * W + x) * 4, (y * W + x) * 4 + 4);
 function set(dst, x, y, color) {
   if (x < 0 || x >= W || y < 0 || y >= H) return;
@@ -114,8 +114,15 @@ function steps(src, species) {
     const left=phase<3,shift=[-4,0,4,4,0,-4][phase];
     for(const [cx,up] of [[42+shift,left],[56-shift,!left]]){
       const lift=up&&phase%3===1?3:0;
-      line(out,cx,79,cx+(up?2:-1),84-lift,color);
-      line(out,cx-2,85-lift,cx+4,85-lift,color);
+      if(species==='gull'){
+        const toe=cx+(up?2:-1),sole=85-lift;
+        line(out,cx,79,toe,sole-2,hex('b29353'));line(out,cx+1,80,toe+1,sole-2,color);
+        line(out,toe-1,sole-1,toe+2,sole-1,hex('e3bc62'));
+        line(out,toe-2,sole,toe+3,sole,color);set(out,toe,sole-1,hex('f1d187'));
+      }else{
+        line(out,cx,79,cx+(up?2:-1),84-lift,color);
+        line(out,cx-2,85-lift,cx+4,85-lift,color);
+      }
     }
     return out;
   });

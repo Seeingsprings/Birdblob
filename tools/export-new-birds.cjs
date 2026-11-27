@@ -6,13 +6,13 @@ const fs=require('node:fs'),path=require('node:path');
 let sharp;try{sharp=require('sharp')}catch{sharp=require(path.join(process.env.BIRD_IMAGE_MODULES||'C:/Program Files/WindowsApps/OpenAI.CodexPrimaryRuntime.v26-1123-915-0_26.1123.915.0_x64__3k8sg7r9htsxt/dependencies/node/node_modules','sharp'))}
 const root=path.resolve(__dirname,'../assets/birds');
 const palettes={
- gull:['16151f','292d3e','41485b','5b657b','78839b','99a3b4','b5b5b2','c4bbac','d8cdb9','eee0c7','fff3df','786142','b29353','d0b46a','e3bc62','f1d187'],
+ gull:['16151f','292d3e','41485b','667186','8994a6','a8b0bc','c5cbd0','dce0e1','edf0ee','fafbf5','8d713a','a88a46','b29353','d0b46a','e3bc62','f1d187'],
  dove:['16151f','332e33','4b4146','625155','78605e','8b716b','9d8177','b39a88','c9b29b','e6d5bb','fff0d2','86676d','9e7b7e','b48e8b','c6a39a','a06e79']
 };
 const rgb=s=>[0,2,4].map(i=>parseInt(s.slice(i,i+2),16));
-// Gull is deliberately leaner after the user's shape revision. Do not grow it
-// back to the old occupied area when normalizing the slimmer source.
-const specs={gull:{source:'gull-balanced-width-v1.png',facing:'right',areaFactor:.93,heightLimit:50,sampleOffset:[0,0]},dove:{source:'dove-calm-eye-v1.png',facing:'right',areaFactor:1,heightLimit:52,sampleOffset:[-.25,-.25]}};
+// The gull now has a white head/chest and a balanced, wider seabird silhouette.
+// Keep all birds at the same occupied scale rather than stretching anatomy.
+const specs={gull:{source:'gull-white-reference-v2.png',facing:'right',areaFactor:.9,heightLimit:50,sampleOffset:[0,-.25]},dove:{source:'dove-calm-eye-v1.png',facing:'right',areaFactor:1,heightLimit:52,sampleOffset:[-.25,-.25]}};
 function inspect(data,width,height){
  let left=width,right=-1,top=height,bottom=-1,opaque=0,partialAlpha=0;const used=new Set();
  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
@@ -51,7 +51,7 @@ function inspect(data,width,height){
   if(offset>0){const aligned=Buffer.alloc(out.length);out.copy(aligned,offset*96*4,0,(96-offset)*96*4);out=aligned}
   const metrics=inspect(out,96,96);
   if(metrics.bottom!==85||metrics.partialAlpha||metrics.colors<12||metrics.colors>18||metrics.height>maxHeight||metrics.width>maxWidth)throw Error(`${kind}: ${JSON.stringify(metrics)}`);
-  if(Math.abs(metrics.opaque/occupiedTarget-1)>.08)throw Error(`${kind}: occupied area does not match its size specification`);
+  if(Math.abs(metrics.opaque/occupiedTarget-1)>.08)throw Error(`${kind}: occupied area does not match its size specification: ${JSON.stringify({metrics,occupiedTarget,source})}`);
   await sharp(out,{raw:{width:96,height:96,channels:4}}).png().toFile(path.join(root,kind+'.png'));
   await sharp(out,{raw:{width:96,height:96,channels:4}}).resize(768,768,{kernel:'nearest'}).png().toFile(path.join(root,kind+'@8x.png'));
   reports.push({species:kind,source:specs[kind].source,frame:[96,96],...metrics,baseline:85,anchor:[48,86],alpha:[0,255],facing:'right',occupiedTarget,areaRatio:metrics.opaque/targetArea,targetRatio:metrics.opaque/occupiedTarget});
