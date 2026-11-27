@@ -51,7 +51,7 @@ export class SpriteRenderer {
       this.drawBird(ctx,b,engine.scale);
       const item=engine.items.find(i=>i.id===b.targetItem);if(item&&(['carry_item','showoff','pickup_item','fries_pickup','fries_escape'].includes(b.state)||b.state==='eat'&&item.kind==='fries'))drawItem(ctx,item.kind,b.x+b.direction*(b.species==='gull'?22:25)*engine.scale,b.y-34*engine.scale,2,engine.time);
     });
-    engine.effects.forEach(e=>{const remain=e.until-engine.time,offset=(1.5-remain)*20;ctx.globalAlpha=Math.min(1,remain*2);if(e.type==='heart')pixel(ctx,heart,e.x,e.y-offset,3,'#bb7f78');else pixel(ctx,spark,e.x,e.y-offset,3,'#e0ba62');ctx.globalAlpha=1});
+    engine.effects.forEach(e=>{const remain=e.until-engine.time,offset=(1.5-remain)*20;ctx.globalAlpha=Math.min(1,remain*2);if(e.type==='heart')pixel(ctx,heart,e.x,e.y-offset,3,'#bb7f78');else if(e.type==='note')pixel(ctx,['0010','0011','0010','1110','1100'],e.x,e.y-offset,2,'#8b817c');else pixel(ctx,spark,e.x,e.y-offset,3,'#e0ba62');ctx.globalAlpha=1});
     if(options.bubbles!==false&&engine.settings.bubbles)drawBubbles(ctx,engine);
   }
 }
