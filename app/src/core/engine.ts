@@ -1,3 +1,4 @@
+import {CareReminders} from './careReminders';
 import {AmbientCalls} from './ambientCalls';
 import {updateIntentions,satisfy,intentionWeight} from './motivation';
 import {createFall,advanceFall} from './fall';
@@ -23,8 +24,10 @@ const defaultTimes:Partial<Record<BirdState,number>>={blink:.5,hop:.75,preen:1.8
 const interactive=new Set<BirdState>(['hop','crouch_down','crouch_hold','stand_up','takeoff','dragged','pet_happy','eat','pickup_item','carry_item','showoff','gift_item','neck_extend','neck_hold','neck_retract','neck_super_extend','neck_super_hold','neck_super_retract']);
 type Scheduled={at:number;birds:string[];kind?:'fries';run:()=>void};
 export class Engine {
+  private care=new CareReminders();companyBlocked=false;
+  private advanceCare(dt:number){this.care.advance(dt,this.settings.careReminders,this.settings.bubbles,this.birds.filter(b=>this.idleForCompany(b)).map(b=>b.id),(id,kind)=>this.say(this.birds.find(b=>b.id===id)!,'care_'+kind as DialogueEvent))}
   private ambientCalls=new AmbientCalls(()=>this.random());
-  private idleForCompany(b:Bird){return !b.manual&&!b.fall&&!b.targetItem&&!this.coo.has(b.id)&&!this.fryFor(b.id)&&b.altitude<.01&&this.time>=(b.interactionUntil??0)&&!this.scheduled.some(s=>s.birds.includes(b.id))&&!(b.speech&&b.speech.until>this.time)&&['idle','blink','look_around','stare','one_leg_stand'].includes(b.state)}
+  private idleForCompany(b:Bird){return !this.companyBlocked&&!b.manual&&!b.fall&&!b.targetItem&&!this.coo.has(b.id)&&!this.fryFor(b.id)&&b.altitude<.01&&this.time>=(b.interactionUntil??0)&&!this.scheduled.some(s=>s.birds.includes(b.id))&&!(b.speech&&b.speech.until>this.time)&&['idle','blink','look_around','stare','one_leg_stand'].includes(b.state)}
   private advanceCalls(){const id=this.ambientCalls.advance(this.time,this.settings.autoCalls,this.birds.map(b=>b.id),id=>{const b=this.birds.find(b=>b.id===id)!;return this.idleForCompany(b)&&!this.coo.busy});if(!id)return;const b=this.birds.find(b=>b.id===id)!;if(b.species==='dove'){if(this.coo.ambient(id,this.time,this.random))this.enter(b,'coo',Infinity)}else this.enter(b,'call')}
   callBird(id:string){const b=this.birds.find(b=>b.id===id);if(!b||b.state==='dragged')return false;if(b.species==='dove')return this.special(id,'coo');this.command(id,'call');return true}
   private coo=new CooRhythms();
@@ -80,7 +83,7 @@ export class Engine {
   birds:Bird[]=[];items:Item[]=[];effects:Effect[]=[];time=0;width=1000;height=460;private pauseReasons=new Set<string>();
   get paused(){return this.pauseReasons.size>0}
   set paused(value:boolean){this.setPaused('legacy',value)}
-  setPaused(reason:string,value:boolean){if(value&&!this.pauseReasons.has(reason)){this.birds.forEach(b=>this.cancelCoo(b));if(reason==='hidden'){for(const b of this.birds){this.cancelFries(b.id);if(b.speech?.key.startsWith('fries_'))b.speech=undefined}this.scheduled=this.scheduled.filter(s=>s.kind!=='fries')}}if(value)this.pauseReasons.add(reason);else this.pauseReasons.delete(reason)}
+  setPaused(reason:string,value:boolean){if(value&&!this.pauseReasons.has(reason)){this.care.pause();this.birds.forEach(b=>this.cancelCoo(b));if(reason==='hidden'){for(const b of this.birds){this.cancelFries(b.id);if(b.speech?.key.startsWith('fries_'))b.speech=undefined}this.scheduled=this.scheduled.filter(s=>s.kind!=='fries')}}if(value)this.pauseReasons.add(reason);else this.pauseReasons.delete(reason)}
   settings:Settings;collection:SaveData['collection'];manifest?:Manifest;
   onSound:(event:SoundEvent)=>void=()=>{};onSave:(data:SaveData)=>void=()=>{};
   private dialogue=new DialogueController();private counter=0;private scheduled:Scheduled[]=[];private pairAt=30;private dayHour=12;
@@ -291,6 +294,6 @@ export class Engine {
       if(b.elapsed>=b.duration&&!b.fall&&!this.coo.has(b.id)){if(b.state==='idle'||b.state==='stare'||b.state==='one_leg_stand')this.chooseBehavior(b);else this.complete(b)}
       if(this.time>=b.nextSpeech&&['idle','stare','one_leg_stand'].includes(b.state)){this.say(b,b.state==='stare'?'stare':'idle');b.nextSpeech=this.time+this.range(45,120)}
     }
-    this.advanceFries();this.pair();this.advanceGreetings();this.advanceCalls();
+    this.advanceFries();this.pair();this.advanceGreetings();this.advanceCalls();this.advanceCare(dt);
   }
 }

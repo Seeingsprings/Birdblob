@@ -5,7 +5,7 @@ import {cleanCollectionOrder} from '../core/collection';
 import {fallDefaults} from '../core/fall';
 export const STORAGE_KEY='bird.exe.v2';
 export const LEGACY_KEY='bird.exe.v1';
-export const defaults:Settings={...fallDefaults,volume:0.2,muted:false,autoCalls:true,bubbles:true,scale:3,activity:0.6,language:'zh-CN',background:'sage',uiSize:'standard',habitat:'simple',alwaysOnTop:true,nicknames:{...defaultNicknames},birds:['crow','heron'],autoTreasure:true,collectionOrder:cleanCollectionOrder(null)};
+export const defaults:Settings={...fallDefaults,careReminders:false,volume:0.2,muted:false,autoCalls:true,bubbles:true,scale:3,activity:0.6,language:'zh-CN',background:'sage',uiSize:'standard',habitat:'simple',alwaysOnTop:true,nicknames:{...defaultNicknames},birds:['crow','heron'],autoTreasure:true,collectionOrder:cleanCollectionOrder(null)};
 const clamp=(n:unknown,min:number,max:number,fallback:number)=>typeof n==='number'&&Number.isFinite(n)?Math.min(max,Math.max(min,n)):fallback;
 export function cleanSave(raw:unknown):SaveData {
   const obj=(raw&&typeof raw==='object'?raw:{}) as Partial<SaveData>;
@@ -15,6 +15,7 @@ export function cleanSave(raw:unknown):SaveData {
     uiSize:s.uiSize==='large'?'large':'standard',
     fallStrength:clamp(s.fallStrength,0,1,fallDefaults.fallStrength),fallBounce:clamp(s.fallBounce,0,1,fallDefaults.fallBounce),
     autoTreasure:typeof s.autoTreasure==='boolean'?s.autoTreasure:true,
+    careReminders:typeof s.careReminders==='boolean'?s.careReminders:false,
     collectionOrder:cleanCollectionOrder(s.collectionOrder),
     habitat:['simple','wetland','woodland'].includes(String(s.habitat))?s.habitat!:'simple',
     alwaysOnTop:typeof s.alwaysOnTop==='boolean'?s.alwaysOnTop:true,

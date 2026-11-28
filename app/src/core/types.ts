@@ -12,7 +12,7 @@ export interface Settings {
   activity:number; language:Language; background:'sage'|'sand'|'night';
   alwaysOnTop:boolean; nicknames:Record<Species,string>; birds:Species[];
   uiSize:'standard'|'large'; habitat:'simple'|'wetland'|'woodland';
-  autoTreasure:boolean; collectionOrder:string[];
+  autoTreasure:boolean; collectionOrder:string[]; careReminders:boolean;
   fallStrength:number;fallBounce:number;
 }
 export interface Treasure { kind:string; count:number; discoveredAt:string }
