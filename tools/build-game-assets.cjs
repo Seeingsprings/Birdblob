@@ -87,6 +87,11 @@ function blink(src, species) {
       coords.forEach(([x, yy]) => set(dst, x, yy, hex('eee0c7')));
       line(dst, left - 1, y, right + 1, y, dark.heron);
     }
+  }else if(species==='gull'){
+    // The photo-inspired eye sits farther forward. Close pupil AND ochre iris,
+    // leaving one relaxed lid rather than a glowing iris below a shut eye.
+    for(let y=47;y<=50;y++)for(let x=63;x<=67;x++)set(dst,x,y,anatomy.gull.eyeFill);
+    line(dst,63,49,67,49,dark.gull);
   }else{
     // Restrict eyelid pixels to the face; never close the dark neck patch.
     const eye=[];for(let y=43;y<=54;y++)for(let x=56;x<=63;x++){
@@ -121,12 +126,13 @@ function steps(src, species) {
     }
     const color=anatomy[species]?.foot||(species==='heron'?hex('d0b46a'):hex('403a54'));
     const left=phase<3,shift=[-4,0,4,4,0,-4][phase];
-    for(const [cx,up] of [[42+shift,left],[56-shift,!left]]){
+    const hips=species==='gull'?[47,58]:[42,56];
+    for(const [cx,up,hip] of [[hips[0]+shift,left,hips[0]],[hips[1]-shift,!left,hips[1]]]){
       const lift=up&&phase%3===1?3:0;
       if(species==='gull'){
         const toe=cx+(up?2:-1),sole=85-lift;
         // Hips stay attached to the bobbing abdomen; only ankles/toes stride.
-        const hip=cx===42+shift?43:54;let rootY=81;
+        let rootY=81;
         while(rootY>70&&!pixel(out,hip,rootY)[3])rootY--;
         line(out,hip,rootY,toe,sole-2,hex('b29353'));line(out,hip+1,rootY,toe+1,sole-2,color);
         line(out,toe-1,sole-1,toe+2,sole-1,hex('e3bc62'));
@@ -160,6 +166,11 @@ function featherFan(src,species){
   return out;
 }
 function tuckedBody(src,species){
+  if(species==='gull'){
+    // Keep the entire longer abdomen/tail; fold only the standing legs.
+    const dst=blit(blank(),src,0,0,95,78);
+    line(dst,46,79,49,79,anatomy.gull.foot);line(dst,57,79,60,78,anatomy.gull.foot);return dst;
+  }
   if(anatomy[species]){
     const dst=blit(blank(),src,0,0,95,81);
     line(dst,42,82,46,82,anatomy[species].foot);line(dst,53,82,57,81,anatomy[species].foot);return dst;

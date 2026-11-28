@@ -4,6 +4,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 app.disableHardwareAcceleration();
 const out=path.resolve(__dirname,'../../output/qa'),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 app.whenReady().then(async()=>{
+ fs.mkdirSync(out,{recursive:true});fs.writeFileSync(path.join(out,'roaming-results.json'),JSON.stringify({passed:false,status:'running'}));
  const root=path.resolve(__dirname,'../dist'),server=require('node:http').createServer((req,res)=>{
   const url=new URL(req.url,'http://localhost'),file=path.resolve(root,'.'+(url.pathname==='/'?'/index.html':decodeURIComponent(url.pathname)));
   if(!file.startsWith(root+path.sep)){res.writeHead(403).end();return}
@@ -33,7 +34,9 @@ app.whenReady().then(async()=>{
   await click('Preferences');const beforePreview=await run('JSON.stringify({birds:window.__qaEngine.birds,collection:window.__qaEngine.collection})');
   await run("(()=>{const inputs=document.querySelectorAll('.fall-controls input'),set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;for(const [i,v]of [[0,20],[1,80]]){set.call(inputs[i],v);inputs[i].dispatchEvent(new Event('input',{bubbles:true}))}})()");await sleep(100);assert.deepEqual(await run('[window.__qaEngine.settings.fallStrength,window.__qaEngine.settings.fallBounce]'),[.2,.8]);
   await click('Try a drop');const hash=()=>run("(()=>{const c=document.querySelector('.fall-preview canvas');return Array.from(c.getContext('2d').getImageData(0,0,c.width,c.height).data).reduce((s,v,i)=>(s+v*(i%97))%2147483647,0)})()");const first=await hash();await sleep(700);assert.notEqual(await hash(),first);assert.equal(await run('JSON.stringify({birds:window.__qaEngine.birds,collection:window.__qaEngine.collection})'),beforePreview);await snap('drop-preview');await click('Reset drop settings');assert.deepEqual(await run('[window.__qaEngine.settings.fallStrength,window.__qaEngine.settings.fallBounce]'),[.5,.15]);await click('Close');
-  await run("(()=>{const e=window.__qaEngine,b=e.birds[0];e.command(b.id,'hop');e.setPaused('qa',false);for(let i=0;i<35;i++)e.tick(1/120);e.setPaused('qa',true)})()");assert.ok(await run('window.__qaEngine.birds[0].altitude>0'));await snap('actual-hop');
+  // A random upward endpoint can clamp to the top edge and legally have zero
+  // arc height. This altitude check needs a horizontal target with headroom.
+  await run("(()=>{const e=window.__qaEngine,b=e.birds[0];e.random=()=>.5;e.command(b.id,'hop');e.setPaused('qa',false);for(let i=0;i<35;i++)e.tick(1/120);e.setPaused('qa',true)})()");assert.ok(await run('window.__qaEngine.birds[0].altitude>0'));await snap('actual-hop');
   fs.writeFileSync(path.join(out,'roaming-results.json'),JSON.stringify({passed:true,isolatedProfile:true,checks:['per-bird mode control','other birds unchanged','free landing','nearby food placement and pickup','reload mode/perch persistence','English controls','both drop sliders','detached animated drop preview','reset drop defaults','real engine hop altitude']},null,2));console.log('Roaming UI integration passed.');
  }finally{win.destroy();server.close();app.quit()}
 }).catch(e=>{console.error(e);app.exit(1)});

@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-27",
+  "date": "2026-11-28",
   "reference": [
     {
       "name": "crow",
@@ -32,20 +32,20 @@
   "sprites": [
     {
       "species": "gull",
-      "source": "gull-white-reference-v2.png",
+      "source": "gull-long-tail-reference-v1.png",
       "frame": [
         96,
         96
       ],
-      "left": 23,
-      "right": 72,
-      "top": 36,
+      "left": 17,
+      "right": 78,
+      "top": 40,
       "bottom": 85,
-      "width": 50,
-      "height": 50,
-      "opaque": 1361,
+      "width": 62,
+      "height": 46,
+      "opaque": 1362,
       "partialAlpha": 0,
-      "colors": 16,
+      "colors": 14,
       "baseline": 85,
       "anchor": [
         48,
@@ -57,8 +57,8 @@
       ],
       "facing": "right",
       "occupiedTarget": 1368.45,
-      "areaRatio": 0.8951002959552778,
-      "targetRatio": 0.9945558843947532
+      "areaRatio": 0.8957579743505426,
+      "targetRatio": 0.9952866381672695
     },
     {
       "species": "dove",

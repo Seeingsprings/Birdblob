@@ -6,13 +6,20 @@ const gp=(x,y)=>gull.subarray((y*96+x)*4,(y*96+x)*4+4),ink=p=>p[3]===255&&p[0]+p
 let white=0,glints=0,bill=0,billTip=0,feet=0;
 for(let y=0;y<96;y++)for(let x=0;x<96;x++){const p=gp(x,y);if(!p[3])continue;
  if(Math.min(...p.subarray(0,3))>220&&Math.max(...p.subarray(0,3))-Math.min(...p.subarray(0,3))<20)white++;
- if(x>=54&&x<=62&&y>=43&&y<=52&&Math.min(...p.subarray(0,3))>235&&ink(gp(x+1,y))&&ink(gp(x,y+1)))glints++;
- if(x>=63&&y>=47&&y<=56&&p[0]>p[2]+55&&p[1]>p[2]+35){bill++;billTip=Math.max(billTip,x)}
+ if(x>=63&&x<=67&&y>=47&&y<=50&&Math.min(...p.subarray(0,3))>235&&ink(gp(x+1,y))&&ink(gp(x,y+1)))glints++;
+ if(x>=69&&y>=49&&y<=55&&p[0]>p[2]+55&&p[1]>p[2]+35){bill++;billTip=Math.max(billTip,x)}
  if(y===85)feet++;
 }
-assert.ok(white>100,'gull plumage must read neutral white, not cream');assert.ok(glints>0,'gull eye catchlight must survive the logical-size export');assert.ok(bill>=12&&billTip>=70,'gull bill must project beyond the face');assert.ok(feet>0,'gull standing baseline must stay at row85');
+assert.ok(white>100,'gull plumage must read neutral white, not cream');assert.ok(glints>0,'gull eye catchlight must survive the logical-size export');assert.ok(bill>=12&&billTip>=76,'gull bill must project beyond the face');assert.ok(feet>0,'gull standing baseline must stay at row85');
+// A distinct, extended rear tail must retain both white feathers and dark tips.
+let tailWhite=0,tailDark=0;for(let y=62;y<=75;y++)for(let x=16;x<=29;x++){const p=gp(x,y);if(!p[3])continue;if(Math.min(...p.subarray(0,3))>220)tailWhite++;if(ink(p))tailDark++}
+assert.ok(tailWhite>=8&&tailDark>=8,'gull longer black-and-white tail must remain readable');
 for(const [species,c] of Object.entries(manifest))for(const [state,a] of Object.entries(c.animations)){
  const {data,info}=await sharp(path.join(root,a.file)).ensureAlpha().raw().toBuffer({resolveWithObject:true});assert.equal(info.width,96*a.frameCount);assert.equal(info.height,96);const colors=new Set();
+ if(species==='gull'&&state==='blink')for(const f of [1,2])for(let y=47;y<=50;y++)for(let x=63;x<=67;x++){
+  const i=(y*info.width+f*96+x)*4;assert.ok(!(data[i]>data[i+2]+40&&data[i+1]>data[i+2]+25),'gull closed eye must not leave the ochre iris visible');
+ }
+ if(species==='gull'&&['fly','dragged'].includes(state))for(let f=0;f<a.frameCount;f++)for(let y=60;y<=76;y++)for(let x=16;x<=30;x++)if(gp(x,y)[3])assert.equal(data[(y*info.width+f*96+x)*4+3],255,`gull/${state} frame ${f}: extended tail clipped at ${x},${y}`);
  if(species==='gull'&&['walk','run','fries_escape'].includes(state))for(let f=0;f<a.frameCount;f++){
   const opaque=(x,y)=>x>=0&&x<96&&y>=0&&y<96&&data[(y*info.width+f*96+x)*4+3]===255;
   const seen=new Set(),queue=[[48,60]];seen.add(60*96+48);
@@ -23,7 +30,7 @@ for(const [species,c] of Object.entries(manifest))for(const [state,a] of Object.
  if(state==='fly'){
   const original=species==='heron'?base:await sharp(path.join(root,'assets/birds',species+'.png')).ensureAlpha().raw().toBuffer();
   for(let f=0;f<a.frameCount;f++){
-   for(let y=77;y<=(['gull','dove'].includes(species)?81:species==='heron'?80:79);y++)for(let x=20;x<70;x++)if(original[(y*96+x)*4+3])assert.equal(data[(y*info.width+f*96+x)*4+3],255,`${species} lower body missing: frame ${f}/${x}/${y}`);
+   for(let y=77;y<=(species==='gull'?78:species==='dove'?81:species==='heron'?80:79);y++)for(let x=20;x<70;x++)if(original[(y*96+x)*4+3])assert.equal(data[(y*info.width+f*96+x)*4+3],255,`${species} lower body missing: frame ${f}/${x}/${y}`);
    if(species==='heron')for(let x=41;x<=49;x++)assert.equal(data[(81*info.width+f*96+x)*4+3],255,'heron abdomen must extend below old crop');
   }
  }
