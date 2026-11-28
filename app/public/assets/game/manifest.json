@@ -84,16 +84,7 @@
           "y": 86
         },
         "next": null,
-        "soundFrames": [
-          {
-            "frame": 1,
-            "sound": "step"
-          },
-          {
-            "frame": 4,
-            "sound": "step"
-          }
-        ]
+        "soundFrames": []
       },
       "hop": {
         "file": "/assets/game/crow/hop.png",
@@ -107,12 +98,7 @@
           "y": 86
         },
         "next": "idle",
-        "soundFrames": [
-          {
-            "frame": 5,
-            "sound": "step"
-          }
-        ]
+        "soundFrames": []
       },
       "takeoff": {
         "file": "/assets/game/crow/takeoff.png",
@@ -525,16 +511,7 @@
           "y": 86
         },
         "next": null,
-        "soundFrames": [
-          {
-            "frame": 1,
-            "sound": "step"
-          },
-          {
-            "frame": 4,
-            "sound": "step"
-          }
-        ]
+        "soundFrames": []
       },
       "hop": {
         "file": "/assets/game/heron/hop.png",
@@ -548,12 +525,7 @@
           "y": 86
         },
         "next": "idle",
-        "soundFrames": [
-          {
-            "frame": 5,
-            "sound": "step"
-          }
-        ]
+        "soundFrames": []
       },
       "takeoff": {
         "file": "/assets/game/heron/takeoff.png",
@@ -942,16 +914,7 @@
           "y": 86
         },
         "next": null,
-        "soundFrames": [
-          {
-            "frame": 1,
-            "sound": "step"
-          },
-          {
-            "frame": 4,
-            "sound": "step"
-          }
-        ]
+        "soundFrames": []
       },
       "hop": {
         "file": "/assets/game/gull/hop.png",
@@ -965,12 +928,7 @@
           "y": 86
         },
         "next": "idle",
-        "soundFrames": [
-          {
-            "frame": 5,
-            "sound": "step"
-          }
-        ]
+        "soundFrames": []
       },
       "takeoff": {
         "file": "/assets/game/gull/takeoff.png",
@@ -1289,16 +1247,7 @@
           "y": 86
         },
         "next": null,
-        "soundFrames": [
-          {
-            "frame": 1,
-            "sound": "step"
-          },
-          {
-            "frame": 4,
-            "sound": "step"
-          }
-        ]
+        "soundFrames": []
       },
       "hop": {
         "file": "/assets/game/dove/hop.png",
@@ -1312,12 +1261,7 @@
           "y": 86
         },
         "next": "idle",
-        "soundFrames": [
-          {
-            "frame": 5,
-            "sound": "step"
-          }
-        ]
+        "soundFrames": []
       },
       "takeoff": {
         "file": "/assets/game/dove/takeoff.png",

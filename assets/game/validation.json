@@ -935,44 +935,44 @@
   "audio": [
     {
       "key": "crow_call_1",
-      "sampleCount": 7828,
-      "duration": 0.3550113378684807,
-      "peak": 0.24206750204543068,
+      "sampleCount": 6946,
+      "duration": 0.31501133786848073,
+      "peak": 0.23732061124074888,
       "clipped": false
     },
     {
       "key": "crow_call_2",
-      "sampleCount": 8600,
-      "duration": 0.3900226757369615,
-      "peak": 0.255475872488437,
+      "sampleCount": 7718,
+      "duration": 0.35002267573696144,
+      "peak": 0.25262009073075364,
       "clipped": false
     },
     {
       "key": "crow_call_3",
-      "sampleCount": 9371,
-      "duration": 0.42498866213151926,
-      "peak": 0.218484584817234,
+      "sampleCount": 8489,
+      "duration": 0.3849886621315193,
+      "peak": 0.25460846677212307,
       "clipped": false
     },
     {
       "key": "heron_call_1",
-      "sampleCount": 6284,
-      "duration": 0.2849886621315193,
-      "peak": 0.1826282369776406,
+      "sampleCount": 7387,
+      "duration": 0.33501133786848075,
+      "peak": 0.18352850907631227,
       "clipped": false
     },
     {
       "key": "heron_call_2",
-      "sampleCount": 7056,
-      "duration": 0.32,
-      "peak": 0.15506595538430523,
+      "sampleCount": 8159,
+      "duration": 0.37002267573696146,
+      "peak": 0.1921896995862391,
       "clipped": false
     },
     {
       "key": "heron_call_3",
-      "sampleCount": 7828,
-      "duration": 0.3550113378684807,
-      "peak": 0.1768735785298592,
+      "sampleCount": 8930,
+      "duration": 0.4049886621315193,
+      "peak": 0.17950594224422647,
       "clipped": false
     },
     {
@@ -1021,21 +1021,21 @@
       "key": "gull_call_1",
       "sampleCount": 5954,
       "duration": 0.2700226757369614,
-      "peak": 0.1308298328790222,
+      "peak": 0.1370220701112589,
       "clipped": false
     },
     {
       "key": "gull_call_2",
       "sampleCount": 6395,
       "duration": 0.29002267573696144,
-      "peak": 0.13122901343305426,
+      "peak": 0.1391419077739754,
       "clipped": false
     },
     {
       "key": "gull_call_3",
       "sampleCount": 6836,
       "duration": 0.31002267573696146,
-      "peak": 0.13040952234872086,
+      "peak": 0.14079646326087536,
       "clipped": false
     },
     {

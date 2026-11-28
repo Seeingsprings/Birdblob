@@ -6,32 +6,32 @@
   "files": {
     "crow_call_1": {
       "file": "/assets/audio/crow-call-1.wav",
-      "duration": 0.3550113378684807,
+      "duration": 0.31501133786848073,
       "description": "Short soft raspy fictional crow chirp, variation 1"
     },
     "crow_call_2": {
       "file": "/assets/audio/crow-call-2.wav",
-      "duration": 0.3900226757369615,
+      "duration": 0.35002267573696144,
       "description": "Short soft raspy fictional crow chirp, variation 2"
     },
     "crow_call_3": {
       "file": "/assets/audio/crow-call-3.wav",
-      "duration": 0.42498866213151926,
+      "duration": 0.3849886621315193,
       "description": "Short soft raspy fictional crow chirp, variation 3"
     },
     "heron_call_1": {
       "file": "/assets/audio/heron-call-1.wav",
-      "duration": 0.2849886621315193,
+      "duration": 0.33501133786848075,
       "description": "Quiet low fictional night-heron croak, variation 1"
     },
     "heron_call_2": {
       "file": "/assets/audio/heron-call-2.wav",
-      "duration": 0.32,
+      "duration": 0.37002267573696146,
       "description": "Quiet low fictional night-heron croak, variation 2"
     },
     "heron_call_3": {
       "file": "/assets/audio/heron-call-3.wav",
-      "duration": 0.3550113378684807,
+      "duration": 0.4049886621315193,
       "description": "Quiet low fictional night-heron croak, variation 3"
     },
     "flap": {

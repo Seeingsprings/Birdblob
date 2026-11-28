@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import {CooRhythms} from '../src/core/coo';
 import {Engine} from '../src/core/engine';
 import {cleanSave} from '../src/storage/store';
-import {characters} from '../src/characters/config';
 const advance=(e:Engine,t:number,fps=100)=>{for(let i=0;i<Math.round(t*fps);i++)e.tick(1/fps)};
 const make=()=>{const e=new Engine(cleanSave({settings:{birds:['dove','dove'],autoCalls:false,autoTreasure:false,activity:0}}),()=>.9);e.resize(1200,700);return e};
 
@@ -44,8 +43,6 @@ test('another dove input cancels the first voice and does not queue an overlap',
 });
 
 test('autonomous coos share a voice slot, respect cooldown and stop when auto calls are disabled',()=>{
- const original=characters.dove.idle;characters.dove.idle=[['call',1]];
- try{const e=make();e.setSettings({autoCalls:true,activity:1});e.birds.forEach(b=>{b.duration=0;b.nextCall=0});e.tick(.01);assert.equal(e.birds.filter(b=>b.state==='coo').length,1);const notes:string[]=[];e.onSound=s=>{if(s.name==='coo_note')notes.push(s.voice!)};e.tick(.01);assert.equal(notes.length,1);
-  e.setSettings({autoCalls:false});advance(e,3);assert.equal(notes.length,1);assert.ok(e.birds.every(b=>b.state!=='coo'));e.click(e.birds[1].id);advance(e,1);assert.equal(notes.length,2);
- }finally{characters.dove.idle=original}
+ const e=make();e.random=()=>0;e.setSettings({autoCalls:true,activity:0});e.tick(.01);e.time=90.01;e.birds.forEach(b=>{b.state='idle';b.manual=false;b.duration=Infinity;b.nextSpeech=Infinity;b.speech=undefined});e.tick(.01);assert.equal(e.birds.filter(b=>b.state==='coo').length,1);const notes:string[]=[];e.onSound=s=>{if(s.name==='coo_note')notes.push(s.voice!)};e.tick(.01);assert.equal(notes.length,1);
+ e.setSettings({autoCalls:false});advance(e,3);assert.equal(notes.length,1);assert.ok(e.birds.every(b=>b.state!=='coo'));e.click(e.birds[1].id);advance(e,1);assert.equal(notes.length,2);
 });

@@ -310,8 +310,8 @@ async function spriteAssets() {
       stand_up:[[folded,crouch(src,.7),crouch(src,.35),src],8,false,'idle'],
       idle: [idle, 6, true],
       blink: [[src, close, close, src], 10, false],
-      walk: [walk, species === 'crow' ? 10 : 6, true, null, [{frame: 1, sound: 'step'}, {frame: 4, sound: 'step'}]],
-      hop: [hop, 10, false, 'idle', [{frame: 5, sound: 'step'}]],
+      walk: [walk, species === 'crow' ? 10 : 6, true, null, []],
+      hop: [hop, 10, false, 'idle', []],
       takeoff: [[src,crouch(src,.5),folded,wing(src,species,0,.6),wing(src,species,24,.8),wing(src,species,45),flap[0]], 12, false, 'fly', [{frame: 1, sound: 'flap'}]],
       fly: [flap, 12, true, null, [{frame: 0, sound: 'flap'}]],
       land: [[wing(src,species,10),wing(src,species,5,.8,false),wing(src,species,0,.55,false),src,crouch(src,.5),src], 12, false, 'idle'],
@@ -389,17 +389,17 @@ function synth(duration, fn) {
 }
 function callVoice(species, variant) {
   if(species==='dove')return synth(.16+variant*.015,(t,d)=>{const f=330+variant*12,phase=2*Math.PI*(f*t+1.1*Math.sin(t*24));return (Math.sin(phase)+.13*Math.sin(phase*2))*.15*Math.sin(Math.PI*t/d)**1.6});
-  if(species==='gull')return synth(.25+variant*.02,(t,d)=>{const phase=2*Math.PI*((620+variant*25)*t-330*t*t);return (Math.sin(phase)+.17*Math.sin(phase*2.02)+.05*noise())*.13*smoothEnv(t,d)*(.82+.18*Math.sin(t*32))});
-  const crow = species === 'crow', duration = (crow ? .32 : .25) + variant * .035;
+  if(species==='gull')return synth(.25+variant*.02,(t,d)=>{const phase=2*Math.PI*((720+variant*28)*t-390*t*t);return (Math.sin(phase)+.24*Math.sin(phase*2.02)+.05*noise())*.13*smoothEnv(t,d)*(.82+.18*Math.sin(t*32))});
+  const crow = species === 'crow', duration = (crow ? .28 : .30) + variant * .035;
   let lowpass = 0;
   return synth(duration, (t, d) => {
-    const f = (crow ? 410 : 155) + variant * (crow ? 22 : 9);
+    const f = (crow ? 350 : 135) + variant * (crow ? 24 : 8);
     const wobble = crow ? 3.5 : 1.8;
     const phase = 2 * Math.PI * (f * t + wobble * Math.sin(t * 38));
     lowpass = lowpass * .77 + noise() * .23;
     const voice = Math.sin(phase) + .3 * Math.sin(phase * 2.01) + .12 * Math.sin(phase * 3.02);
     const syllable = crow ? .65 + .35 * Math.sin(t * 42) ** 2 : 1;
-    return (voice * .12 + lowpass * (crow ? .23 : .11)) * smoothEnv(t, d) * syllable;
+    return (voice * .12 + lowpass * (crow ? .30 : .13)) * smoothEnv(t, d) * syllable;
   });
 }
 function noteSound(frequencies, duration, strum = .07) {
@@ -428,6 +428,8 @@ function audioAssets() {
     save(species + '_call_' + i, callVoice(species, i), species === 'crow'
       ? 'Short soft raspy fictional crow chirp, variation ' + i
       : 'Quiet low fictional night-heron croak, variation ' + i);
+  // Bird voice duration changes must not change the shared effects' noise seed.
+  seed=0x43524f57;for(const originalBase of [.32,.25])for(let variant=1;variant<=3;variant++)for(let n=0;n<Math.round((originalBase+variant*.035)*RATE);n++)noise();
   save('flap', noiseSound(.15, .30, .89), 'Soft feather flutter');
   save('peck', synth(.065, (t, d) => Math.sin(2 * Math.PI * (940 * t - 1900 * t * t)) * Math.exp(-t * 65) * .16 * smoothEnv(t, d, .002)), 'Tiny peck');
   save('step', noiseSound(.045, .20, .75), 'Very quiet pixel footstep');

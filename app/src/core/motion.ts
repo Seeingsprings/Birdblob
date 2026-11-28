@@ -1,4 +1,4 @@
-export type BirdCommand='walk'|'crouch'|'fly'|'hop'|'rest'|'neck'|'super_neck';
+export type BirdCommand='walk'|'crouch'|'fly'|'hop'|'rest'|'neck'|'super_neck'|'call';
 export interface Flight {startX:number;endX:number;ground:number;lift:number;startY:number;endY:number}
 export const clamp=(v:number,a:number,b:number)=>Math.min(Math.max(v,a),Math.max(a,b));
 export function flightPoint(f:Flight,t:number){const p=clamp(t,0,1),ease=p*p*(3-2*p),surfaceY=f.startY+(f.endY-f.startY)*ease,altitude=f.lift*Math.sin(Math.PI*p);return {x:f.startX+(f.endX-f.startX)*ease,y:surfaceY-altitude,surfaceY,altitude}}

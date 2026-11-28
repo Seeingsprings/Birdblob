@@ -37,4 +37,4 @@ export interface DisplayGift {id:string;owner:string;kind:string;x:number;y:numb
 export interface Effect { id:number; type:'heart'|'sparkle'|'note'; x:number; y:number; until:number }
 export interface AnimationDef { file:string; frameWidth:number; frameHeight:number; frameCount:number; fps:number; loop:boolean; anchor:{x:number;y:number}; next:BirdState|null; soundFrames?:{frame:number;sound:string}[] }
 export type Manifest=Record<Species,{animations:Record<BirdState,AnimationDef>}>;
-export interface SoundEvent { name:string; bird?:Species;voice?:string;cooLength?:CooLength }
+export interface SoundEvent { name:string; bird?:Species;voice?:string;cooLength?:CooLength;automatic?:boolean;preview?:boolean }
