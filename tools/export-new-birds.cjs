@@ -7,12 +7,12 @@ let sharp;try{sharp=require('sharp')}catch{sharp=require(path.join(process.env.B
 const root=path.resolve(__dirname,'../assets/birds');
 const palettes={
  gull:['16151f','292d3e','41485b','667186','8994a6','a8b0bc','c5cbd0','dce0e1','edf0ee','fafbf5','8d713a','a88a46','b29353','d0b46a','e3bc62','f1d187'],
- dove:['16151f','332e33','4b4146','625155','78605e','8b716b','9d8177','b39a88','c9b29b','e6d5bb','fff0d2','86676d','9e7b7e','b48e8b','c6a39a','a06e79']
+ dove:['16151f','302f36','4c4b52','65616a','80777a','9c9294','b5adb1','d0cbd0','eee9e5','fff8eb','756c68','92817a','b49a94','c9afaa','86676d','a06e79']
 };
 const rgb=s=>[0,2,4].map(i=>parseInt(s.slice(i,i+2),16));
 // The gull has a white head/chest, longer oval body and distinct black/white tail.
 // Keep all birds at the same occupied scale rather than stretching anatomy.
-const specs={gull:{source:'gull-long-tail-reference-v1.png',facing:'right',areaFactor:.9,heightLimit:50,widthLimit:62,sampleOffset:[0,-.25]},dove:{source:'dove-calm-eye-v1.png',facing:'right',areaFactor:1,heightLimit:52,widthLimit:54,sampleOffset:[-.25,-.25]}};
+const specs={gull:{source:'gull-long-tail-reference-v1.png',facing:'right',areaFactor:.9,heightLimit:50,widthLimit:62,sampleOffset:[0,-.25]},dove:{source:'dove-long-tail-reference-v1.png',facing:'right',areaFactor:1,heightLimit:52,widthLimit:68,sampleOffset:[-.25,-.25]}};
 function inspect(data,width,height){
  let left=width,right=-1,top=height,bottom=-1,opaque=0,partialAlpha=0;const used=new Set();
  for(let y=0;y<height;y++)for(let x=0;x<width;x++){

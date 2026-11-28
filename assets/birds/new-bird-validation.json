@@ -62,20 +62,20 @@
     },
     {
       "species": "dove",
-      "source": "dove-calm-eye-v1.png",
+      "source": "dove-long-tail-reference-v1.png",
       "frame": [
         96,
         96
       ],
-      "left": 23,
-      "right": 72,
+      "left": 14,
+      "right": 81,
       "top": 36,
       "bottom": 85,
-      "width": 50,
+      "width": 68,
       "height": 50,
-      "opaque": 1522,
+      "opaque": 1501,
       "partialAlpha": 0,
-      "colors": 15,
+      "colors": 16,
       "baseline": 85,
       "anchor": [
         48,
@@ -87,8 +87,8 @@
       ],
       "facing": "right",
       "occupiedTarget": 1520.5,
-      "areaRatio": 1.0009865175928971,
-      "targetRatio": 1.0009865175928971
+      "areaRatio": 0.9871752712923381,
+      "targetRatio": 0.9871752712923381
     }
   ]
 }

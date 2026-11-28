@@ -2,6 +2,9 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const root=path.resolve(__dirname,'..');
 (async()=>{const manifest=JSON.parse(fs.readFileSync(path.join(root,'assets/game/manifest.json'))),base=await sharp(path.join(root,'assets/birds/night-heron-rest.png')).ensureAlpha().raw().toBuffer();let sheets=0,frames=0;
 const gull=await sharp(path.join(root,'assets/birds/gull.png')).ensureAlpha().raw().toBuffer();
+const dove=await sharp(path.join(root,'assets/birds/dove.png')).ensureAlpha().raw().toBuffer();
+let pearls=0,patch=0;for(let y=49;y<=59;y++)for(let x=49;x<=65;x++){const p=dove.subarray((y*96+x)*4,(y*96+x)*4+4);if(p[3]&&Math.min(...p.subarray(0,3))>225)pearls++;if(p[3]&&Math.max(...p.subarray(0,3))<90)patch++}
+assert.ok(pearls>=8&&patch>=25,'dove neck must retain bright pearls against a clearly dark patch');
 const gp=(x,y)=>gull.subarray((y*96+x)*4,(y*96+x)*4+4),ink=p=>p[3]===255&&p[0]+p[1]+p[2]<240;
 let white=0,glints=0,bill=0,billTip=0,feet=0;
 for(let y=0;y<96;y++)for(let x=0;x<96;x++){const p=gp(x,y);if(!p[3])continue;
@@ -20,11 +23,12 @@ for(const [species,c] of Object.entries(manifest))for(const [state,a] of Object.
   const i=(y*info.width+f*96+x)*4;assert.ok(!(data[i]>data[i+2]+40&&data[i+1]>data[i+2]+25),'gull closed eye must not leave the ochre iris visible');
  }
  if(species==='gull'&&['fly','dragged'].includes(state))for(let f=0;f<a.frameCount;f++)for(let y=60;y<=76;y++)for(let x=16;x<=30;x++)if(gp(x,y)[3])assert.equal(data[(y*info.width+f*96+x)*4+3],255,`gull/${state} frame ${f}: extended tail clipped at ${x},${y}`);
- if(species==='gull'&&['walk','run','fries_escape'].includes(state))for(let f=0;f<a.frameCount;f++){
+ if(species==='dove'&&['fly','dragged'].includes(state))for(let f=0;f<a.frameCount;f++)for(let y=65;y<=84;y++)for(let x=13;x<=35;x++)if(dove[(y*96+x)*4+3])assert.equal(data[(y*info.width+f*96+x)*4+3],255,`dove/${state}: extended tail clipped`);
+ if((species==='gull'&&['walk','run','fries_escape'].includes(state)||species==='dove'&&state==='walk'))for(let f=0;f<a.frameCount;f++){
   const opaque=(x,y)=>x>=0&&x<96&&y>=0&&y<96&&data[(y*info.width+f*96+x)*4+3]===255;
   const seen=new Set(),queue=[[48,60]];seen.add(60*96+48);
   while(queue.length){const [x,y]=queue.pop();for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const xx=x+dx,yy=y+dy,k=yy*96+xx;if(opaque(xx,yy)&&!seen.has(k)){seen.add(k);queue.push([xx,yy])}}}
-  for(let y=79;y<=85;y++)for(let x=25;x<70;x++)if(opaque(x,y))assert.ok(seen.has(y*96+x),`gull/${state} frame ${f}: detached leg or foot at ${x},${y}`);
+  for(let y=species==='dove'?82:79;y<=85;y++)for(let x=25;x<70;x++)if(opaque(x,y))assert.ok(seen.has(y*96+x),`${species}/${state} frame ${f}: detached leg or foot at ${x},${y}`);
   assert.ok([...Array(96).keys()].some(x=>opaque(x,85)),`gull/${state} frame ${f}: no planted foot`);
  }
  if(state==='fly'){

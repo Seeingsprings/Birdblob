@@ -75,7 +75,7 @@ export function App(){
   const contextBird=engine.birds.find(b=>b.id===context?.id);
   const total=engine.collection.length;
   return <div className={`app ${desktop?'desktop-app':''}`}>
-    {!desktop&&<><header className="topbar"><a className="wordmark" href="#" aria-label="Bird.exe home"><span className="brand-square"><Icon name="bird" size={20}/></span>BIRD<span className="exe">.EXE</span><span className="edition">a little desktop company</span></a><nav><button onClick={()=>open('notes')}><Icon name="book" size={16}/><span>{t.notes}</span></button><span className="version">v0.6.1 · {t.web}</span></nav></header>
+    {!desktop&&<><header className="topbar"><a className="wordmark" href="#" aria-label="Bird.exe home"><span className="brand-square"><Icon name="bird" size={20}/></span>BIRD<span className="exe">.EXE</span><span className="edition">a little desktop company</span></a><nav><button onClick={()=>open('notes')}><Icon name="book" size={16}/><span>{t.notes}</span></button><span className="version">v0.6.2 · {t.web}</span></nav></header>
     <section className="intro"><div><p className="eyebrow"><span className="tiny-spark">✦</span> MAKE ROOM FOR A LITTLE BIRD</p><h1>{t.title}</h1><p className="intro-copy">{t.sub}</p></div><div className="intro-note"><span className="note-pin"/><Icon name="leaf" size={25}/><span>{isEnglish?'Nothing to finish.\nNowhere to rush.':language==='zh-TW'?'不用很忙。\n偶爾，當一隻鳥。':'不用很忙。\n偶尔，当一只鸟。'}</span></div></section></>}
     <main className={`habitat frame ${hidden?'is-hidden':''}`}>
       {!desktop&&<div className="windowbar"><span className="window-label"><Icon name="sun" size={16}/>{t.place}<span className="window-path">/ bird.exe</span></span><span className="window-controls"><i/><i/><i/></span></div>}

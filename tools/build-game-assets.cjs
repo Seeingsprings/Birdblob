@@ -19,7 +19,7 @@ const blank = () => Buffer.alloc(W * H * CHANNELS);
 const clone = (src) => Buffer.from(src);
 const hex = (s) => [...Buffer.from(s, 'hex'), 255];
 const dark = {crow: hex('16151f'), heron: hex('181b2a'),gull:hex('16151f'),dove:hex('16151f')};
-const anatomy={gull:{foot:hex('d0b46a'),eyeFill:hex('edf0ee')},dove:{foot:hex('a06e79'),eyeFill:hex('c9b29b')}};
+const anatomy={gull:{foot:hex('d0b46a'),eyeFill:hex('edf0ee')},dove:{foot:hex('a06e79'),eyeFill:hex('d0cbd0')}};
 const pixel = (src, x, y) => src.subarray((y * W + x) * 4, (y * W + x) * 4 + 4);
 function set(dst, x, y, color) {
   if (x < 0 || x >= W || y < 0 || y >= H) return;
@@ -94,7 +94,7 @@ function blink(src, species) {
     line(dst,63,49,67,49,dark.gull);
   }else{
     // Restrict eyelid pixels to the face; never close the dark neck patch.
-    const eye=[];for(let y=43;y<=54;y++)for(let x=56;x<=63;x++){
+    const eye=[];for(let y=44;y<=48;y++)for(let x=69;x<=73;x++){
       const p=pixel(src,x,y);if(p[3]&&p[0]+p[1]+p[2]<240)eye.push([x,y]);
     }
     if(eye.length){const y=Math.round(eye.reduce((n,p)=>n+p[1],0)/eye.length),left=Math.min(...eye.map(p=>p[0])),right=Math.max(...eye.map(p=>p[0]));eye.forEach(([x,yy])=>set(dst,x,yy,anatomy[species].eyeFill));line(dst,left,y,right,y,dark[species])}
@@ -114,7 +114,10 @@ function crouch(src, amount=1) {
 function steps(src, species) {
   return [0, 1, 2, 3, 4, 5].map((phase) => {
     const out=upperWarp(src,{dy:phase%3===1?-1:0});
-    out.fill(0,(anatomy[species]?82:80)*W*4);
+    if(species==='dove'){
+      // Preserve the low tail and abdomen; remove only the old standing feet.
+      for(let y=80;y<96;y++)for(let x=44;x<=63;x++){const p=pixel(out,x,y);if(y>=82||p[3]&&p[0]===160&&p[1]===110&&p[2]===121)set(out,x,y,[0,0,0,0]);}
+    }else out.fill(0,(anatomy[species]?82:80)*W*4);
     if(species==='gull'){
       for(let y=77;y<82;y++)for(let x=25;x<70;x++){
         const p=pixel(out,x,y);if(p[3]&&p[0]>p[2]+40&&p[1]>p[2]+25)set(out,x,y,[0,0,0,0]);
@@ -126,7 +129,7 @@ function steps(src, species) {
     }
     const color=anatomy[species]?.foot||(species==='heron'?hex('d0b46a'):hex('403a54'));
     const left=phase<3,shift=[-4,0,4,4,0,-4][phase];
-    const hips=species==='gull'?[47,58]:[42,56];
+    const hips=species==='gull'?[47,58]:species==='dove'?[47,59]:[42,56];
     for(const [cx,up,hip] of [[hips[0]+shift,left,hips[0]],[hips[1]-shift,!left,hips[1]]]){
       const lift=up&&phase%3===1?3:0;
       if(species==='gull'){
@@ -137,6 +140,9 @@ function steps(src, species) {
         line(out,hip,rootY,toe,sole-2,hex('b29353'));line(out,hip+1,rootY,toe+1,sole-2,color);
         line(out,toe-1,sole-1,toe+2,sole-1,hex('e3bc62'));
         line(out,toe-2,sole,toe+3,sole,color);set(out,toe,sole-1,hex('f1d187'));
+      }else if(species==='dove'){
+        let rootY=80;while(rootY>72&&!pixel(out,hip,rootY)[3])rootY--;
+        const toe=cx+(up?2:-1),sole=85-lift;line(out,hip,rootY,toe,sole-1,color);line(out,toe-2,sole,toe+3,sole,color);
       }else{
         line(out,cx,79,cx+(up?2:-1),84-lift,color);
         line(out,cx-2,85-lift,cx+4,85-lift,color);
@@ -173,7 +179,7 @@ function tuckedBody(src,species){
   }
   if(anatomy[species]){
     const dst=blit(blank(),src,0,0,95,81);
-    line(dst,42,82,46,82,anatomy[species].foot);line(dst,53,82,57,81,anatomy[species].foot);return dst;
+    line(dst,47,82,50,82,anatomy[species].foot);line(dst,59,82,62,81,anatomy[species].foot);return dst;
   }
   // Preserve the whole abdomen and tail. Only the standing feet are replaced.
   // Heron's lower belly continues well below row 79; a horizontal crop cut it off.
