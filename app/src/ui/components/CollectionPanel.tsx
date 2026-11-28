@@ -14,9 +14,9 @@ export function CollectionPanel({collection,order,language,renderer,crow,onOrder
  const canvas=useRef<HTMLCanvasElement>(null),preview=useRef<HTMLDivElement>(null),dragged=useRef<string|null>(null);
  const found=collection.find(t=>t.kind===selected),item=treasures.find(t=>t.id===selected),index=selected?order.indexOf(selected):-1;
  useEffect(()=>{
-  const c=canvas.current;if(!c)return;let frame=0,start=0;
+  const c=canvas.current;if(!c)return;let frame=0,start=0,last=0,key='';
   const loop=(now:number)=>{
-   if(!start)start=now;const seconds=(now-start)/1000,ratio=window.devicePixelRatio||1;
+   if(!start)start=now;const seconds=(now-start)/1000,ratio=window.devicePixelRatio||1;const next=[Math.floor(seconds*12),selected,play].join(':');if(now-last<1000/30||next===key){frame=requestAnimationFrame(loop);return}key=next;last=now;
    if(c.width!==Math.round(320*ratio)||c.height!==Math.round(200*ratio)){c.width=Math.round(320*ratio);c.height=Math.round(200*ratio)}
    const ctx=c.getContext('2d')!;ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,320,200);ctx.imageSmoothingEnabled=false;
    ctx.fillStyle='#c6cfb7';ctx.fillRect(12,184,296,3);
@@ -25,7 +25,7 @@ export function CollectionPanel({collection,order,language,renderer,crow,onOrder
     if(found){const carrying=['pickup_item','carry_item','showoff'].includes(pose.state);drawItem(ctx,found.kind,carrying?pose.x+50:252,carrying?116:180,carrying?2:3,seconds)}
    }else if(found)drawItem(ctx,found.kind,160,162,5,seconds);
    frame=requestAnimationFrame(loop);
-  };frame=requestAnimationFrame(loop);return()=>cancelAnimationFrame(frame);
+  };frame=requestAnimationFrame(loop);return()=>{cancelAnimationFrame(frame);c.width=c.height=0};
  },[renderer,crow?.id,selected,play,!!found]);
  const choose=(kind:string)=>{setSelected(kind);if(crow){setPlay(v=>v+1);onPreview()}requestAnimationFrame(()=>preview.current?.scrollIntoView({block:'nearest',behavior:'smooth'}))};
  const move=(direction:number)=>{if(!selected||!found)return;const target=order[index+direction];if(target)onOrder(moveTreasure(order,selected,target))};
