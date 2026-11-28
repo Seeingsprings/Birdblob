@@ -9,7 +9,7 @@ export class CareReminders {
   if(this.clock>=this.nextAt){this.pendingUntil=this.clock+120;this.nextAt=this.clock+1800}
   if(this.pendingUntil===undefined)return;
   if(this.clock>=this.pendingUntil){this.pendingUntil=undefined;return}
-  const id=available.find(id=>id!==this.lastBird)||available[0];if(!id)return;
-  if(emit(id,(['water','stretch','eyes'] as const)[this.kind])){this.lastBird=id;this.kind=(this.kind+1)%3;this.pendingUntil=undefined}
+  const previous=available.indexOf(this.lastBird??''),id=available[(previous+1)%available.length];if(!id)return;
+  if(emit(id,(['water','stretch','eyes'] as const)[this.kind])){this.lastBird=id;this.kind=(this.kind+1)%3;this.nextAt=this.clock+1800;this.pendingUntil=undefined}
  }
 }

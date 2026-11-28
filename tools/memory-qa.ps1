@@ -11,7 +11,7 @@ try {
   $taskProcess=Start-Process -FilePath $taskExe -ArgumentList @('--diagnostics',"--user-data-dir=$taskProfile",'--remote-debugging-address=127.0.0.1',"--remote-debugging-port=$taskPort") -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $taskRoot "output/qa/memory-$Phase-$taskCount.stdout.log") -RedirectStandardError (Join-Path $taskRoot "output/qa/memory-$Phase-$taskCount.stderr.log")
   $taskCase=[pscustomobject]@{count=$taskCount;process=$taskProcess;port=$taskPort;started=Get-Date;duration=$(if($taskCount -eq 2){$DefaultSeconds}else{$ActiveSeconds});samples=[Collections.Generic.List[object]]::new();tour=$false;done=$false;ids=[Collections.Generic.HashSet[int]]::new()}
   [void]$taskCase.ids.Add($taskProcess.Id);$taskCases+=$taskCase
-  node (Join-Path $PSScriptRoot 'memory-driver.cjs') $taskPort $taskCount init
+  node (Join-Path $PSScriptRoot 'memory-driver.cjs') $taskPort $taskCount init $Phase
   if($LASTEXITCODE -ne 0){throw 'Memory app initialization failed'}
   $taskCase.started=Get-Date
  }
@@ -25,15 +25,20 @@ try {
    $taskElapsed=((Get-Date)-$taskCase.started).TotalSeconds
    $taskSample=[pscustomobject]@{seconds=[math]::Round($taskElapsed,1);processes=@($taskCounters).Count;privateWorkingSetBytes=($taskCounters|Measure-Object WorkingSetPrivate -Sum).Sum;workingSetBytes=($taskCounters|Measure-Object WorkingSet -Sum).Sum;privateCommitBytes=($taskCounters|Measure-Object PrivateBytes -Sum).Sum}
    $taskCase.samples.Add($taskSample)
+   @{phase=$Phase;birds=$taskCase.count;elapsedSeconds=$taskElapsed;latest=$taskSample;samples=$taskCase.samples;passed=$false;status='running'}|ConvertTo-Json -Depth 8|Set-Content -LiteralPath (Join-Path $taskRoot "output/qa/memory-$Phase-$($taskCase.count)-progress.json") -Encoding utf8
    if(-not $taskCase.tour -and $taskElapsed -ge [math]::Min(60,$taskCase.duration/2)){
-    node (Join-Path $PSScriptRoot 'memory-driver.cjs') $taskCase.port $taskCase.count tour
+    node (Join-Path $PSScriptRoot 'memory-driver.cjs') $taskCase.port $taskCase.count tour $Phase
     if($LASTEXITCODE -ne 0){throw 'Screenshot/collection memory tour failed'}
     $taskCase.tour=$true
    }
    if($taskElapsed -ge $taskCase.duration){
+    node (Join-Path $PSScriptRoot 'memory-driver.cjs') $taskCase.port $taskCase.count inspect $Phase
+    if($LASTEXITCODE -ne 0){throw 'Final memory app inspection failed'}
+    $taskDetails=@(foreach($taskCounter in $taskCounters){$taskInfo=$taskAll|Where-Object ProcessId -EQ $taskCounter.IDProcess|Select-Object -First 1;$taskKind=if($taskInfo.Name -like '*-Windows.exe'){'portable launcher'}elseif($taskInfo.CommandLine -match '--type=([^ ]+)'){$Matches[1]}else{'main'};@{pid=$taskCounter.IDProcess;kind=$taskKind;privateWorkingSetBytes=$taskCounter.WorkingSetPrivate;workingSetBytes=$taskCounter.WorkingSet;privateCommitBytes=$taskCounter.PrivateBytes}})
     $taskSorted=@($taskCase.samples.privateWorkingSetBytes | Sort-Object)
-    $taskResult=@{phase=$Phase;birds=$taskCase.count;executable=$taskExe;elapsedSeconds=$taskElapsed;samples=$taskCase.samples;medianBytes=$taskSorted[[int][math]::Floor(($taskSorted.Count-1)*.5)];p95Bytes=$taskSorted[[int][math]::Floor(($taskSorted.Count-1)*.95)];peakBytes=$taskSorted[-1];targetBytes=100000000;passed=$true;tour=$taskCase.tour;scope='Actual portable app, isolated profile, complete descendant process tree; Windows private working set. Shared working set and private commit reported separately.'}
+    $taskResult=@{phase=$Phase;birds=$taskCase.count;executable=$taskExe;elapsedSeconds=$taskElapsed;samples=$taskCase.samples;medianBytes=$taskSorted[[int][math]::Floor(($taskSorted.Count-1)*.5)];p95Bytes=$taskSorted[[int][math]::Floor(($taskSorted.Count-1)*.95)];peakBytes=$taskSorted[-1];targetBytes=100000000;passed=$true;tour=$taskCase.tour;finalProcesses=$taskDetails;targetMet=($taskSorted[-1] -lt 100000000);scope='Actual portable app, isolated profile, complete descendant process tree; Windows private working set. Shared working set and private commit reported separately.'}
     $taskResult|ConvertTo-Json -Depth 8|Set-Content -LiteralPath (Join-Path $taskRoot "output/qa/memory-$Phase-$($taskCase.count)-results.json") -Encoding utf8
+    @{phase=$Phase;birds=$taskCase.count;elapsedSeconds=$taskElapsed;passed=$true;status='complete';report="memory-$Phase-$($taskCase.count)-results.json"}|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $taskRoot "output/qa/memory-$Phase-$($taskCase.count)-progress.json") -Encoding utf8
     Write-Output "Memory $Phase birds=$($taskCase.count): median=$([math]::Round($taskResult.medianBytes/1MB,1))MiB p95=$([math]::Round($taskResult.p95Bytes/1MB,1))MiB"
     $taskCase.done=$true
     & taskkill.exe /PID $taskCase.process.Id /T /F | Out-Null

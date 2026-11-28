@@ -1,6 +1,6 @@
 {
   "name": "bird-exe",
-  "version": "0.6.2",
+  "version": "0.7.0",
   "private": true,
   "description": "Four small pixel birds living at the edge of your desktop.",
   "author": "Bird.exe contributors",

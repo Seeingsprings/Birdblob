@@ -25,6 +25,6 @@ app.whenReady().then(async()=>{
     }
    }
   }
-  win.setContentSize(720,860);await run(`window.__qaEngine.setSettings({language:'zh-CN',uiSize:'large'});window.__qaContext({...window.__qaContextValue,x:710,y:850})`);await sleep(150);fs.mkdirSync(out,{recursive:true});fs.writeFileSync(path.join(out,'context-menu.png'),(await win.webContents.capturePage()).toPNG());fs.writeFileSync(path.join(out,'menu-results.json'),JSON.stringify({passed:true,isolatedProfile:true,cases,checks:['four immediate intentions','all corners','standard/large','three languages','expanded/collapsed','320x360 constrained screen']},null,2));console.log('Measured context menu integration passed:',cases,'cases');
+  win.setContentSize(720,860);await run(`window.__qaEngine.setSettings({language:'zh-CN',uiSize:'large'});window.__qaContext({...window.__qaContextValue,x:710,y:850})`);await sleep(150);fs.mkdirSync(out,{recursive:true});fs.writeFileSync(path.join(out,'context-menu.png'),(await win.webContents.capturePage()).toPNG());fs.writeFileSync(path.join(out,'menu-results.json'),JSON.stringify({passed:true,isolatedProfile:true,cases,checks:['four intention details within compact summary','all corners','standard/large','three languages','expanded/collapsed','320x360 constrained screen']},null,2));console.log('Measured context menu integration passed:',cases,'cases');
  }finally{win.destroy();server.close();app.quit()}
 }).catch(e=>{console.error(e);app.exit(1)});
