@@ -1,6 +1,7 @@
+import type {NeedEvent} from '../core/needs';
 import type {Bird} from '../core/types';
-export type DialogueEvent='idle'|'click'|'repeat'|'pet'|'drag'|'drop'|'shiny'|'acquired'|'showoff'|'received'|'gift'|'gift_ack'|'food'|'food_fish'|'stare'|'sleep'|'wake'|'night_wake'|'meet'|'walk'|'crouch'|'takeoff'|'fly'|'land'|'habitat'|'photo'|'neck'|'super'|'retract'|'fish'|'oneleg'|'pair'|'fries_notice'|'fries_pickup'|'fries_escape'|'fries_lost'|'coo'|'echo'|'duplicate'|'morning'|'evening'|'care_water'|'care_stretch'|'care_eyes';
-const priority=(event:string)=>event==='idle'||event==='stare'||event.startsWith('care_')?0:event==='neck'||event==='retract'?1:event==='pair'?2:3;
+export type DialogueEvent='idle'|'click'|'repeat'|'pet'|'drag'|'drop'|'shiny'|'acquired'|'showoff'|'received'|'gift'|'gift_ack'|'food'|'food_fish'|'stare'|'sleep'|'wake'|'night_wake'|'meet'|'walk'|'crouch'|'takeoff'|'fly'|'land'|'habitat'|'photo'|'neck'|'super'|'retract'|'fish'|'oneleg'|'pair'|'fries_notice'|'fries_pickup'|'fries_escape'|'fries_lost'|'coo'|'echo'|'duplicate'|'morning'|'evening'|'care_water'|'care_stretch'|'care_eyes'|NeedEvent;
+const priority=(event:string)=>event==='idle'||event==='stare'||event.startsWith('care_')||event.startsWith('needs_')?0:event.startsWith('thanks_')||event.startsWith('content_')?1:event==='neck'||event==='retract'?1:event==='pair'?2:3;
 export class DialogueController {
   private history=new Map<string,string[]>();
   private pending=new Map<string,{at:number;run:()=>void}>();

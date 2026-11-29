@@ -1,6 +1,7 @@
+import {Needs} from './needs';
 import {CareReminders} from './careReminders';
 import {AmbientCalls} from './ambientCalls';
-import {updateIntentions,satisfy,intentionWeight} from './motivation';
+import {updateIntentions,intentionWeight} from './motivation';
 import {createFall,advanceFall} from './fall';
 import {chooseTreasure} from './treasureChoice';
 import {CooRhythms} from './coo';
@@ -24,6 +25,8 @@ const defaultTimes:Partial<Record<BirdState,number>>={blink:.5,hop:.75,preen:1.8
 const interactive=new Set<BirdState>(['hop','crouch_down','crouch_hold','stand_up','takeoff','dragged','pet_happy','eat','pickup_item','carry_item','showoff','gift_item','neck_extend','neck_hold','neck_retract','neck_super_extend','neck_super_hold','neck_super_retract']);
 type Scheduled={at:number;birds:string[];kind?:'fries';run:()=>void};
 export class Engine {
+  private needs=new Needs();
+  private advanceNeeds(dt:number){if(this.settings.needsEnabled)this.needs.advance(dt,this.birds,this.settings.bubbles,b=>this.idleForCompany(b),(b,event)=>this.say(b,event,undefined,2.5))}
   private care=new CareReminders();companyBlocked=false;
   private advanceCare(dt:number){this.care.advance(dt,this.settings.careReminders,this.settings.bubbles,this.birds.filter(b=>this.idleForCompany(b)).map(b=>b.id),(id,kind)=>this.say(this.birds.find(b=>b.id===id)!,'care_'+kind as DialogueEvent))}
   private ambientCalls=new AmbientCalls(()=>this.random());
@@ -83,7 +86,7 @@ export class Engine {
   birds:Bird[]=[];items:Item[]=[];effects:Effect[]=[];time=0;width=1000;height=460;private pauseReasons=new Set<string>();
   get paused(){return this.pauseReasons.size>0}
   set paused(value:boolean){this.setPaused('legacy',value)}
-  setPaused(reason:string,value:boolean){if(value&&!this.pauseReasons.has(reason)){this.care.pause();this.birds.forEach(b=>this.cancelCoo(b));if(reason==='hidden'){for(const b of this.birds){this.cancelFries(b.id);if(b.speech?.key.startsWith('fries_'))b.speech=undefined}this.scheduled=this.scheduled.filter(s=>s.kind!=='fries')}}if(value)this.pauseReasons.add(reason);else this.pauseReasons.delete(reason)}
+  setPaused(reason:string,value:boolean){if(value&&!this.pauseReasons.has(reason)){this.needs.clearFeedback();this.care.pause();this.birds.forEach(b=>this.cancelCoo(b));if(reason==='hidden'){for(const b of this.birds){this.cancelFries(b.id);if(b.speech?.key.startsWith('fries_'))b.speech=undefined}this.scheduled=this.scheduled.filter(s=>s.kind!=='fries')}}if(value)this.pauseReasons.add(reason);else this.pauseReasons.delete(reason)}
   settings:Settings;collection:SaveData['collection'];manifest?:Manifest;
   onSound:(event:SoundEvent)=>void=()=>{};onSave:(data:SaveData)=>void=()=>{};
   private dialogue=new DialogueController();private counter=0;private scheduled:Scheduled[]=[];private pairAt=30;private dayHour=12;
@@ -99,7 +102,7 @@ export class Engine {
   private sound(name:string,bird?:Species,voice?:string,automatic=false){this.onSound({name,bird,voice,automatic})}
   snapshot():SaveData{this.settings.birds=this.birds.map(b=>b.species);return {version:2,settings:structuredClone(this.settings),collection:structuredClone(this.collection),profiles:this.birds.map(b=>({id:b.id,species:b.species,intentions:{...b.intentions},roaming:b.roaming,perch:{...b.perch},anchor:{...b.anchor},greetings:{...b.greetings}}))}}
   private persist(){this.settings.birds=this.birds.map(b=>b.species);this.onSave(this.snapshot())}
-  setSettings(patch:Partial<Settings>){if(patch.language||patch.bubbles===false){this.dialogue.clear();this.birds.forEach(b=>b.speech=undefined)}if(patch.autoCalls===false){for(const b of this.birds)if(b.state==='call'&&!b.manual)this.interrupt(b)}if(patch.autoCalls===false)for(const id of this.coo.automaticBirds()){const b=this.birds.find(b=>b.id===id);if(b)this.cancelCoo(b)}const sizeChanged=patch.scale!==undefined&&patch.scale!==this.settings.scale;this.settings={...this.settings,...patch};if(patch.muted===true||patch.volume===0)this.sound('stop_all');if(!this.settings.bubbles)this.birds.forEach(b=>b.speech=undefined);if(sizeChanged)this.resize(this.width,this.height,true);this.persist()}
+  setSettings(patch:Partial<Settings>){if(patch.needsEnabled!==undefined&&patch.needsEnabled!==this.settings.needsEnabled){this.needs=new Needs();this.birds.forEach(b=>{if(b.speech&&/^(needs|thanks|content)_/.test(b.speech.key))b.speech=undefined})}if(patch.language||patch.bubbles===false)this.needs.clearFeedback();if(patch.language||patch.bubbles===false){this.dialogue.clear();this.birds.forEach(b=>b.speech=undefined)}if(patch.autoCalls===false){for(const b of this.birds)if(b.state==='call'&&!b.manual)this.interrupt(b)}if(patch.autoCalls===false)for(const id of this.coo.automaticBirds()){const b=this.birds.find(b=>b.id===id);if(b)this.cancelCoo(b)}const sizeChanged=patch.scale!==undefined&&patch.scale!==this.settings.scale;this.settings={...this.settings,...patch};if(patch.muted===true||patch.volume===0)this.sound('stop_all');if(!this.settings.bubbles)this.birds.forEach(b=>b.speech=undefined);if(sizeChanged)this.resize(this.width,this.height,true);this.persist()}
   private remember(b:Bird){b.perch={x:b.x/this.width,y:b.surfaceY/this.ground}}
   private landed(b:Bird){this.remember(b);const moved=this.relocated.delete(b.id),recalled=this.recalled.delete(b.id);if(moved||recalled)b.anchor={...b.perch};this.persist()}
   private startLanding(b:Bird){b.fall=createFall(b.altitude);this.enter(b,'land',b.fall.settled?undefined:Infinity);if(b.fall.settled){b.fall=undefined;this.landed(b)}}
@@ -137,7 +140,7 @@ export class Engine {
     const b:Bird={id,greetings:{},intentions:baseIntentions(species),species,x,y:this.ground,direction:1,state:'idle',elapsed:0,duration:this.range(2,5),targetX:x,targetY:this.ground,surfaceY:this.ground,altitude:0,roaming:'bottom',perch:{x:x/this.width,y:1},anchor:{x:x/this.width,y:1},nextSpeech:this.range(45,120),nextCall:this.range(30,70),clicks:0,lastClick:-100};
     b.roaming='nearby';this.birds.push(b);if(persist)this.persist();return b;
   }
-  removeBird(id:string){const b=this.birds.find(b=>b.id===id);if(!b)return;this.recalled.delete(id);this.relocated.delete(id);this.restoredPerches.delete(id);this.gifts=this.gifts.filter(g=>g.owner!==id);this.dialogue.forget(b.id);this.cancelCoo(b);this.onSound({name:'forget_voice',voice:b.id});this.cancelTask(b);this.birds=this.birds.filter(b=>b.id!==id);this.scheduled=this.scheduled.filter(s=>!s.birds.includes(id));this.ambientCalls.advance(this.time,this.settings.autoCalls,this.birds.map(b=>b.id),()=>false);if(!this.birds.length){this.items=[];this.effects=[];this.care=new CareReminders()}this.persist()}
+  removeBird(id:string){const b=this.birds.find(b=>b.id===id);if(!b)return;this.recalled.delete(id);this.relocated.delete(id);this.restoredPerches.delete(id);this.gifts=this.gifts.filter(g=>g.owner!==id);this.dialogue.forget(b.id);this.needs.forget(b.id);this.cancelCoo(b);this.onSound({name:'forget_voice',voice:b.id});this.cancelTask(b);this.birds=this.birds.filter(b=>b.id!==id);this.scheduled=this.scheduled.filter(s=>!s.birds.includes(id));this.ambientCalls.advance(this.time,this.settings.autoCalls,this.birds.map(b=>b.id),()=>false);if(!this.birds.length){this.items=[];this.effects=[];this.care=new CareReminders()}this.persist()}
   switchBird(id:string,species:Species){const b=this.birds.find(b=>b.id===id);if(!b||!speciesList.includes(species))return;this.interrupt(b);this.gifts=this.gifts.filter(g=>g.owner!==id);b.species=species;b.intentions=baseIntentions(b.species);this.enter(b,'idle');this.persist()}
   say(b:Bird,event:DialogueEvent,text?:string,minimumSeconds=0){
     if(!this.settings.bubbles)return false;
@@ -156,14 +159,14 @@ export class Engine {
     if(state==='neck_super_extend')this.say(b,'neck');
   }
   private cancelTask(b:Bird){this.cancelFries(b.id);for(const i of this.items)if(i.claimedBy===b.id)i.claimedBy=undefined;b.targetItem=undefined;b.task=undefined}
-  private interrupt(b:Bird,byUser=false,keepCooInput=false){this.cancelCoo(b,keepCooInput);if(byUser)b.interactionUntil=this.time+2;this.recalled.delete(b.id);this.dialogue.cancel(b.id);this.cancelTask(b);this.scheduled=this.scheduled.filter(s=>!s.birds.includes(b.id));b.speech=undefined;b.pendingCommand=undefined;b.manual=false;b.flight=undefined;b.hop=undefined;b.hopsRemaining=0;b.fall=b.altitude>.01?createFall(b.altitude):undefined;this.enter(b,'idle')}
-  click(id:string,x?:number){const b=this.birds.find(b=>b.id===id);if(!b)return;const sleeping=b.state==='sleep';this.interrupt(b,true,b.species==='dove'&&!sleeping);b.clicks=this.time-b.lastClick<1?b.clicks+1:1;b.lastClick=this.time;if(x!==undefined)b.direction=x>=b.x?1:-1;this.enter(b,sleeping?'wake_up':b.species==='heron'&&this.random()<.5?'neck_extend':'look_around');this.say(b,sleeping?(this.now().getHours()<7||this.now().getHours()>=19?'night_wake':'wake'):b.clicks>=3?'repeat':'click');if(b.species==='dove'&&!sleeping){this.birds.filter(other=>other.id!==b.id&&this.coo.has(other.id)).forEach(other=>this.cancelCoo(other));this.coo.tap(b.id,this.time)}else this.sound('call',b.species,b.id)}
-  pet(id:string){const b=this.birds.find(b=>b.id===id);if(!b)return;const first=b.state!=='pet_happy',speech=b.speech;this.interrupt(b,true);this.enter(b,'pet_happy');if(first){satisfy(b.intentions,'closeness');this.persist();this.say(b,'pet')}else b.speech=speech;this.effects.push({id:++this.counter,type:'heart',x:b.x+this.range(-20,20),y:b.y-45*this.scale,until:this.time+1.5})}
+  private interrupt(b:Bird,byUser=false,keepCooInput=false){this.needs.cancel(b.id);this.cancelCoo(b,keepCooInput);if(byUser)b.interactionUntil=this.time+2;this.recalled.delete(b.id);this.dialogue.cancel(b.id);this.cancelTask(b);this.scheduled=this.scheduled.filter(s=>!s.birds.includes(b.id));b.speech=undefined;b.pendingCommand=undefined;b.manual=false;b.flight=undefined;b.hop=undefined;b.hopsRemaining=0;b.fall=b.altitude>.01?createFall(b.altitude):undefined;this.enter(b,'idle')}
+  click(id:string,x?:number){const b=this.birds.find(b=>b.id===id);if(!b)return;const sleeping=b.state==='sleep';this.interrupt(b,true,b.species==='dove'&&!sleeping);b.clicks=this.time-b.lastClick<1?b.clicks+1:1;b.lastClick=this.time;if(x!==undefined)b.direction=x>=b.x?1:-1;this.enter(b,sleeping?'wake_up':b.species==='heron'&&this.random()<.5?'neck_extend':'look_around');if(this.settings.needsEnabled&&b.state==='neck_extend'){b.manual=true;this.needs.begin(b,'exploration',true)}this.say(b,sleeping?(this.now().getHours()<7||this.now().getHours()>=19?'night_wake':'wake'):b.clicks>=3?'repeat':'click');if(b.species==='dove'&&!sleeping){this.birds.filter(other=>other.id!==b.id&&this.coo.has(other.id)).forEach(other=>this.cancelCoo(other));this.coo.tap(b.id,this.time)}else this.sound('call',b.species,b.id)}
+  pet(id:string){const b=this.birds.find(b=>b.id===id);if(!b)return;const first=b.state!=='pet_happy',speech=b.speech;this.interrupt(b,true);this.enter(b,'pet_happy');if(this.settings.needsEnabled)this.needs.begin(b,'closeness',true);if(first){this.say(b,'pet')}else b.speech=speech;this.effects.push({id:++this.counter,type:'heart',x:b.x+this.range(-20,20),y:b.y-45*this.scale,until:this.time+1.5})}
   drag(id:string,x:number,y:number){const b=this.birds.find(b=>b.id===id);if(!b)return;if(b.state!=='dragged'){this.interrupt(b,true);this.enter(b,'dragged',Infinity);this.say(b,'drag');this.sound('flap')};const p=fitPoint({x,y},this,'desktop');b.x=p.x;b.y=p.y;b.surfaceY=p.y;b.altitude=0;b.fall=undefined;this.restoredPerches.delete(b.id)}
   release(id:string){const b=this.birds.find(b=>b.id===id);if(!b)return;b.manual=true;b.wasDragged=true;b.surfaceY=b.roaming==='bottom'?this.ground:Math.min(this.ground,b.y+12);b.altitude=b.surfaceY-b.y;this.relocated.add(b.id);this.startLanding(b);this.sound('flap')}
   neck(id?:string,superLong=false){const b=id?this.birds.find(b=>b.id===id&&b.species==='heron'):this.birds.find(b=>b.species==='heron');if(b)this.command(b.id,superLong?'super_neck':'neck')}
   rest(id:string){this.command(id,'rest')}
-  command(id:string,command:BirdCommand){const b=this.birds.find(b=>b.id===id);if(!b||((command==='neck'||command==='super_neck')&&b.species!=='heron'))return;const sleep=b.state==='sleep';this.interrupt(b,true);b.manual=true;
+  command(id:string,command:BirdCommand){const b=this.birds.find(b=>b.id===id);if(!b||((command==='neck'||command==='super_neck')&&b.species!=='heron'))return;const sleep=b.state==='sleep';this.interrupt(b,true);b.manual=true;if(this.settings.needsEnabled&&['walk','hop','fly','neck','super_neck','rest','crouch'].includes(command))this.needs.begin(b,['rest','crouch'].includes(command)?'rest':'exploration',true);
     if(b.altitude>.01){b.pendingCommand=command;this.startLanding(b);return}
     if(sleep){b.pendingCommand=command;this.enter(b,'wake_up');return}this.startCommand(b,command);
   }
@@ -187,9 +190,10 @@ export class Engine {
     this.dayHour=this.now().getHours();
     const active=(this.dayHour>=7&&this.dayHour<19)===characters[b.species].dayActive;
     if(this.random()>.2+this.settings.activity*.8){this.enter(b,'idle',this.range(4,10));return}
-    const weights=characters[b.species].idle.map(([s,w])=>[s,(s==='sleep'?w*(active?1:4):w)*intentionWeight(b,s)] as [BirdState,number]);
+    const weights=characters[b.species].idle.map(([s,w])=>[s,(s==='sleep'?w*(active?1:4):w)*(this.settings.needsEnabled?intentionWeight(b,s):1)] as [BirdState,number]);
     let state=this.choose(weights);if(state==='call')state='blink';
     if(b.species==='heron'&&this.random()<.018)state='neck_super_extend';
+    if(this.settings.needsEnabled&&['walk','hop','takeoff','neck_extend','neck_super_extend','sleep','crouch_down'].includes(state))this.needs.begin(b,['sleep','crouch_down'].includes(state)?'rest':'exploration',false);
     if(state==='hop'){this.startHop(b,b.species==='crow'?1+Math.min(2,Math.floor(this.random()*3)):1);return}
     if(state==='walk'){const p=roamingPoint(b,this,this.random,true);b.targetX=p.x;b.targetY=p.y;b.direction=b.targetX>=b.x?1:-1}
     if(state==='takeoff'){this.startCommand(b,'fly');b.manual=false;return}
@@ -199,7 +203,7 @@ export class Engine {
     if(this.items.length>=16)return;
     const selected=kind||(type==='shiny'?treasures[Math.min(treasures.length-1,Math.floor(this.random()*treasures.length))].id:foods[Math.min(foods.length-1,Math.floor(this.random()*foods.length))].id);
     if(x===undefined)return this.spawnNear(type,selected);
-    const p=fitPoint({x,y:y??this.ground},this,'desktop'),item:Item={id:'item-'+(++this.counter),kind:selected,type,x:p.x,y:p.y};this.items.push(item);if(selected==='fries')this.findFries();if(type==='shiny')this.sound('shiny');return item;
+    const p=fitPoint({x,y:y??this.ground},this,'desktop'),item:Item={id:'item-'+(++this.counter),kind:selected,type,x:p.x,y:p.y,origin:'user'};this.items.push(item);if(selected==='fries')this.findFries();if(type==='shiny')this.sound('shiny');return item;
   }
   spawnNear(type:'food'|'shiny',kind?:string,preferredId?:string):Item|undefined{
     const species=type==='shiny'?'crow':foods.find(f=>f.id===kind)?.species;
@@ -211,7 +215,7 @@ export class Engine {
   private findItem(b:Bird,preferredId?:string){
     if(this.coo.has(b.id)||this.fryFor(b.id)||b.manual||b.altitude>.01||interactive.has(b.state)||b.state==='sleep'||b.state==='land'||b.state==='fly'||b.targetItem)return;
     const candidates=this.items.filter(i=>!i.claimedBy&&i.kind!=='fries'&&reachable(b,i,this)&&(i.type==='shiny'?b.species==='crow':canEat(b.species,i.kind))).sort((a,c)=>Math.hypot(a.x-b.x,a.y-b.surfaceY)-Math.hypot(c.x-b.x,c.y-b.surfaceY));
-    const item=preferredId?candidates.find(i=>i.id===preferredId):candidates[0];if(!item)return;item.claimedBy=b.id;b.targetItem=item.id;b.task=item.type==='shiny'?'shiny':'food';b.targetX=limit(item.x,this.margin,this.width-this.margin);b.targetY=item.y;b.direction=b.targetX>=b.x?1:-1;
+    const item=preferredId?candidates.find(i=>i.id===preferredId):candidates[0];if(!item)return;this.needs.cancel(b.id);item.claimedBy=b.id;b.targetItem=item.id;b.task=item.type==='shiny'?'shiny':'food';b.targetX=limit(item.x,this.margin,this.width-this.margin);b.targetY=item.y;b.direction=b.targetX>=b.x?1:-1;
     if(b.task==='shiny'){this.enter(b,'shiny_notice');this.say(b,this.random()<.25?'received':'shiny')}else {this.enter(b,'walk',Math.hypot(b.targetX-b.x,b.targetY-b.surfaceY)/characters[b.species].speed+1);if(item.kind==='fish')this.say(b,'fish')}
   }
   private findAmbientTreasure(dt:number){
@@ -221,7 +225,7 @@ export class Engine {
     const b=available.find(b=>b.id!==this.lastFinder)||available[0];if(!b)return;
     const kind=chooseTreasure(this.collection,this.random);
     const p=itemPoint(b,this,this.random,90);
-    const item=this.spawn('shiny',kind,p.x,p.y);if(!item)return;
+    const item=this.spawn('shiny',kind,p.x,p.y);if(!item)return;item.origin='ambient';
     // Let the selected crow claim before another idle crow can reserve it.
     this.findItem(b,item.id);this.lastFinder=b.id;this.ambientTreasure.discovered();
   }
@@ -239,7 +243,7 @@ export class Engine {
     if(b.pendingCommand&&['wake_up','land','walk'].includes(state)){const command=b.pendingCommand;b.pendingCommand=undefined;if(state==='land'){b.y=b.surfaceY;b.altitude=0;this.remember(b)}this.startCommand(b,command);return}
     if(state==='hop'){if(b.hop&&b.hop.lift>0)this.sound('hop_land',b.species,b.id);if(b.hop){b.x=b.hop.endX;b.surfaceY=b.hop.endY}b.hop=undefined;b.altitude=0;b.y=b.surfaceY;if(b.hopsRemaining){this.startHop(b,b.hopsRemaining);return}}
     if(state==='crouch_down'){this.enter(b,'crouch_hold',this.range(3,6));return}
-    if(state==='crouch_hold'){this.enter(b,'stand_up');return}
+    if(state==='crouch_hold'){if(this.settings.needsEnabled)this.needs.complete(b,'rest');this.enter(b,'stand_up');return}
 
     if(state==='shiny_notice'){this.enter(b,'shiny_excite');return}
     if(state==='shiny_excite'){if(b.surfaceY>85*this.scale+8)this.sound('hop_land',b.species,b.id);b.altitude=0;b.y=b.surfaceY;this.enter(b,'walk',Math.hypot(b.targetX-b.x,b.targetY-b.surfaceY)/characters[b.species].speed+1);return}
@@ -248,17 +252,18 @@ export class Engine {
     if(state==='carry_item'){this.enter(b,'showoff');this.say(b,'showoff');return}
     if(state==='showoff'){
       const item=this.items.find(i=>i.id===b.targetItem),duplicate=!!item&&this.collection.some(t=>t.kind===item.kind);
-      if(item){satisfy(b.intentions,'exploration');this.collection=collect(this.collection,item.kind,this.now());this.items=this.items.filter(i=>i.id!==item.id);this.sound('collect');this.effects.push({id:++this.counter,type:'sparkle',x:b.x,y:b.y-30*this.scale,until:this.time+1.5});this.persist()}
+      if(item){if(this.settings.needsEnabled)this.needs.complete(b,'exploration',item.origin!=='ambient');this.collection=collect(this.collection,item.kind,this.now());this.items=this.items.filter(i=>i.id!==item.id);this.sound('collect');this.effects.push({id:++this.counter,type:'sparkle',x:b.x,y:b.y-30*this.scale,until:this.time+1.5});this.persist()}
       const gift=!!item&&this.random()<.15&&this.time>=(b.nextGift??0)&&!this.gifts.length;this.cancelTask(b);if(item)this.say(b,duplicate?'duplicate':'acquired');if(gift){b.nextGift=this.time+180;this.gifts.push({id:'gift-'+(++this.counter),owner:b.id,kind:item!.kind,x:limit(b.x+b.direction*45,this.margin,this.width-this.margin),y:b.surfaceY,until:this.time+60});this.enter(b,'gift_item');this.say(b,'gift');return}
     }
-    if(state==='eat'){const eaten=this.items.find(i=>i.id===b.targetItem);if(eaten){satisfy(b.intentions,'food');this.persist()}const food=eaten?.kind;this.items=this.items.filter(i=>i.id!==b.targetItem);this.cancelTask(b);this.say(b,food==='fish'?'food_fish':'food');this.sound('pet')}
+    if(state==='eat'){const eaten=this.items.find(i=>i.id===b.targetItem);if(eaten){if(this.settings.needsEnabled)this.needs.complete(b,'food',eaten.origin!=='ambient');this.persist()}const food=eaten?.kind;this.items=this.items.filter(i=>i.id!==b.targetItem);this.cancelTask(b);this.say(b,food==='fish'?'food_fish':'food');this.sound('pet')}
     if(state==='neck_extend'||state==='neck_super_extend'){this.enter(b,state==='neck_super_extend'?'neck_super_hold':'neck_hold',state==='neck_super_extend'?4:2.5);if(state==='neck_super_extend')this.say(b,'super');return}
-    if(state==='neck_hold'){satisfy(b.intentions,'exploration');this.enter(b,'neck_retract');this.say(b,'retract');return}
-    if(state==='neck_super_hold'){satisfy(b.intentions,'exploration');this.enter(b,'neck_super_retract');this.say(b,'retract');return}
+    if(state==='neck_hold'){if(this.settings.needsEnabled)this.needs.complete(b,'exploration');this.enter(b,'neck_retract');this.say(b,'retract');return}
+    if(state==='neck_super_hold'){if(this.settings.needsEnabled)this.needs.complete(b,'exploration');this.enter(b,'neck_super_retract');this.say(b,'retract');return}
     if(state==='takeoff'){b.flight=flightPlan(b.x,b.targetX,this.width,this.ground,this.scale,b.surfaceY,b.targetY);this.enter(b,'fly',Math.max(characters[b.species].flyTime,Math.hypot(b.targetX-b.x,b.targetY-b.surfaceY)/characters[b.species].flySpeed));this.say(b,'fly');return}
     if(state==='fly'){if(b.flight){b.x=b.flight.endX;b.surfaceY=b.flight.endY}b.y=b.surfaceY;b.altitude=0;b.flight=undefined;this.enter(b,'land',.65);return}
-    if(state==='sleep'){this.enter(b,'wake_up');this.say(b,this.now().getHours()<7||this.now().getHours()>=19?'night_wake':'wake');return}
+    if(state==='sleep'){if(this.settings.needsEnabled)this.needs.complete(b,'rest');this.enter(b,'wake_up');this.say(b,this.now().getHours()<7||this.now().getHours()>=19?'night_wake':'wake');return}
     if(state==='land'){b.y=b.surfaceY;b.altitude=0;b.fall=undefined;this.landed(b);this.say(b,b.wasDragged?'drop':'land');b.wasDragged=false}
+    if(this.settings.needsEnabled){if(state==='pet_happy')this.needs.complete(b,'closeness');if(state==='walk'||state==='hop'||state==='land'&&!b.wasDragged)this.needs.complete(b,'exploration')}
     if(b.altitude<.01)this.remember(b);b.manual=false;this.enter(b,'idle',this.range(1.5,5));
   }
   receiveGift(id:string){const g=this.gifts.find(g=>g.id===id);if(!g)return;this.gifts=this.gifts.filter(x=>x.id!==id);const b=this.birds.find(b=>b.id===g.owner);if(b)this.say(b,'gift_ack');this.sound('pet')}
@@ -276,7 +281,7 @@ export class Engine {
     this.advanceCoo();this.findAmbientTreasure(dt);this.findFries();
     const due=this.scheduled.filter(s=>s.at<=this.time);this.scheduled=this.scheduled.filter(s=>s.at>this.time);due.forEach(s=>s.run());
     for(const b of this.birds){
-      updateIntentions(b,dt);if(b.speech&&b.speech.until<=this.time)b.speech=undefined;
+      if(this.settings.needsEnabled)updateIntentions(b,dt);if(b.speech&&b.speech.until<=this.time)b.speech=undefined;
       if(b.state==='dragged')continue;
       if(b.fall){advanceFall(b.fall,dt,this.settings.fallStrength,this.settings.fallBounce);b.altitude=b.fall.height;b.y=b.surfaceY-b.altitude;if(b.fall.settled){b.fall=undefined;this.landed(b);if(b.state==='land')this.enter(b,'land')}}
       if(!b.fall)this.findItem(b);const before=b.elapsed;b.elapsed+=dt;
@@ -294,6 +299,6 @@ export class Engine {
       if(b.elapsed>=b.duration&&!b.fall&&!this.coo.has(b.id)){if(b.state==='idle'||b.state==='stare'||b.state==='one_leg_stand')this.chooseBehavior(b);else this.complete(b)}
       if(this.time>=b.nextSpeech&&['idle','stare','one_leg_stand'].includes(b.state)){this.say(b,b.state==='stare'?'stare':'idle');b.nextSpeech=this.time+this.range(45,120)}
     }
-    this.advanceFries();this.pair();this.advanceGreetings();this.advanceCalls();this.advanceCare(dt);
+    this.advanceFries();this.pair();this.advanceGreetings();this.advanceCalls();this.advanceNeeds(dt);this.advanceCare(dt);
   }
 }

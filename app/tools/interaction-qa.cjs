@@ -15,7 +15,7 @@ app.whenReady().then(async()=>{
   await win.loadURL(process.env.BIRD_QA_URL||'http://127.0.0.1:'+server.address().port);
   for(let i=0;i<150;i++){if(await run("!!document.querySelector('.bird-canvas')&&!document.querySelector('.loading')"))break;await sleep(50)}
   assert.ok(await run(`(()=>{const r=document.getElementById('root'),k=Object.keys(r).find(k=>k.startsWith('__reactContainer$')),q=[r[k]?.stateNode?.current||r[k]];while(q.length){const f=q.shift();if(!f)continue;for(let h=f.memoizedState;h&&typeof h==='object';h=h.next){if(h.memoizedState?.tick)window.__e=h.memoizedState;if(h.memoizedState?.drawBird)window.__r=h.memoizedState}q.push(f.child,f.sibling)}return !!window.__e&&!!window.__r})()`));
-  await run("(()=>{const e=window.__e;e.setPaused('qa',true);e.setSettings({muted:true,activity:0,autoTreasure:false,scale:2});e.addBird('gull');e.addBird('dove');e.birds.forEach((b,i)=>{b.x=e.width*(i+1)/5});window.__r.draw(document.querySelector('.bird-canvas'),e)})()");
+  await run("(()=>{const e=window.__e;e.setPaused('qa',true);e.setSettings({needsEnabled:true,muted:true,activity:0,autoTreasure:false,scale:2});e.addBird('gull');e.addBird('dove');e.birds.forEach((b,i)=>{b.x=e.width*(i+1)/5});window.__r.draw(document.querySelector('.bird-canvas'),e)})()");
   const expected={crow:['放亮晶晶',4],heron:['伸长脖子',2],gull:['放薯条',3],dove:['咕咕回应',1]},specials=Object.values(expected).map(v=>v[0]);
   for(const [species,[special,count]]of Object.entries(expected)){
    await context(species);assert.equal(await run("document.querySelectorAll('.context-status meter').length"),4);

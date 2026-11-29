@@ -12,7 +12,7 @@ export interface Settings {
   activity:number; language:Language; background:'sage'|'sand'|'night';
   alwaysOnTop:boolean; nicknames:Record<Species,string>; birds:Species[];
   uiSize:'standard'|'large'; habitat:'simple'|'wetland'|'woodland';
-  autoTreasure:boolean; collectionOrder:string[]; careReminders:boolean;
+  autoTreasure:boolean; collectionOrder:string[]; careReminders:boolean; needsEnabled:boolean;
   fallStrength:number;fallBounce:number;
 }
 export interface Treasure { kind:string; count:number; discoveredAt:string }
@@ -32,7 +32,7 @@ export interface Bird {
   intentions:Intentions;pendingCommand?:BirdCommand;manual?:boolean;flight?:Flight;landFrom?:number;wasDragged?:boolean;nextGift?:number;interactionUntil?:number;
   greetings:GreetingMarks;cooLength?:CooLength;
 }
-export interface Item { id:string; kind:string; type:'shiny'|'food'; x:number; y:number; claimedBy?:string }
+export interface Item { id:string; kind:string; type:'shiny'|'food'; x:number; y:number; claimedBy?:string; origin?:'user'|'ambient' }
 export interface DisplayGift {id:string;owner:string;kind:string;x:number;y:number;until:number}
 export interface Effect { id:number; type:'heart'|'sparkle'|'note'; x:number; y:number; until:number }
 export interface AnimationDef { file:string; frameWidth:number; frameHeight:number; frameCount:number; fps:number; loop:boolean; anchor:{x:number;y:number}; next:BirdState|null; soundFrames?:{frame:number;sound:string}[] }

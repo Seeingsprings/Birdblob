@@ -3,7 +3,7 @@ import {Engine} from '../src/core/engine';import {cleanSave} from '../src/storag
 const manifest=JSON.parse(readFileSync(new URL('../public/assets/game/manifest.json',import.meta.url),'utf8')) as Manifest;
 const advance=(e:Engine,s:number)=>{for(let i=0;i<s*20;i++)e.tick(.05)};
 test('intentions respond to petting and food, remain independent and never decay offline',()=>{
- const e=new Engine(cleanSave(null),()=>.4,()=>new Date('2026-01-01'));e.manifest=manifest;const b=e.birds[0],before=b.intentions.closeness;e.pet(b.id);assert.ok(b.intentions.closeness<before);assert.ok(e.birds[1].intentions.closeness>0);
+ const e=new Engine(cleanSave({settings:{needsEnabled:true}}),()=>.4,()=>new Date('2026-01-01'));e.manifest=manifest;const b=e.birds[0],before=b.intentions.closeness;e.pet(b.id);advance(e,2);assert.ok(b.intentions.closeness<before);assert.ok(e.birds[1].intentions.closeness>0);
  e.spawn('food','nut',b.x);advance(e,8);assert.ok(b.intentions.food<.2);
  const snapshot=e.snapshot(),restored=new Engine(cleanSave(snapshot),()=>.4,()=>new Date('2026-12-31'));assert.deepEqual(restored.birds[0].intentions,b.intentions);
  e.setPaused('hidden',true);const v=structuredClone(b.intentions);advance(e,100);assert.deepEqual(b.intentions,v);
