@@ -23,15 +23,16 @@
     "react-dom": "^19.2.0"
   },
   "devDependencies": {
+    "@types/node": "^24.0.0",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
-    "@types/node": "^24.0.0",
     "@vitejs/plugin-react": "^5.1.0",
-    "vite": "^7.2.0",
-    "typescript": "^5.9.0",
-    "tsx": "^4.20.0",
     "electron": "43.8.13",
-    "electron-builder": "^26.18.0"
+    "electron-builder": "^26.18.0",
+    "sharp": "0.35.5",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0",
+    "vite": "^7.2.0"
   },
   "allowScripts": {
     "electron": true,
@@ -62,6 +63,21 @@
     },
     "portable": {
       "requestExecutionLevel": "user"
-    }
-  }
+    },
+    "extraFiles": [
+      {
+        "from": "../LICENSE",
+        "to": "LICENSE.Birdblob.txt"
+      },
+      {
+        "from": "../THIRD-PARTY-NOTICES.md",
+        "to": "THIRD-PARTY-NOTICES.md"
+      },
+      {
+        "from": "../ASSETS.md",
+        "to": "ASSETS.md"
+      }
+    ]
+  },
+  "license": "MIT"
 }

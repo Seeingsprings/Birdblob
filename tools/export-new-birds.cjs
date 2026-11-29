@@ -3,7 +3,7 @@
  * not make two birds equally sized. Never rescale or recolor the old birds.
  */
 const fs=require('node:fs'),path=require('node:path');
-let sharp;try{sharp=require('sharp')}catch{sharp=require(path.join(process.env.BIRD_IMAGE_MODULES||'C:/Program Files/WindowsApps/OpenAI.CodexPrimaryRuntime.v26-1123-915-0_26.1123.915.0_x64__3k8sg7r9htsxt/dependencies/node/node_modules','sharp'))}
+const sharp=require('./image-module.cjs')();
 const root=path.resolve(__dirname,'../assets/birds');
 const palettes={
  gull:['16151f','292d3e','41485b','667186','8994a6','a8b0bc','c5cbd0','dce0e1','edf0ee','fafbf5','8d713a','a88a46','b29353','d0b46a','e3bc62','f1d187'],

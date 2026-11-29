@@ -1,6 +1,6 @@
 // Deterministic pixel icon export. Does not change the game sprites.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
-let sharp;try{sharp=require('sharp')}catch{sharp=require(path.join(process.env.BIRD_IMAGE_MODULES||'C:/Program Files/WindowsApps/OpenAI.CodexPrimaryRuntime.v26-1123-915-0_26.1123.915.0_x64__3k8sg7r9htsxt/dependencies/node/node_modules','sharp'))}
+const sharp=require('./image-module.cjs')();
 const root=path.resolve(__dirname,'..'),source=require('../assets/icon-source.json'),dest=path.join(root,'app/electron');
 async function main(){
  const small=Buffer.alloc(16*16*4);source.small.forEach((row,y)=>{assert.equal(row.length,16);[...row].forEach((p,x)=>Buffer.from(source.palette[p],'hex').copy(small,(y*16+x)*4))});

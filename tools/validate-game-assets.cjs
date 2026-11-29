@@ -1,4 +1,4 @@
-const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');let sharp;try{sharp=require('sharp')}catch{sharp=require(path.join(process.env.BIRD_IMAGE_MODULES||'C:/Program Files/WindowsApps/OpenAI.CodexPrimaryRuntime.v26-1123-915-0_26.1123.915.0_x64__3k8sg7r9htsxt/dependencies/node/node_modules','sharp'))}
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');const sharp=require('./image-module.cjs')();
 const root=path.resolve(__dirname,'..');
 (async()=>{const manifest=JSON.parse(fs.readFileSync(path.join(root,'assets/game/manifest.json'))),base=await sharp(path.join(root,'assets/birds/night-heron-rest.png')).ensureAlpha().raw().toBuffer();let sheets=0,frames=0;
 const gull=await sharp(path.join(root,'assets/birds/gull.png')).ensureAlpha().raw().toBuffer();

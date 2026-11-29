@@ -1,5 +1,5 @@
 // Real OS input observation only. This harness never synthesizes mouse events.
-// Drive the two returned Bird.exe windows with computer-use or a physical mouse.
+// Drive the two returned Birdblob windows with computer-use or a physical mouse.
 const {app,BrowserWindow,screen,ipcMain}=require('electron');
 const fs=require('node:fs'),path=require('node:path');
 const out=path.resolve(__dirname,'../../output/qa','native-input-'+Date.now()+'-'+process.pid);
@@ -10,14 +10,14 @@ const record={startedAt:new Date().toISOString(),events:[],configurations:[],dis
 const originalIgnore=BrowserWindow.prototype.setIgnoreMouseEvents;
 BrowserWindow.prototype.setIgnoreMouseEvents=function(value,options){record.passthrough=record.passthrough||[];record.passthrough.push({at:Date.now(),value,cursor:screen.getCursorScreenPoint()});record.passthrough=record.passthrough.slice(-500);return originalIgnore.call(this,value,options)};
 ipcMain.on('bird:configure',(_e,options)=>{record.configurations.push({at:Date.now(),...options});record.configurations=record.configurations.slice(-500)});
-process.argv.push('--input-diagnostics');require('../electron/main.cjs');
+process.argv.push('--input-diagnostics');require(process.argv.includes('--packaged')?'../release/win-unpacked/resources/app.asar/electron/main.cjs':'../electron/main.cjs');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 app.whenReady().then(async()=>{
   record.displays=screen.getAllDisplays().map(({id,bounds,workArea,scaleFactor})=>({id,bounds,workArea,scaleFactor}));
   let bird;for(let i=0;i<100;i++){bird=BrowserWindow.getAllWindows().find(w=>w.webContents.getURL().startsWith('bird://app/'));if(bird&&!bird.webContents.isLoading())break;await sleep(100)}
   if(!bird)throw new Error('Bird window not ready');
-  const background=new BrowserWindow({...screen.getPrimaryDisplay().workArea,title:'Bird.exe isolated input surface',frame:false,backgroundColor:'#e3e9dc',webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false}});
-  await background.loadURL('data:text/html;charset=utf-8,'+encodeURIComponent('<style>body{margin:0;background:#e3e9dc;color:#394934;font:24px sans-serif}main{padding:40px}button{font:24px sans-serif;padding:25px}</style><main><h1>Bird.exe isolated input surface</h1><p>Local test surface. No other application content.</p><button onclick="this.textContent=\'Background clicks: \'+(++window.clicks)">Background clicks: 0</button></main><script>window.clicks=0</script>'));
+  const background=new BrowserWindow({...screen.getPrimaryDisplay().workArea,title:'Birdblob isolated input surface',frame:false,backgroundColor:'#e3e9dc',webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false}});
+  await background.loadURL('data:text/html;charset=utf-8,'+encodeURIComponent('<style>body{margin:0;background:#e3e9dc;color:#394934;font:24px sans-serif}main{padding:40px}button{font:24px sans-serif;padding:25px}</style><main><h1>Birdblob isolated input surface</h1><p>Local test surface. No other application content.</p><button onclick="this.textContent=\'Background clicks: \'+(++window.clicks)">Background clicks: 0</button></main><script>window.clicks=0</script>'));
   const setup=async()=>{
     // Change the live engine before saving. Writing localStorage then reloading
     // races the application's pagehide save and silently restores two birds.
@@ -37,7 +37,7 @@ app.whenReady().then(async()=>{
     let clear=0;for(let i=3;i<pixels.length;i+=4)if(pixels[i]!==255)clear++;
     if(clear)throw Error('Opaque observation curtain incomplete; native capture must not proceed');
     record.captureGuard={allAppPixelsOpaque:true,totalPixels:pixels.length/4,nonOpaquePixels:clear,description:'Opaque test curtain in Bird renderer; native transparent window and input masks unchanged'};
-    bird.setTitle('Bird.exe opaque input test');
+    bird.setTitle('Birdblob opaque input test');
     bird.moveTop();bird.showInactive();
   };
   await setup();

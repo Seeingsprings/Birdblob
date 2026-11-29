@@ -5,12 +5,7 @@
  */
 const fs = require('node:fs');
 const path = require('node:path');
-let sharp;
-try { sharp = require('sharp'); }
-catch {
-  const modules = process.env.BIRD_IMAGE_MODULES || 'C:/Program Files/WindowsApps/OpenAI.CodexPrimaryRuntime.v26-1123-915-0_26.1123.915.0_x64__3k8sg7r9htsxt/dependencies/node/node_modules';
-  sharp = require(path.join(modules, 'sharp'));
-}
+const sharp=require('./image-module.cjs')();
 const root = path.resolve(__dirname, '..');
 const gameRoot = path.join(root, 'assets/game');
 const audioRoot = path.join(root, 'assets/audio');

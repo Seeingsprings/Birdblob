@@ -4,7 +4,7 @@ const {NtExecutable,NtExecutableResource}=require('../app/node_modules/resedit')
 const root=path.resolve(__dirname,'..'),ico=fs.readFileSync(path.join(root,'app/electron/icon.ico'));
 const sha=buffer=>crypto.createHash('sha256').update(buffer).digest('hex');
 const expected=[];for(let i=0;i<ico.readUInt16LE(4);i++){const p=6+i*16,offset=ico.readUInt32LE(p+12),length=ico.readUInt32LE(p+8);expected.push({size:ico[p]||256,hash:sha(ico.subarray(offset,offset+length))})}
-const files=process.argv.slice(2);if(!files.length)files.push('app/release/win-unpacked/Bird.exe');
+const files=process.argv.slice(2);if(!files.length)files.push('app/release/win-unpacked/Birdblob.exe');
 for(const relative of files){
  const file=path.resolve(root,relative);const executable=NtExecutable.from(fs.readFileSync(file),{ignoreCert:true}),resources=NtExecutableResource.from(executable);
  const hashes=new Set(resources.entries.filter(e=>e.type===3).map(e=>sha(Buffer.from(e.bin))));

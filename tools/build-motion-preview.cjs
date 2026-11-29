@@ -1,6 +1,6 @@
 // Developer preview: existing Engine motion plus the compiled pixel atlases.
 const fs=require('node:fs'),path=require('node:path');
-const sharp=require('C:/Program Files/WindowsApps/OpenAI.CodexPrimaryRuntime.v26-1123-915-0_26.1123.915.0_x64__3k8sg7r9htsxt/dependencies/node/node_modules/sharp');
+const sharp=require('./image-module.cjs')();
 const {Engine}=require('../app/src/core/engine.ts'),{cleanSave}=require('../app/src/storage/store.ts');
 const root=path.resolve(__dirname,'..'),manifest=require('../assets/game/manifest.json'),version=require('../app/package.json').version,species=process.argv[2]||'gull';
 (async()=>{

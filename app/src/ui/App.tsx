@@ -53,17 +53,18 @@ export function App(){
   useEffect(()=>{if(ready)window.birdDesktop?.setBirdCount(engine.birds.length)},[ready,birdIdentities,engine]);
   useEffect(()=>{
     if(!ready)return;if(hidden||!pageVisible){audio.stop();window.birdDesktop?.setHitboxes([]);return}
-    if(!engine.birds.length&&!panel&&!capture){if(canvas.current)renderer.draw(canvas.current,engine);window.birdDesktop?.setHitboxes([]);return}
+    if(desktop&&!engine.birds.length&&canvas.current)canvas.current.width=canvas.current.height=0;
+    if(!engine.birds.length&&!panel&&!capture){if(!desktop&&canvas.current)renderer.draw(canvas.current,engine);window.birdDesktop?.setHitboxes([]);return}
     let cancelled=false,raf=0,last=0,lastUI=0,lastMask=0,uiKey='',maskKey='';const pacer=new DrawPacer();
     const loop=(now:number)=>{
       if(cancelled)return;engine.tick(last?Math.min(.1,(now-last)/1000):0);last=now;
-      if(canvas.current&&pacer.shouldDraw(now,renderer.sceneKey(engine),drawInterval(engine.birds,!!pointerSession.current)))renderer.draw(canvas.current,engine);
+      if(canvas.current&&(!desktop||engine.birds.length>0)&&pacer.shouldDraw(now,renderer.sceneKey(engine),drawInterval(engine.birds,!!pointerSession.current)))renderer.draw(canvas.current,engine);
       if(now-lastUI>=250){const next=engine.birds.map(b=>[b.id,b.speech?.text,...Object.values(b.intentions).map(v=>Math.round(v*100))].join(':')).join('|');if(next!==uiKey){uiKey=next;update()}lastUI=now}
       if(desktop&&now-lastMask>=40){const offset=stage.current?.getBoundingClientRect(),rects=engine.birds.flatMap(b=>renderer.rects(b,engine.scale)).map(r=>({...r,x:r.x+(offset?.left||0),y:r.y+(offset?.top||0)}));engine.gifts.forEach(g=>rects.push({x:g.x-22+(offset?.left||0),y:g.y-38+(offset?.top||0),width:44,height:44}));document.querySelectorAll<HTMLElement>('[data-ui]').forEach(el=>{if(el.offsetParent!==null){const r=el.getBoundingClientRect();rects.push({x:r.left,y:r.top,width:r.width,height:r.height})}});const next=JSON.stringify(rects);if(next!==maskKey){maskKey=next;window.birdDesktop?.setHitboxes(rects)}lastMask=now}
       raf=requestAnimationFrame(loop);
     };raf=requestAnimationFrame(loop);return()=>{cancelled=true;cancelAnimationFrame(raf)};
   },[ready,hidden,pageVisible,birdIdentities,panel,!!capture,engine,renderer,audio,pointerSession]);
-  useEffect(()=>{const el=stage.current;if(!el)return;const observer=new ResizeObserver(()=>{const r=el.getBoundingClientRect();if(r.width!==engine.width||r.height!==engine.height)pointerSession.cancel();engine.resize(r.width,r.height);if(canvas.current&&renderer.manifest)renderer.draw(canvas.current,engine)});observer.observe(el);return()=>observer.disconnect()},[engine,renderer]);
+  useEffect(()=>{const el=stage.current;if(!el)return;const observer=new ResizeObserver(()=>{const r=el.getBoundingClientRect();if(r.width!==engine.width||r.height!==engine.height)pointerSession.cancel();engine.resize(r.width,r.height);if(canvas.current&&renderer.manifest&&(!desktop||engine.birds.length>0))renderer.draw(canvas.current,engine)});observer.observe(el);return()=>observer.disconnect()},[engine,renderer]);
   useEffect(()=>{engine.companyBlocked=!!(panel||context||capture);engine.setPaused('hidden',hidden);window.birdDesktop?.configure({alwaysOnTop:engine.settings.alwaysOnTop,interactive:!!(panel||context||capture),muted:engine.settings.muted});},[hidden,panel,context,capture,engine.settings.alwaysOnTop,engine.settings.muted]);
   useEffect(()=>{document.documentElement.lang=language;document.body.dataset.theme=engine.settings.background;document.body.dataset.uiSize=engine.settings.uiSize;document.body.classList.toggle('desktop',desktop);document.documentElement.classList.toggle('desktop',desktop)},[language,engine.settings.background,engine.settings.uiSize]);
   useEffect(()=>window.birdDesktop?.onCommand(command=>{if(['show','settings','hide'].includes(command))setContext(null);if(command==='show'){setHidden(false);setPanel('birds')}else if(command==='hide'){pointerSession.cancel();setPanel(null);setHidden(true)}else if(command==='cancel-input')pointerSession.cancel();else if(command==='settings'){setHidden(false);setPanel('settings')}else if(command==='mute'){engine.setSettings({muted:!engine.settings.muted});audio.stop()}}),[engine,audio,pointerSession]);
