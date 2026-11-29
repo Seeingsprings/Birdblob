@@ -1,0 +1,10 @@
+const fs=require('node:fs'),path=require('node:path');
+const root=path.resolve(__dirname,'../..'),version=require('../../app/package.json').version;
+const read=n=>JSON.parse(fs.readFileSync(path.join(root,'output/qa',`native-memory-${n}-results.json`),'utf8').replace(/^\uFEFF/,''));
+const runs=[read(2),read(6)];if(runs.some(r=>!r.passed)||!runs[0].targetMet)throw Error('Valid full-duration prototype measurements are required');
+const size=n=>`${(n/1000000).toFixed(2)} MB / ${(n/1048576).toFixed(2)} MiB`;
+const aggregate=(r,key,quantile)=>{const a=r.samples.filter(s=>s.seconds>=r.warmupSeconds).map(s=>s[key]).sort((a,b)=>a-b);return a[Math.max(0,Math.ceil(a.length*quantile)-1)]};
+const rows=runs.map(r=>`| ${r.birds} | ${r.measuredSeconds} | ${r.steadySamples} | ${size(r.medianBytes)} | ${size(r.p95Bytes)} | ${size(r.startupPeakBytes)} | ${size(r.steadyPeakBytes)} | ${r.maximumGapSeconds.toFixed(3)}秒 |`).join('\n');
+const detail=runs.map(r=>`- ${r.birds}鸟：稳态总工作集P95 ${size(aggregate(r,'workingSetBytes',.95))}；私有提交P95 ${size(aggregate(r,'privateCommitBytes',.95))}。原始记录 native-memory-${r.birds}-results.json，DLL SHA-256 ${r.dllSHA256}。`).join('\n');
+const text=`# Birdblob ${version} 原生原型内存实测\n\n指标：完整自身进程树私有工作集，QueryWorkingSet驻留页的Shared位未设置；包含测量期间存活的自身子进程。100MB=100000000字节。总工作集及私有提交另列，不当作同一指标。\n\n分别预热60秒，随后两鸟连续实测30分钟、六鸟实测10分钟，每2秒采样。有效性要求稳态样本覆盖至少95%、最大间隔不超过6秒、鸟数量正确且未隐藏。本轮两场均满足；启动即开始采样，峰值为采样观测峰值，不能保证捕捉采样间的瞬时峰值。\n\n| 鸟数 | 稳态秒数 | 稳态样本数 | 私有工作集中位 | P95 | 启动观测峰值 | 稳态观测峰值 | 最大采样间隔 |\n|---|---|---|---|---|---|---|---|\n${rows}\n\n两鸟P95低于100MB，核心原型门槛通过。六鸟单列压力结果，不代替两鸟门槛。\n\n${detail}\n\n此前两鸟轮次因最大采样间隔186.798秒、实际时长与覆盖不符作废，原始数据保存在 native-memory-2-invalid-coverage.json；其34.11MB P95不能作为有效验收。另一次六鸟轮次有两次状态JSON与写入竞争，读到空状态，尽管采样间隔正常仍作废，保存在 native-memory-6-invalid-state-read.json。采样器增加实际文件重试与状态新鲜度检查后单独完整重测六鸟；没有改动被测DLL。本次重新完整运行，没有加速模拟时间。\n\n范围仅为C#/.NET 10 Windows原型的两种鸟、走跳飞、局部透明窗口、气泡和托盘菜单；不包含完整游戏的收藏、需求、音频、截图和存档迁移。不能据此宣称完整Birdblob低于100MB，也不与旧Electron全功能版本直接计算改善率。正式迁移仍需独立批准，成本与风险见 prototypes/windows-native/MIGRATION.md。\n`;
+fs.writeFileSync(path.join(root,'output',`Birdblob-${version}-native-memory-report.md`),text);console.log(text);

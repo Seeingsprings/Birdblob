@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType><TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks><ApplicationIcon>../../app/electron/icon.ico</ApplicationIcon>
+    <AssemblyName>Birdblob.NativePrototype</AssemblyName><Version>0.8.0</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <Content Include="../../assets/game/manifest.json" Link="assets/game/manifest.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../assets/game/crow/*.png" Link="assets/game/crow/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../assets/game/heron/*.png" Link="assets/game/heron/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../app/electron/icon.ico" Link="icon.ico" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
