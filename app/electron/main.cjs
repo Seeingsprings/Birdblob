@@ -3,27 +3,32 @@ const path=require('node:path');
 const {pathToFileURL}=require('node:url');
 const {DesktopInput,configureWindow}=require('./input.cjs');
 const {inputDiagnostics}=require('./input-diagnostics.cjs');
+const {DesktopPresence}=require('./presence.cjs');
+// Keep legacy saves; isolated harnesses already specify their own data path.
+if(app.getPath('userData')===path.join(app.getPath('appData'),app.getName()))app.setPath('userData',path.join(app.getPath('appData'),'bird-exe'));
+app.setName('Birdblob');
 protocol.registerSchemesAsPrivileged([{scheme:'bird',privileges:{standard:true,secure:true,supportFetchAPI:true,corsEnabled:true}}]);
 // Transparent Windows overlays use software rendering for driver compatibility.
 app.disableHardwareAcceleration();
 if(!app.requestSingleInstanceLock())app.exit(0);
 app.on('second-instance',()=>show());
 let window,tray,input,mask=[],panel=false,dragging=false,poll,displayId,quiet=false;
-let diagnostics;
+let diagnostics,presence;
 const dist=path.join(__dirname,'../dist');
 const send=(command)=>{if(window&&!window.isDestroyed())window.webContents.send('bird:command',command)};
 const refreshInput=()=>{if(!input||!window||window.isDestroyed()||!window.isVisible())return;const p=screen.getCursorScreenPoint(),b=window.getBounds(),x=p.x-b.x,y=p.y-b.y;const hit=mask.some(r=>x>=r.x&&x<r.x+r.width&&y>=r.y&&y<r.y+r.height);input.refresh({hit,panel,dragging})};
 const stopPolling=()=>{clearInterval(poll);poll=undefined};
 const startPolling=()=>{if(poll)return;refreshInput();poll=setInterval(refreshInput,25)};
-const show=()=>{window?.showInactive();send('show')};
+const show=()=>presence?.show();
 function alignDisplay(id){const display=screen.getAllDisplays().find(d=>d.id===id)||screen.getPrimaryDisplay();displayId=display.id;window?.setBounds(display.workArea,false)}
 function trayMenu(){return Menu.buildFromTemplate([
   {label:'叫小鸟回来 / Show birds',click:show},
-  {label:'偏好设置 / Preferences',click:()=>{window?.showInactive();send('settings')}},
+  {label:'小鸟们 / Add birds',click:show},
+  {label:'偏好设置 / Preferences',click:()=>presence?.show('settings')},
   {label:'安静模式 / Quiet',type:'checkbox',checked:quiet,click:item=>{quiet=item.checked;send('mute')}},
-  {label:'暂时隐藏 / Hide',click:()=>{send('hide');window?.hide()}},
+  {label:'暂时隐藏 / Hide',click:()=>presence?.hide()},
   {type:'separator'},...screen.getAllDisplays().map((d,i)=>({label:`显示器 ${i+1}${d.id===screen.getPrimaryDisplay().id?' (主屏)':''}`,click:()=>alignDisplay(d.id)})),
-  {type:'separator'},{label:'退出 Bird.exe / Quit',click:()=>app.quit()}
+  {type:'separator'},{label:'退出 Birdblob / Quit',click:()=>app.quit()}
 ])}
 function isSender(event){return window&&!window.isDestroyed()&&event.sender===window.webContents}
 app.whenReady().then(async()=>{
@@ -34,17 +39,18 @@ app.whenReady().then(async()=>{
   session.defaultSession.setPermissionRequestHandler((_webContents,_permission,callback)=>callback(false));
   session.defaultSession.setPermissionCheckHandler(()=>false);
   const area=screen.getPrimaryDisplay().workArea;displayId=screen.getPrimaryDisplay().id;
-  window=new BrowserWindow({...area,title:'Bird.exe',icon:path.join(__dirname,'icon.ico'),transparent:true,frame:false,hasShadow:false,resizable:false,movable:false,skipTaskbar:true,focusable:false,alwaysOnTop:true,show:false,backgroundColor:'#00000000',webPreferences:{preload:path.join(__dirname,'preload.cjs'),nodeIntegration:false,contextIsolation:true,sandbox:true,webSecurity:true,backgroundThrottling:false}});
+  window=new BrowserWindow({...area,title:'Birdblob',icon:path.join(__dirname,'icon.ico'),transparent:true,frame:false,hasShadow:false,resizable:false,movable:false,skipTaskbar:true,focusable:false,alwaysOnTop:true,show:false,backgroundColor:'#00000000',webPreferences:{preload:path.join(__dirname,'preload.cjs'),nodeIntegration:false,contextIsolation:true,sandbox:true,webSecurity:true,backgroundThrottling:false}});
+  presence=new DesktopPresence(window,send);
   window.setIgnoreMouseEvents(true,{forward:true});input=new DesktopInput(window,diagnostics.record);refreshInput();
   const cancelInput=reason=>{diagnostics.record('native:cancel',{reason,dragging});dragging=false;input.invalidate();send('cancel-input')};
-  window.on('blur',()=>cancelInput('blur'));window.on('hide',()=>{cancelInput('hide');stopPolling()});window.on('show',()=>{diagnostics.record('native:show');input.invalidate();startPolling()});
+  window.on('blur',()=>cancelInput('blur'));window.on('hide',()=>{presence.hidden=true;cancelInput('hide');stopPolling()});window.on('show',()=>{presence.hidden=false;diagnostics.record('native:show');input.invalidate();startPolling()});
   window.webContents.on('did-finish-load',()=>input.invalidate());
   window.webContents.setWindowOpenHandler(()=>({action:'deny'}));
   if(process.argv.includes('--diagnostics')){window.webContents.on('console-message',(_event,...args)=>console.log('[Bird renderer]',...args));window.webContents.on('did-fail-load',(_event,...args)=>console.log('[Bird load failed]',...args));window.webContents.on('preload-error',(_event,...args)=>console.log('[Bird preload]',...args));}
   window.webContents.on('will-navigate',(e,url)=>{if(typeof url==='string'&&!url.startsWith('bird://app/'))e.preventDefault()});
   if(process.argv.includes('--diagnostics'))session.defaultSession.webRequest.onErrorOccurred(details=>console.log('[Bird request error]',details.url,details.error));
-  window.once('ready-to-show',()=>window.showInactive());await window.loadURL('bird://app/index.html?desktop=1');
-  const image=nativeImage.createFromPath(path.join(__dirname,'tray.png'));image.addRepresentation({scaleFactor:2,buffer:require('node:fs').readFileSync(path.join(__dirname,'tray@2x.png'))});tray=new Tray(image);tray.setToolTip('Bird.exe · 小鸟在这里');tray.setContextMenu(trayMenu());tray.on('click',show);
+  window.once('ready-to-show',()=>presence.refresh());await window.loadURL('bird://app/index.html?desktop=1');
+  const image=nativeImage.createFromPath(path.join(__dirname,'tray.png'));image.addRepresentation({scaleFactor:2,buffer:require('node:fs').readFileSync(path.join(__dirname,'tray@2x.png'))});tray=new Tray(image);tray.setToolTip('Birdblob · Little blobs by your side.');tray.setContextMenu(trayMenu());tray.on('click',show);
   if(window.isVisible())startPolling();
   for(const event of ['display-added','display-removed','display-metrics-changed'])screen.on(event,()=>{alignDisplay(displayId);tray?.setContextMenu(trayMenu())});
 }).catch(error=>{console.error('[Bird.exe startup]',error);app.quit()});
@@ -56,12 +62,13 @@ ipcMain.on('bird:configure',(event,options)=>{
   if(typeof options.dragging==='boolean')diagnostics?.record('native:dragging',{dragging});
   const focusabilityChanged=configureWindow(window,options,input);
   if(focusabilityChanged)diagnostics?.record('native:focusability',{interactive:options.interactive});
-  refreshInput();
+  presence?.configure(options.interactive);refreshInput();
   if(typeof options.muted==='boolean'&&quiet!==options.muted){quiet=options.muted;tray?.setContextMenu(trayMenu())}
 });
 ipcMain.handle('bird:input-diagnostics-enabled',event=>isSender(event)&&!!diagnostics?.enabled);
 ipcMain.on('bird:input-diagnostics',(event,raw)=>{if(isSender(event))diagnostics?.renderer(raw)});
-ipcMain.on('bird:hide',event=>{if(isSender(event))window.hide()});ipcMain.on('bird:quit',event=>{if(isSender(event))app.quit()});
+ipcMain.on('bird:presence',(event,count)=>{if(isSender(event))presence?.update(count)});
+ipcMain.on('bird:hide',event=>{if(isSender(event))presence?.hide()});ipcMain.on('bird:quit',event=>{if(isSender(event))app.quit()});
 ipcMain.handle('bird:displays',event=>isSender(event)?screen.getAllDisplays().map((d,i)=>({id:d.id,name:d.label||`Display ${i+1}`,primary:d.id===screen.getPrimaryDisplay().id})):[]);
 ipcMain.on('bird:display',(event,id)=>{if(isSender(event)&&Number.isInteger(id))alignDisplay(id)});
 app.on('window-all-closed',()=>app.quit());app.on('before-quit',()=>{stopPolling();tray?.destroy()});

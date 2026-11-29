@@ -137,7 +137,7 @@ export class Engine {
     const b:Bird={id,greetings:{},intentions:baseIntentions(species),species,x,y:this.ground,direction:1,state:'idle',elapsed:0,duration:this.range(2,5),targetX:x,targetY:this.ground,surfaceY:this.ground,altitude:0,roaming:'bottom',perch:{x:x/this.width,y:1},anchor:{x:x/this.width,y:1},nextSpeech:this.range(45,120),nextCall:this.range(30,70),clicks:0,lastClick:-100};
     b.roaming='nearby';this.birds.push(b);if(persist)this.persist();return b;
   }
-  removeBird(id:string){const b=this.birds.find(b=>b.id===id);if(!b||this.birds.length<=1)return;this.recalled.delete(id);this.relocated.delete(id);this.restoredPerches.delete(id);this.gifts=this.gifts.filter(g=>g.owner!==id);this.dialogue.forget(b.id);this.cancelCoo(b);this.onSound({name:'forget_voice',voice:b.id});this.cancelTask(b);this.birds=this.birds.filter(b=>b.id!==id);this.scheduled=this.scheduled.filter(s=>!s.birds.includes(id));this.persist()}
+  removeBird(id:string){const b=this.birds.find(b=>b.id===id);if(!b)return;this.recalled.delete(id);this.relocated.delete(id);this.restoredPerches.delete(id);this.gifts=this.gifts.filter(g=>g.owner!==id);this.dialogue.forget(b.id);this.cancelCoo(b);this.onSound({name:'forget_voice',voice:b.id});this.cancelTask(b);this.birds=this.birds.filter(b=>b.id!==id);this.scheduled=this.scheduled.filter(s=>!s.birds.includes(id));this.ambientCalls.advance(this.time,this.settings.autoCalls,this.birds.map(b=>b.id),()=>false);if(!this.birds.length){this.items=[];this.effects=[];this.care=new CareReminders()}this.persist()}
   switchBird(id:string,species:Species){const b=this.birds.find(b=>b.id===id);if(!b||!speciesList.includes(species))return;this.interrupt(b);this.gifts=this.gifts.filter(g=>g.owner!==id);b.species=species;b.intentions=baseIntentions(b.species);this.enter(b,'idle');this.persist()}
   say(b:Bird,event:DialogueEvent,text?:string,minimumSeconds=0){
     if(!this.settings.bubbles)return false;
@@ -271,7 +271,7 @@ export class Engine {
     conversation.forEach((text,i)=>this.scheduled.push({at:this.time+i*3,birds:ids,run:()=>{const b=i%2===0?crow:heron;this.say(b,'pair',text);if(i===1)this.enter(heron,'neck_extend')}}));
   }
   tick(seconds:number){
-    if(this.paused)return;const dt=limit(seconds,0,.1);this.time+=dt;this.dialogue.tick(this.time);this.gifts=this.gifts.filter(g=>g.until>this.time);if(this.time>=this.nextAutosave){this.nextAutosave=this.time+10;this.persist()}
+    if(this.paused||!this.birds.length)return;const dt=limit(seconds,0,.1);this.time+=dt;this.dialogue.tick(this.time);this.gifts=this.gifts.filter(g=>g.until>this.time);if(this.time>=this.nextAutosave){this.nextAutosave=this.time+10;this.persist()}
     this.effects=this.effects.filter(e=>e.until>this.time);
     this.advanceCoo();this.findAmbientTreasure(dt);this.findFries();
     const due=this.scheduled.filter(s=>s.at<=this.time);this.scheduled=this.scheduled.filter(s=>s.at>this.time);due.forEach(s=>s.run());

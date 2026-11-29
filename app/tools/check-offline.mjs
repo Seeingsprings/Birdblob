@@ -1,5 +1,5 @@
 import {readFileSync} from 'node:fs';import path from 'node:path';import {createHash} from 'node:crypto';import {SourceTextModule} from 'node:vm';import assert from 'node:assert/strict';
-const file=path.resolve(import.meta.dirname,'../../output/Bird.exe-Web-Demo.html');
+const file=path.resolve(import.meta.dirname,'../../output/Birdblob-Web-Demo.html');
 const html=readFileSync(file,'utf8');
 const assets=JSON.parse(html.match(/<script id="bird-offline-assets" type="application\/json">([\s\S]*?)<\/script>/)[1]);
 const code=html.match(/<script type="module">([\s\S]*?)<\/script>/)[1];

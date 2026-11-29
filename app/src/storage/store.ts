@@ -22,8 +22,9 @@ export function cleanSave(raw:unknown):SaveData {
     language:['zh-CN','zh-TW','en'].includes(String(s.language))?s.language!:'zh-CN',
     background:['sage','sand','night'].includes(String(s.background))?s.background!:'sage',
     nicknames:Object.fromEntries(speciesList.map(kind=>[kind,String(s.nicknames?.[kind]||defaultNicknames[kind]).slice(0,16)])) as Settings['nicknames'],
-    birds:Array.isArray(s.birds)&&s.birds.length?s.birds.filter((x)=>speciesList.includes(x)).slice(0,6):['crow','heron']};
-  if(!settings.birds.length)settings.birds=['crow','heron'];
+    birds:Array.isArray(s.birds)?s.birds.filter((x)=>speciesList.includes(x)).slice(0,6):['crow','heron']};
+  // Empty is intentional; a corrupt nonempty list falls back to the defaults.
+  if(Array.isArray(s.birds)&&s.birds.length&&!settings.birds.length)settings.birds=['crow','heron'];
   const seen=new Set<string>();
   const collection:Treasure[]=[];
   if(Array.isArray(obj.collection))for(const t of obj.collection){

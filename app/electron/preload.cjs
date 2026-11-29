@@ -1,5 +1,6 @@
 const {contextBridge,ipcRenderer}=require('electron');
 contextBridge.exposeInMainWorld('birdDesktop',Object.freeze({
+  setBirdCount:(count)=>ipcRenderer.send('bird:presence',count),
   inputDiagnosticsEnabled:()=>ipcRenderer.invoke('bird:input-diagnostics-enabled'),
   traceInput:(event)=>ipcRenderer.send('bird:input-diagnostics',event),
   setHitboxes:(rects)=>ipcRenderer.send('bird:hitboxes',rects),

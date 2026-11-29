@@ -18,5 +18,5 @@ html=html.replace(scriptMatch[0],'').replace(styleMatch[0],()=>'<style>'+style+'
 html=html.replace("script-src 'self'",`script-src 'sha256-${hash}'`).replace("connect-src 'self'","connect-src 'self' data:");
 html=html.replace('</body>',()=>`<script id="bird-offline-assets" type="application/json">${JSON.stringify(assets)}</script><script type="module">${script}</script></body>`);
 mkdirSync(path.resolve(root,'../output'),{recursive:true});
-const file=path.resolve(root,'../output/Bird.exe-Web-Demo.html');writeFileSync(file,html);
+const file=path.resolve(root,'../output/Birdblob-Web-Demo.html');writeFileSync(file,html);
 console.log('Self-contained offline Web Demo: '+file+' ('+Buffer.byteLength(html)+' bytes)');
