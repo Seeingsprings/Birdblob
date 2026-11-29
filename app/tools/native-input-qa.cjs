@@ -2,7 +2,7 @@
 // Drive the two returned Bird.exe windows with computer-use or a physical mouse.
 const {app,BrowserWindow,screen,ipcMain}=require('electron');
 const fs=require('node:fs'),path=require('node:path');
-const out=path.resolve(__dirname,'../../output/qa/native-input');
+const out=path.resolve(__dirname,'../../output/qa','native-input-'+Date.now()+'-'+process.pid);
 fs.mkdirSync(out,{recursive:true});
 app.setPath('userData',path.join(out,'profile'));
 const command=path.join(out,'command.json'),report=path.join(out,'report.json');
@@ -10,7 +10,7 @@ const record={startedAt:new Date().toISOString(),events:[],configurations:[],dis
 const originalIgnore=BrowserWindow.prototype.setIgnoreMouseEvents;
 BrowserWindow.prototype.setIgnoreMouseEvents=function(value,options){record.passthrough=record.passthrough||[];record.passthrough.push({at:Date.now(),value,cursor:screen.getCursorScreenPoint()});record.passthrough=record.passthrough.slice(-500);return originalIgnore.call(this,value,options)};
 ipcMain.on('bird:configure',(_e,options)=>{record.configurations.push({at:Date.now(),...options});record.configurations=record.configurations.slice(-500)});
-require('../electron/main.cjs');
+process.argv.push('--input-diagnostics');require('../electron/main.cjs');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 app.whenReady().then(async()=>{
   record.displays=screen.getAllDisplays().map(({id,bounds,workArea,scaleFactor})=>({id,bounds,workArea,scaleFactor}));
@@ -19,10 +19,11 @@ app.whenReady().then(async()=>{
   const background=new BrowserWindow({...screen.getPrimaryDisplay().workArea,title:'Bird.exe isolated input surface',frame:false,backgroundColor:'#e3e9dc',webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false}});
   await background.loadURL('data:text/html;charset=utf-8,'+encodeURIComponent('<style>body{margin:0;background:#e3e9dc;color:#394934;font:24px sans-serif}main{padding:40px}button{font:24px sans-serif;padding:25px}</style><main><h1>Bird.exe isolated input surface</h1><p>Local test surface. No other application content.</p><button onclick="this.textContent=\'Background clicks: \'+(++window.clicks)">Background clicks: 0</button></main><script>window.clicks=0</script>'));
   const setup=async()=>{
-    await bird.webContents.executeJavaScript(`(()=>{const key='bird.exe.v2',d=JSON.parse(localStorage.getItem(key)||'{}');d.version=2;d.collection=d.collection||[];d.settings={...d.settings,activity:0,muted:true,birds:['crow','heron']};localStorage.setItem(key,JSON.stringify(d))})()`);
-    bird.reload();await sleep(1200);
+    // Change the live engine before saving. Writing localStorage then reloading
+    // races the application's pagehide save and silently restores two birds.
+    await bird.webContents.executeJavaScript(`(async()=>{const root=document.getElementById('root'),k=Object.keys(root).find(k=>k.startsWith('__reactContainer$')),q=[root[k]?.stateNode?.current||root[k]];let engine,renderer;while(q.length){const f=q.shift();if(!f)continue;for(let h=f.memoizedState;h&&typeof h==='object';h=h.next){if(h.memoizedState?.tick&&h.memoizedState?.birds)engine=h.memoizedState;if(h.memoizedState?.ensureSpecies)renderer=h.memoizedState}q.push(f.child,f.sibling)}if(!engine||!renderer)throw Error('Live engine not ready');const kinds=${JSON.stringify(process.argv.includes('--four-birds')?['crow','heron','gull','dove']:['crow','heron'])};for(const kind of kinds){await renderer.ensureSpecies(kind);if(!engine.birds.some(b=>b.species===kind))engine.addBird(kind)}engine.setSettings({activity:0,muted:true,autoTreasure:false,autoCalls:false});})()`);
     await bird.webContents.executeJavaScript(`(()=>{window.__nativeInput=[];for(const type of ['pointerdown','pointermove','pointerup','pointercancel','gotpointercapture','lostpointercapture','blur','focus','error'])window.addEventListener(type,e=>{if(type==='pointermove'&&!e.buttons)return;window.__nativeInput.push({type,at:Date.now(),x:e.clientX,y:e.clientY,buttons:e.buttons,button:e.button,pointerId:e.pointerId,target:e.target?.tagName,message:e.message,captured:e.target?.hasPointerCapture?.(e.pointerId)});if(window.__nativeInput.length>2000)window.__nativeInput.shift()},true);
-      const root=document.getElementById('root'),key=Object.keys(root).find(k=>k.startsWith('__reactContainer$'));let start=root[key];start=start?.stateNode?.current||start;const queue=[start];while(queue.length){const f=queue.shift();if(!f)continue;for(let hook=f.memoizedState;hook&&typeof hook==='object';hook=hook.next){const engine=hook.memoizedState;if(engine?.birds&&typeof engine.tick==='function'){window.__qaEngine=engine;window.__qaCalls=[];engine.settings.autoTreasure=false;engine.chooseBehavior=b=>{b.state='idle';b.elapsed=0;b.duration=1000000};engine.pair=()=>{};engine.birds.forEach(b=>{b.state='idle';b.elapsed=0;b.duration=1000000});for(const method of ['click','drag','release']){const original=engine[method];engine[method]=function(...args){window.__qaCalls.push({method,args,at:Date.now()});return original.apply(this,args)}}return}}queue.push(f.child,f.sibling)}
+      const root=document.getElementById('root'),key=Object.keys(root).find(k=>k.startsWith('__reactContainer$'));let start=root[key];start=start?.stateNode?.current||start;const queue=[start];while(queue.length){const f=queue.shift();if(!f)continue;for(let hook=f.memoizedState;hook&&typeof hook==='object';hook=hook.next){const engine=hook.memoizedState;if(engine?.birds&&typeof engine.tick==='function'){window.__qaEngine=engine;window.__qaCalls=[];engine.settings.autoTreasure=false;engine.settings.autoCalls=false;engine.chooseBehavior=b=>{b.state='idle';b.elapsed=0;b.duration=1000000};engine.pair=()=>{};engine.birds.forEach((b,i)=>{b.x=engine.width*(i+1)/(engine.birds.length+1);b.state='idle';b.elapsed=0;b.duration=1000000});for(const method of ['click','drag','release']){const original=engine[method];engine[method]=function(...args){window.__qaCalls.push({method,args,at:Date.now()});return original.apply(this,args)}}return}}queue.push(f.child,f.sibling)}
     })()`);
     // An opaque renderer-only test curtain prevents desktop content from being
     // captured. Native transparent-window flags and hit-test masks stay intact.

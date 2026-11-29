@@ -1,6 +1,8 @@
 import type { Rect } from '../../animation/renderer';
 declare global {interface Window {
   birdDesktop?:{
+    inputDiagnosticsEnabled:()=>Promise<boolean>;
+    traceInput:(event:Record<string,unknown>)=>void;
     setHitboxes:(rects:Rect[])=>void;
     configure:(options:{alwaysOnTop?:boolean;interactive?:boolean;dragging?:boolean;muted?:boolean})=>void;
     quit:()=>void;hide:()=>void;

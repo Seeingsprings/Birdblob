@@ -2,12 +2,14 @@ const {app,BrowserWindow,screen,Tray,Menu,nativeImage,ipcMain,session,protocol,n
 const path=require('node:path');
 const {pathToFileURL}=require('node:url');
 const {DesktopInput,configureWindow}=require('./input.cjs');
+const {inputDiagnostics}=require('./input-diagnostics.cjs');
 protocol.registerSchemesAsPrivileged([{scheme:'bird',privileges:{standard:true,secure:true,supportFetchAPI:true,corsEnabled:true}}]);
 // Transparent Windows overlays use software rendering for driver compatibility.
 app.disableHardwareAcceleration();
 if(!app.requestSingleInstanceLock())app.exit(0);
 app.on('second-instance',()=>show());
 let window,tray,input,mask=[],panel=false,dragging=false,poll,displayId,quiet=false;
+let diagnostics;
 const dist=path.join(__dirname,'../dist');
 const send=(command)=>{if(window&&!window.isDestroyed())window.webContents.send('bird:command',command)};
 const refreshInput=()=>{if(!input||!window||window.isDestroyed()||!window.isVisible())return;const p=screen.getCursorScreenPoint(),b=window.getBounds(),x=p.x-b.x,y=p.y-b.y;const hit=mask.some(r=>x>=r.x&&x<r.x+r.width&&y>=r.y&&y<r.y+r.height);input.refresh({hit,panel,dragging})};
@@ -25,15 +27,17 @@ function trayMenu(){return Menu.buildFromTemplate([
 ])}
 function isSender(event){return window&&!window.isDestroyed()&&event.sender===window.webContents}
 app.whenReady().then(async()=>{
+  diagnostics=inputDiagnostics(process.argv.includes('--input-diagnostics'),app.getPath('userData'));
+  diagnostics.record('start',{version:app.getVersion()});
   if(process.argv.includes('--diagnostics'))console.log('[Bird environment]',JSON.stringify({platform:process.platform,version:process.versions.electron,dist,exists:require('node:fs').existsSync(path.join(dist,'index.html'))}));
   protocol.handle('bird',request=>{const url=new URL(request.url);if(url.host!=='app')return new Response('Forbidden',{status:403});let relative;try{relative=decodeURIComponent(url.pathname)}catch{return new Response('Bad path',{status:400})}const file=path.resolve(dist,'.'+relative);if(!file.startsWith(dist+path.sep))return new Response('Forbidden',{status:403});return net.fetch(pathToFileURL(file).href)});
   session.defaultSession.setPermissionRequestHandler((_webContents,_permission,callback)=>callback(false));
   session.defaultSession.setPermissionCheckHandler(()=>false);
   const area=screen.getPrimaryDisplay().workArea;displayId=screen.getPrimaryDisplay().id;
   window=new BrowserWindow({...area,title:'Bird.exe',icon:path.join(__dirname,'icon.ico'),transparent:true,frame:false,hasShadow:false,resizable:false,movable:false,skipTaskbar:true,focusable:false,alwaysOnTop:true,show:false,backgroundColor:'#00000000',webPreferences:{preload:path.join(__dirname,'preload.cjs'),nodeIntegration:false,contextIsolation:true,sandbox:true,webSecurity:true,backgroundThrottling:false}});
-  window.setIgnoreMouseEvents(true,{forward:true});input=new DesktopInput(window);refreshInput();
-  const cancelInput=()=>{dragging=false;input.invalidate();send('cancel-input')};
-  window.on('blur',cancelInput);window.on('hide',()=>{cancelInput();stopPolling()});window.on('show',()=>{input.invalidate();startPolling()});
+  window.setIgnoreMouseEvents(true,{forward:true});input=new DesktopInput(window,diagnostics.record);refreshInput();
+  const cancelInput=reason=>{diagnostics.record('native:cancel',{reason,dragging});dragging=false;input.invalidate();send('cancel-input')};
+  window.on('blur',()=>cancelInput('blur'));window.on('hide',()=>{cancelInput('hide');stopPolling()});window.on('show',()=>{diagnostics.record('native:show');input.invalidate();startPolling()});
   window.webContents.on('did-finish-load',()=>input.invalidate());
   window.webContents.setWindowOpenHandler(()=>({action:'deny'}));
   if(process.argv.includes('--diagnostics')){window.webContents.on('console-message',(_event,...args)=>console.log('[Bird renderer]',...args));window.webContents.on('did-fail-load',(_event,...args)=>console.log('[Bird load failed]',...args));window.webContents.on('preload-error',(_event,...args)=>console.log('[Bird preload]',...args));}
@@ -49,9 +53,14 @@ ipcMain.on('bird:configure',(event,options)=>{
   if(!isSender(event)||!options||typeof options!=='object')return;
   if(typeof options.interactive==='boolean')panel=options.interactive;
   if(typeof options.dragging==='boolean')dragging=options.dragging;
-  refreshInput();configureWindow(window,options);
+  if(typeof options.dragging==='boolean')diagnostics?.record('native:dragging',{dragging});
+  const focusabilityChanged=configureWindow(window,options,input);
+  if(focusabilityChanged)diagnostics?.record('native:focusability',{interactive:options.interactive});
+  refreshInput();
   if(typeof options.muted==='boolean'&&quiet!==options.muted){quiet=options.muted;tray?.setContextMenu(trayMenu())}
 });
+ipcMain.handle('bird:input-diagnostics-enabled',event=>isSender(event)&&!!diagnostics?.enabled);
+ipcMain.on('bird:input-diagnostics',(event,raw)=>{if(isSender(event))diagnostics?.renderer(raw)});
 ipcMain.on('bird:hide',event=>{if(isSender(event))window.hide()});ipcMain.on('bird:quit',event=>{if(isSender(event))app.quit()});
 ipcMain.handle('bird:displays',event=>isSender(event)?screen.getAllDisplays().map((d,i)=>({id:d.id,name:d.label||`Display ${i+1}`,primary:d.id===screen.getPrimaryDisplay().id})):[]);
 ipcMain.on('bird:display',(event,id)=>{if(isSender(event)&&Number.isInteger(id))alignDisplay(id)});

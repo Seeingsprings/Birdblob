@@ -65,6 +65,15 @@ export function App(){
   useEffect(()=>window.birdDesktop?.onCommand(command=>{if(['show','settings','hide'].includes(command))setContext(null);if(command==='show'){setHidden(false);setPanel('birds')}else if(command==='hide'){pointerSession.cancel();setPanel(null);setHidden(true)}else if(command==='cancel-input')pointerSession.cancel();else if(command==='settings')setPanel('settings');else if(command==='mute'){engine.setSettings({muted:!engine.settings.muted});audio.stop()}}),[engine,audio,pointerSession]);
   useEffect(()=>{if(desktop)window.birdDesktop?.getDisplays().then(setDisplays);const key=(e:KeyboardEvent)=>{if(e.key==='Escape'){pointerSession.cancel();setPanel(null);setContext(null);setPetting(false)}};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key)},[engine,pointerSession]);
   useEffect(()=>{const cancel=()=>pointerSession.cancel(),up=(e:PointerEvent)=>pointerSession.finish(point(e),e.pointerId);window.addEventListener('blur',cancel);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',cancel);return()=>{window.removeEventListener('blur',cancel);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',cancel);pointerSession.cancel()}},[pointerSession]);
+  useEffect(()=>{
+    let cancelled=false,remove=()=>{};
+    window.birdDesktop?.inputDiagnosticsEnabled().then(enabled=>{
+      if(!enabled||cancelled)return;
+      const types=['pointerdown','pointermove','pointerup','pointercancel','lostpointercapture','gotpointercapture','blur','focus','contextmenu'];
+      const trace=(event:Event)=>{const e=event as PointerEvent;if(e.type==='pointermove'&&!e.buttons)return;const r=stage.current?.getBoundingClientRect(),x=e.clientX-(r?.left||0),y=e.clientY-(r?.top||0),hit=renderer.manifest&&Number.isFinite(x)?renderer.hit(engine,x,y):undefined;window.birdDesktop?.traceInput({type:e.type,x:e.clientX,y:e.clientY,button:e.button,buttons:e.buttons,pointerId:e.pointerId,target:(e.target as HTMLElement)?.tagName,captured:(e.target as HTMLElement)?.hasPointerCapture?.(e.pointerId),id:hit?.id,hitX:hit?.x,hitY:hit?.y,active:!!pointerSession.current})};
+      types.forEach(type=>window.addEventListener(type,trace,true));remove=()=>types.forEach(type=>window.removeEventListener(type,trace,true));
+    }).catch(()=>{});return()=>{cancelled=true;remove()};
+  },[engine,renderer,pointerSession]);
   const birdIdentities=engine.birds.map(b=>b.id+':'+b.species).join(',');
   useEffect(()=>{if(context&&!engine.birds.some(b=>b.id===context.id))setContext(null)},[context,birdIdentities,engine]);
   useEffect(()=>{const refs=engine.birds.map(b=>b.species);if(panel==='collection'&&engine.birds.some(b=>b.species==='crow'))refs.push('crow');renderer.syncReferences(refs);renderer.forgetBirds(engine.birds.map(b=>b.id));if(ready)for(const kind of new Set(refs))void renderer.ensureSpecies(kind).then(()=>update()).catch(()=>{if(mounted.current)notice(label('小鸟素材暂不可用，请重试。','小鳥素材暫不可用，請重試。','Bird assets unavailable. Please try again.'))})},[birdIdentities,panel,ready,engine,renderer]);
