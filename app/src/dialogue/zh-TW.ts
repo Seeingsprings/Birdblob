@@ -111,9 +111,6 @@ export default {
     "habitat": [
       "這裡适合藏寶貝。"
     ],
-    "photo": [
-      "拍到我的寶貝了嗎？"
-    ]
   },
   "heron": {
     "meet_noisy": ["你好吵。"],
@@ -225,10 +222,6 @@ export default {
     "habitat": [
       "這裡可以站很久。"
     ],
-    "photo": [
-      "我沒動。",
-      "一直沒動。"
-    ]
   },
   "pair": [
     [

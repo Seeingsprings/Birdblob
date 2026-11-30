@@ -2,7 +2,7 @@
 const {app,BrowserWindow}=require('electron'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const web=process.argv.includes('--web'),packaged=process.argv.includes('--packaged'),out=path.resolve(__dirname,'../../output/qa'),suffix=web?'web':packaged?'packaged':'desktop';
 fs.mkdirSync(out,{recursive:true});app.setPath('userData',path.join(out,'presence-'+suffix+'-'+Date.now()));
-if(!web)require(packaged?'../release/win-unpacked/resources/app.asar/electron/main.cjs':'../electron/main.cjs');else app.disableHardwareAcceleration();
+if(!web)require(packaged?path.join(process.env.BIRD_QA_ASAR||path.resolve(__dirname,'../release/win-unpacked/resources/app.asar'),'electron/main.cjs'):'../electron/main.cjs');else app.disableHardwareAcceleration();
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 app.whenReady().then(async()=>{
  let win,server;
@@ -22,7 +22,7 @@ app.whenReady().then(async()=>{
  if(!web){await wait(()=>!win.isVisible());assert.equal(await run("document.querySelector('.bird-canvas').width"),0,'empty desktop releases its drawing surface');win.showInactive();win.webContents.send('bird:command','show');await wait(()=>run("!!document.querySelector('.modal-birds')"));assert.equal(win.isVisible(),true)}else assert.ok(await run("!!document.querySelector('.empty-flock button')"));
  await run('window.__e.setSettings({})');win.reload();await wait(()=>run("!!document.querySelector('.bird-canvas')&&!document.querySelector('.loading')"));assert.ok(await bind());assert.equal(await run('window.__e.birds.length'),0);assert.equal(await run('window.__e.collection[0].count'),3);
  if(!web){await wait(()=>!win.isVisible());assert.equal(await run("document.querySelector('.bird-canvas').width"),0,'empty desktop releases its drawing surface');win.showInactive();win.webContents.send('bird:command','show');await wait(()=>run("!!document.querySelector('.modal-birds')"))}else await run("document.querySelector('.empty-flock button').click()");
- await wait(()=>run("!!document.querySelector('.modal-birds')"));await run("[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='添加海鸥').click()");await wait(()=>run('window.__e.birds.length===1'));
+ await wait(()=>run("!!document.querySelector('.modal-birds')"));await run("[...document.querySelectorAll('button')].find(b=>b.getAttribute('aria-label')==='邀请海鸥').click()");await wait(()=>run('window.__e.birds.length===1'));
  await run("document.querySelector('.modal .close-button').click()");await sleep(200);assert.equal(await run("window.__e.birds[0].species"),'gull');if(!web)assert.equal(win.isVisible(),true);
  fs.writeFileSync(path.join(out,'presence-'+suffix+'-results.json'),JSON.stringify({passed:true,isolatedProfile:true,checks:['Birdblob branding','no desktop corner button','main menu remove without details','remove last bird','empty save survives reload','collection retained','tray/add-panel recovery','new bird resources prepared before adding'],scope:'UI and native window lifecycle, not simulated OS mouse acceptance'},null,2));
  console.log('Presence checks passed:',suffix);if(web){win.destroy();server.close()}app.quit();

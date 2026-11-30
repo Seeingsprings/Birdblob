@@ -1,5 +1,6 @@
-const {app,BrowserWindow,screen,Tray,Menu,nativeImage,ipcMain,session,protocol,net}=require('electron');
+const {app,BrowserWindow,screen,Tray,Menu,nativeImage,ipcMain,session,protocol,net,dialog}=require('electron');
 const path=require('node:path');
+const fs=require('node:fs');
 const {pathToFileURL}=require('node:url');
 const {DesktopInput,configureWindow}=require('./input.cjs');
 const {inputDiagnostics}=require('./input-diagnostics.cjs');
@@ -13,7 +14,7 @@ app.disableHardwareAcceleration();
 if(!app.requestSingleInstanceLock())app.exit(0);
 app.on('second-instance',()=>show());
 let window,tray,input,mask=[],panel=false,dragging=false,poll,displayId,quiet=false;
-let diagnostics,presence;
+let diagnostics,presence,restartRequest,restartToken=0,restarting=false;
 const dist=path.join(__dirname,'../dist');
 const send=(command)=>{if(window&&!window.isDestroyed())window.webContents.send('bird:command',command)};
 const refreshInput=()=>{if(!input||!window||window.isDestroyed()||!window.isVisible())return;const p=screen.getCursorScreenPoint(),b=window.getBounds(),x=p.x-b.x,y=p.y-b.y;const hit=mask.some(r=>x>=r.x&&x<r.x+r.width&&y>=r.y&&y<r.y+r.height);input.refresh({hit,panel,dragging})};
@@ -23,14 +24,45 @@ const show=()=>presence?.show();
 function alignDisplay(id){const display=screen.getAllDisplays().find(d=>d.id===id)||screen.getPrimaryDisplay();displayId=display.id;window?.setBounds(display.workArea,false)}
 function trayMenu(){return Menu.buildFromTemplate([
   {label:'叫小鸟回来 / Show birds',click:show},
-  {label:'小鸟们 / Add birds',click:show},
+  {label:'鸟舍 / Birdhouse',click:()=>presence?.show('birdhouse')},
   {label:'偏好设置 / Preferences',click:()=>presence?.show('settings')},
   {label:'安静模式 / Quiet',type:'checkbox',checked:quiet,click:item=>{quiet=item.checked;send('mute')}},
   {label:'暂时隐藏 / Hide',click:()=>presence?.hide()},
   {type:'separator'},...screen.getAllDisplays().map((d,i)=>({label:`显示器 ${i+1}${d.id===screen.getPrimaryDisplay().id?' (主屏)':''}`,click:()=>alignDisplay(d.id)})),
-  {type:'separator'},{label:'退出 Birdblob / Quit',click:()=>app.quit()}
+  {type:'separator'},{label:'重启 Birdblob / Restart',click:requestRestart},{label:'退出 Birdblob / Quit',click:()=>app.quit()}
 ])}
 function isSender(event){return window&&!window.isDestroyed()&&event.sender===window.webContents}
+const restartMessages={
+  'zh-CN':{save:'尚未保存或无法保存本机数据。',launch:'找不到可用的 Birdblob 启动文件。'},
+  'zh-TW':{save:'尚未儲存或無法儲存本機資料。',launch:'找不到可用的 Birdblob 啟動檔案。'},
+  en:{save:'Local data could not be saved.',launch:'The Birdblob launcher could not be started.'}
+};
+function cancelRestart(reason,language){
+  clearTimeout(restartRequest?.timeout);restartRequest=undefined;restarting=false;send('restart-canceled');
+  const message=Object.hasOwn(restartMessages,language)?restartMessages[language][reason]:restartMessages['zh-CN'][reason]+' '+restartMessages.en[reason];
+  void dialog.showMessageBox({type:'warning',title:'Birdblob',message});
+}
+function requestRestart(){
+  if(restartRequest||restarting||!window||window.isDestroyed())return;
+  const token=++restartToken;restartRequest={token,timeout:setTimeout(()=>cancelRestart('save'),5000)};
+  window.webContents.send('bird:prepare-restart',token);
+}
+function finishRestart(saved,language){
+  if(!saved){cancelRestart('save',language);return}
+  clearTimeout(restartRequest.timeout);restartRequest=undefined;restarting=true;
+  try{window.webContents.session.flushStorageData()}catch{cancelRestart('save',language);return}
+  const originalDirectory=process.cwd();
+  try{
+    const launcher=app.isPackaged&&process.env.PORTABLE_EXECUTABLE_FILE;
+    if(launcher){
+      if(!path.isAbsolute(launcher)||path.extname(launcher).toLowerCase()!=='.exe'||!fs.statSync(launcher).isFile())throw Error('Portable launcher unavailable');
+      process.chdir(path.dirname(launcher));
+      app.relaunch({execPath:launcher,args:process.argv.slice(1)});
+    }else app.relaunch();
+  }catch(error){console.error('[Birdblob restart]',error.message);cancelRestart('launch',language);return}
+  finally{try{process.chdir(originalDirectory)}catch{/* Renamed or deleted since launch. */}}
+  app.quit();
+}
 app.whenReady().then(async()=>{
   diagnostics=inputDiagnostics(process.argv.includes('--input-diagnostics'),app.getPath('userData'));
   diagnostics.record('start',{version:app.getVersion()});
@@ -69,7 +101,9 @@ ipcMain.handle('bird:input-diagnostics-enabled',event=>isSender(event)&&!!diagno
 ipcMain.on('bird:input-diagnostics',(event,raw)=>{if(isSender(event))diagnostics?.renderer(raw)});
 ipcMain.on('bird:presence',(event,count)=>{if(isSender(event))presence?.update(count)});
 ipcMain.on('bird:hide',event=>{if(isSender(event))presence?.hide()});ipcMain.on('bird:quit',event=>{if(isSender(event))app.quit()});
+ipcMain.on('bird:restart',event=>{if(isSender(event))requestRestart()});
+ipcMain.on('bird:restart-ready',(event,token,saved,language)=>{if(isSender(event)&&restartRequest&&restartRequest.token===token&&typeof saved==='boolean')finishRestart(saved,language)});
 ipcMain.handle('bird:displays',event=>isSender(event)?screen.getAllDisplays().map((d,i)=>({id:d.id,name:d.label||`Display ${i+1}`,primary:d.id===screen.getPrimaryDisplay().id})):[]);
 ipcMain.on('bird:display',(event,id)=>{if(isSender(event)&&Number.isInteger(id))alignDisplay(id)});
-app.on('window-all-closed',()=>app.quit());app.on('before-quit',()=>{stopPolling();tray?.destroy()});
+app.on('window-all-closed',()=>app.quit());app.on('before-quit',()=>{clearTimeout(restartRequest?.timeout);stopPolling();tray?.destroy()});
 process.on('uncaughtException',error=>{console.error('[Bird.exe]',error.message);app.quit()});

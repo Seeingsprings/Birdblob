@@ -3,7 +3,6 @@ export function Icon({name,size=22}:{name:string;size?:number}){
     shiny:'M12 2v5m0 10v5M2 12h5m10 0h5M8 12l4-5 4 5-4 5z',
     food:'M5 8h14v5l-3 5H8l-3-5zM9 4v1m6-1v1M3 8h18',
     pet:'M7 12V7h3v4-6h3v6-4h3v6-3h3v7l-4 5H9l-5-5v-4h3',
-    camera:'M3 7h5l2-3h4l2 3h5v13H3zM8 10h8v7H8z',
     sound:'M4 9h4l5-4v14l-5-4H4zM17 8v8m3-11v14',
     mute:'M4 9h4l5-4v14l-5-4H4zM17 9l5 6m0-6-5 6',
     settings:'M9 3h6v4h5v5h-3v3h3v5h-5v2H9v-2H4v-5h3v-3H4V7h5zM10 10h4v5h-4z',

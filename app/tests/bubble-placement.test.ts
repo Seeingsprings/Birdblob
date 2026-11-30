@@ -7,3 +7,7 @@ test('both competing birds have separate bubbles even at the top and side edges'
   assert.ok(a.x+a.width<=b.x||b.x+b.width<=a.x||a.y+a.height<=b.y||b.y+b.height<=a.y);
  }
 });
+
+test('long bubbles wrap and clamp inside the visible scene',()=>{
+ const e=new Engine(cleanSave(null));e.birds[0].x=0;e.birds[0].speech={key:'click',text:'这是一句用来验证边缘换行的长台词。'.repeat(3),until:10};const [b]=layoutBubbles(e.birds,320,420,3,18,s=>s.length*18);assert.ok(b.x>=0&&b.x+b.width<=320);assert.ok(b.y>=0);assert.ok(b.lines.length>1);
+});

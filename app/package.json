@@ -1,6 +1,6 @@
 {
   "name": "birdblob",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "private": true,
   "description": "A cozy desktop bird companion.",
   "author": "Birdblob contributors",
@@ -57,12 +57,13 @@
     "electronDist": "node_modules/electron/dist",
     "win": {
       "target": "portable",
-      "artifactName": "Birdblob-${version}-Windows.${ext}",
+      "artifactName": "Birdblob-${version}-Feather-Balance-Windows.${ext}",
       "icon": "electron/icon.ico",
       "signExecutable": false
     },
     "portable": {
-      "requestExecutionLevel": "user"
+      "requestExecutionLevel": "user",
+      "unpackDirName": true
     },
     "extraFiles": [
       {

@@ -19,8 +19,8 @@ app.whenReady().then(async()=>{
      await run(`window.__qaContext({...window.__qaContextValue,x:${x},y:${y}})`);await sleep(50);
      for(const expanded of [false,true]){
       await run(`document.querySelector('.context-more').open=${expanded}`);await sleep(50);
-      const box=await run(`(()=>{const r=document.querySelector('.context-menu').getBoundingClientRect(),s=document.querySelector('.context-status').getBoundingClientRect();return {x:r.x,y:r.y,right:r.right,bottom:r.bottom,statusBottom:s.bottom,meters:document.querySelectorAll('.context-status meter').length}})()`);
-      assert.ok(box.x>=7&&box.y>=7&&box.right<=width-7&&box.bottom<=height-7,JSON.stringify({width,height,language,size,box}));assert.equal(box.meters,4);assert.ok(box.statusBottom<=box.bottom);cases++;
+      const box=await run(`(()=>{const r=document.querySelector('.context-menu').getBoundingClientRect(),s=document.querySelector('.context-status').getBoundingClientRect();return {x:r.x,y:r.y,right:r.right,bottom:r.bottom,statusBottom:s.bottom,footer:[...document.querySelectorAll('.context-manage button')].map(b=>{const r=b.getBoundingClientRect();return {top:r.top,bottom:r.bottom,text:b.textContent}}),meters:document.querySelectorAll('.context-status meter').length}})()`);
+      assert.ok(box.x>=7&&box.y>=7&&box.right<=width-7&&box.bottom<=height-7,JSON.stringify({width,height,language,size,box}));assert.equal(box.meters,4);assert.ok(box.statusBottom<=box.bottom);assert.equal(box.footer.length,2);assert.ok(box.footer.every(b=>b.top>=box.statusBottom&&b.bottom<=box.bottom&&b.text));cases++;
      }
     }
    }

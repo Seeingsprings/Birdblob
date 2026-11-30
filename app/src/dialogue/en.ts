@@ -111,9 +111,6 @@ export default {
     "habitat": [
       "A good place for treasure."
     ],
-    "photo": [
-      "Did you get my treasure?"
-    ]
   },
   "heron": {
     "meet_noisy": ["You are noisy."],
@@ -225,10 +222,6 @@ export default {
     "habitat": [
       "Could stand here all day."
     ],
-    "photo": [
-      "I did not move.",
-      "Still not moving."
-    ]
   },
   "pair": [
     [

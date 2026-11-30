@@ -1,5 +1,4 @@
 {
-  "date": "2026-11-28",
   "reference": [
     {
       "name": "crow",
@@ -32,7 +31,7 @@
   "sprites": [
     {
       "species": "gull",
-      "source": "gull-long-tail-reference-v1.png",
+      "source": "gull-smug-v1.png",
       "frame": [
         96,
         96
@@ -43,7 +42,7 @@
       "bottom": 85,
       "width": 62,
       "height": 46,
-      "opaque": 1362,
+      "opaque": 1360,
       "partialAlpha": 0,
       "colors": 14,
       "baseline": 85,
@@ -57,25 +56,25 @@
       ],
       "facing": "right",
       "occupiedTarget": 1368.45,
-      "areaRatio": 0.8957579743505426,
-      "targetRatio": 0.9952866381672695
+      "areaRatio": 0.8944426175600132,
+      "targetRatio": 0.9938251306222368
     },
     {
       "species": "dove",
-      "source": "dove-long-tail-reference-v1.png",
+      "source": "dove-blank-stare-v1.png",
       "frame": [
         96,
         96
       ],
-      "left": 14,
+      "left": 15,
       "right": 81,
-      "top": 36,
+      "top": 37,
       "bottom": 85,
-      "width": 68,
-      "height": 50,
-      "opaque": 1501,
+      "width": 67,
+      "height": 49,
+      "opaque": 1530,
       "partialAlpha": 0,
-      "colors": 16,
+      "colors": 14,
       "baseline": 85,
       "anchor": [
         48,
@@ -87,8 +86,8 @@
       ],
       "facing": "right",
       "occupiedTarget": 1520.5,
-      "areaRatio": 0.9871752712923381,
-      "targetRatio": 0.9871752712923381
+      "areaRatio": 1.0062479447550148,
+      "targetRatio": 1.0062479447550148
     }
   ]
 }

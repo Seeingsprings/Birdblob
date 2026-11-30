@@ -14,7 +14,7 @@ const blank = () => Buffer.alloc(W * H * CHANNELS);
 const clone = (src) => Buffer.from(src);
 const hex = (s) => [...Buffer.from(s, 'hex'), 255];
 const dark = {crow: hex('16151f'), heron: hex('181b2a'),gull:hex('16151f'),dove:hex('16151f')};
-const anatomy={gull:{foot:hex('d0b46a'),eyeFill:hex('edf0ee')},dove:{foot:hex('a06e79'),eyeFill:hex('d0cbd0')}};
+const anatomy={gull:{foot:hex('d0b46a'),eyeFill:hex('fafbf5'),eye:[62,48,68,50],lid:49},dove:{foot:hex('a06e79'),eyeFill:hex('b5adb1'),eye:[67,44,71,47],lid:46}};
 const pixel = (src, x, y) => src.subarray((y * W + x) * 4, (y * W + x) * 4 + 4);
 function set(dst, x, y, color) {
   if (x < 0 || x >= W || y < 0 || y >= H) return;
@@ -82,17 +82,12 @@ function blink(src, species) {
       coords.forEach(([x, yy]) => set(dst, x, yy, hex('eee0c7')));
       line(dst, left - 1, y, right + 1, y, dark.heron);
     }
-  }else if(species==='gull'){
-    // The photo-inspired eye sits farther forward. Close pupil AND ochre iris,
-    // leaving one relaxed lid rather than a glowing iris below a shut eye.
-    for(let y=47;y<=50;y++)for(let x=63;x<=67;x++)set(dst,x,y,anatomy.gull.eyeFill);
-    line(dst,63,49,67,49,dark.gull);
   }else{
-    // Restrict eyelid pixels to the face; never close the dark neck patch.
-    const eye=[];for(let y=44;y<=48;y++)for(let x=69;x<=73;x++){
-      const p=pixel(src,x,y);if(p[3]&&p[0]+p[1]+p[2]<240)eye.push([x,y]);
-    }
-    if(eye.length){const y=Math.round(eye.reduce((n,p)=>n+p[1],0)/eye.length),left=Math.min(...eye.map(p=>p[0])),right=Math.max(...eye.map(p=>p[0]));eye.forEach(([x,yy])=>set(dst,x,yy,anatomy[species].eyeFill));line(dst,left,y,right,y,dark[species])}
+    // Cover the eye, including the iris and catchlight; the bill and neck
+    // markings are outside this small patch of facial feathers.
+    const {eye:[left,top,right,bottom],eyeFill,lid}=anatomy[species];
+    for(let y=top;y<=bottom;y++)for(let x=left;x<=right;x++)set(dst,x,y,eyeFill);
+    line(dst,left+1,lid,right-1,lid,dark[species]);
   }
   return dst;
 }

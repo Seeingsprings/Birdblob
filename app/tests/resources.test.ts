@@ -16,7 +16,3 @@ test('species atlases share loads, pack masks, preserve hit geometry, retry fail
  hold='heron';const pending=r.ensureSpecies('heron'),rejected=assert.rejects(pending);await new Promise(resolve=>setTimeout(resolve,0));r.dispose();await rejected;assert.equal(r.resourceStats().sheets,0);assert.equal(r.resourceStats().pending,0);
  }finally{Object.assign(globalThis,original)}
 });
-test('frozen screenshots allocate only a requested layer, retain frozen data, and release bitmap storage',async()=>{
- const original={document:globalThis.document,window:globalThis.window};let created=0,draws=0,seen=0;globalThis.window={devicePixelRatio:2} as Window&typeof globalThis;globalThis.document={createElement:()=>{created++;return{width:0,height:0}}} as unknown as Document;
- try{const {freezeScene}=await import('../src/capture/snapshot');const e=new Engine(cleanSave(null)),before=e.birds[0].x;const r={draw(c:HTMLCanvasElement,s:Engine){draws++;seen=s.birds[0].x;c.width=s.width*2;c.height=s.height*2}};const scene=freezeScene(r as never,e);assert.equal(created,0);e.birds[0].x+=100;const c=scene.bubbles;assert.equal(seen,before);assert.equal(scene.bubbles,c);assert.equal(created,1);assert.equal(draws,1);scene.dispose!();assert.equal(c.width,0);assert.equal(c.height,0);assert.throws(()=>scene.plain);assert.equal(created,1)}finally{Object.assign(globalThis,original)}
-});

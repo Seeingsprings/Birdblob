@@ -546,7 +546,7 @@
       "state": "crouch_hold",
       "frames": 2,
       "uniqueFrames": 1,
-      "colors": 14,
+      "colors": 13,
       "partialAlpha": 0,
       "edgePixels": 0,
       "fixedBase": false
@@ -596,7 +596,7 @@
       "state": "hop",
       "frames": 7,
       "uniqueFrames": 3,
-      "colors": 15,
+      "colors": 14,
       "partialAlpha": 0,
       "edgePixels": 0,
       "fixedBase": false
@@ -606,7 +606,7 @@
       "state": "takeoff",
       "frames": 7,
       "uniqueFrames": 7,
-      "colors": 15,
+      "colors": 14,
       "partialAlpha": 0,
       "edgePixels": 0,
       "fixedBase": false
@@ -616,7 +616,7 @@
       "state": "fly",
       "frames": 12,
       "uniqueFrames": 12,
-      "colors": 15,
+      "colors": 14,
       "partialAlpha": 0,
       "edgePixels": 0,
       "fixedBase": false
@@ -626,7 +626,7 @@
       "state": "land",
       "frames": 6,
       "uniqueFrames": 5,
-      "colors": 15,
+      "colors": 14,
       "partialAlpha": 0,
       "edgePixels": 0,
       "fixedBase": false
@@ -646,7 +646,7 @@
       "state": "preen",
       "frames": 6,
       "uniqueFrames": 4,
-      "colors": 14,
+      "colors": 13,
       "partialAlpha": 0,
       "edgePixels": 0,
       "fixedBase": false
@@ -676,7 +676,7 @@
       "state": "pet_happy",
       "frames": 4,
       "uniqueFrames": 3,
-      "colors": 14,
+      "colors": 13,
       "partialAlpha": 0,
       "edgePixels": 0,
       "fixedBase": false
@@ -696,7 +696,7 @@
       "state": "sleep",
       "frames": 2,
       "uniqueFrames": 2,
-      "colors": 14,
+      "colors": 13,
       "partialAlpha": 0,
       "edgePixels": 0,
       "fixedBase": false
@@ -746,7 +746,7 @@
       "state": "crouch_down",
       "frames": 4,
       "uniqueFrames": 4,
-      "colors": 16,
+      "colors": 14,
       "partialAlpha": 0,
       "edgePixels": 0,
       "fixedBase": false
@@ -756,7 +756,7 @@
       "state": "crouch_hold",
       "frames": 2,
       "uniqueFrames": 1,
-      "colors": 16,
+      "colors": 13,
       "partialAlpha": 0,
       "edgePixels": 0,
       "fixedBase": false
@@ -766,7 +766,7 @@
       "state": "stand_up",
       "frames": 4,
       "uniqueFrames": 4,
-      "colors": 16,
+      "colors": 14,
       "partialAlpha": 0,
       "edgePixels": 0,
       "fixedBase": false
@@ -776,7 +776,7 @@
       "state": "idle",
       "frames": 6,
       "uniqueFrames": 2,
-      "colors": 16,
+      "colors": 14,
       "partialAlpha": 0,
       "edgePixels": 0,
       "fixedBase": false
@@ -786,7 +786,7 @@
       "state": "blink",
       "frames": 4,
       "uniqueFrames": 2,
-      "colors": 16,
+      "colors": 14,
       "partialAlpha": 0,
       "edgePixels": 0,
       "fixedBase": false
@@ -796,7 +796,7 @@
       "state": "walk",
       "frames": 6,
       "uniqueFrames": 6,
-      "colors": 16,
+      "colors": 14,
       "partialAlpha": 0,
       "edgePixels": 0,
       "fixedBase": false
@@ -806,7 +806,7 @@
       "state": "hop",
       "frames": 7,
       "uniqueFrames": 3,
-      "colors": 16,
+      "colors": 14,
       "partialAlpha": 0,
       "edgePixels": 0,
       "fixedBase": false
@@ -816,7 +816,7 @@
       "state": "takeoff",
       "frames": 7,
       "uniqueFrames": 7,
-      "colors": 16,
+      "colors": 14,
       "partialAlpha": 0,
       "edgePixels": 0,
       "fixedBase": false
@@ -826,7 +826,7 @@
       "state": "fly",
       "frames": 12,
       "uniqueFrames": 12,
-      "colors": 16,
+      "colors": 14,
       "partialAlpha": 0,
       "edgePixels": 0,
       "fixedBase": false
@@ -836,7 +836,7 @@
       "state": "land",
       "frames": 6,
       "uniqueFrames": 5,
-      "colors": 16,
+      "colors": 14,
       "partialAlpha": 0,
       "edgePixels": 0,
       "fixedBase": false
@@ -846,7 +846,7 @@
       "state": "look_around",
       "frames": 4,
       "uniqueFrames": 3,
-      "colors": 16,
+      "colors": 14,
       "partialAlpha": 0,
       "edgePixels": 0,
       "fixedBase": false
@@ -856,7 +856,7 @@
       "state": "preen",
       "frames": 6,
       "uniqueFrames": 4,
-      "colors": 16,
+      "colors": 14,
       "partialAlpha": 0,
       "edgePixels": 0,
       "fixedBase": false
@@ -866,7 +866,7 @@
       "state": "eat",
       "frames": 6,
       "uniqueFrames": 4,
-      "colors": 16,
+      "colors": 14,
       "partialAlpha": 0,
       "edgePixels": 0,
       "fixedBase": false
@@ -876,7 +876,7 @@
       "state": "call",
       "frames": 5,
       "uniqueFrames": 2,
-      "colors": 16,
+      "colors": 14,
       "partialAlpha": 0,
       "edgePixels": 0,
       "fixedBase": false
@@ -886,7 +886,7 @@
       "state": "pet_happy",
       "frames": 4,
       "uniqueFrames": 3,
-      "colors": 16,
+      "colors": 14,
       "partialAlpha": 0,
       "edgePixels": 0,
       "fixedBase": false
@@ -896,7 +896,7 @@
       "state": "dragged",
       "frames": 12,
       "uniqueFrames": 12,
-      "colors": 16,
+      "colors": 14,
       "partialAlpha": 0,
       "edgePixels": 0,
       "fixedBase": false
@@ -906,7 +906,7 @@
       "state": "sleep",
       "frames": 2,
       "uniqueFrames": 2,
-      "colors": 16,
+      "colors": 14,
       "partialAlpha": 0,
       "edgePixels": 0,
       "fixedBase": false
@@ -916,7 +916,7 @@
       "state": "wake_up",
       "frames": 5,
       "uniqueFrames": 4,
-      "colors": 16,
+      "colors": 14,
       "partialAlpha": 0,
       "edgePixels": 0,
       "fixedBase": false
@@ -926,7 +926,7 @@
       "state": "coo",
       "frames": 6,
       "uniqueFrames": 5,
-      "colors": 16,
+      "colors": 14,
       "partialAlpha": 0,
       "edgePixels": 0,
       "fixedBase": false

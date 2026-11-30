@@ -1,6 +1,6 @@
 import {drawHabitat,drawBubbles} from '../scene/renderer';
 import type { Engine } from '../core/engine';
-import type { AnimationDef, Bird, Manifest, Species } from '../core/types';
+import type { AnimationDef, Bird, Item, Manifest, Species } from '../core/types';
 import {drawPixelItem,itemArt} from './items';
 import {cooFrame} from '../core/coo';
 
@@ -70,27 +70,40 @@ export class SpriteRenderer {
   }
   hitGift(engine:Engine,x:number,y:number){return engine.gifts.find(g=>Math.abs(x-g.x)<22&&y>=g.y-38&&y<=g.y+6)}
   hit(engine:Engine,x:number,y:number){return [...engine.birds].sort((a,b)=>a.surfaceY-b.surfaceY).reverse().find(b=>this.rects(b,engine.scale).some(r=>x>=r.x&&x<r.x+r.width&&y>=r.y&&y<r.y+r.height))}
-  drawBird(ctx:CanvasRenderingContext2D,b:Bird,scale:number){
-    const def=this.definition(b),loaded=this.sheets.get(def.file);if(!loaded)return;
-    ctx.save();ctx.translate(Math.round(b.x),Math.round(b.y));ctx.scale(b.direction*scale,scale);ctx.imageSmoothingEnabled=false;
-    ctx.drawImage(loaded.image,this.frame(b,def)*96,0,96,96,-def.anchor.x,-def.anchor.y,96,96);ctx.restore();
+  drawSprite(ctx:CanvasRenderingContext2D,b:Bird,x:number,y:number,def=this.definition(b)){
+    const loaded=this.sheets.get(def.file);
+    if(loaded)ctx.drawImage(loaded.image,this.frame(b,def)*96,0,96,96,x,y,96,96);
   }
-  draw(canvas:HTMLCanvasElement,engine:Engine,options:{bubbles?:boolean;transparent?:boolean}={}){
+  drawBird(ctx:CanvasRenderingContext2D,b:Bird,scale:number){
+    const def=this.definition(b);
+    ctx.save();ctx.translate(Math.round(b.x),Math.round(b.y));ctx.scale(b.direction*scale,scale);ctx.imageSmoothingEnabled=false;
+    this.drawSprite(ctx,b,-def.anchor.x,-def.anchor.y,def);ctx.restore();
+  }
+  draw(canvas:HTMLCanvasElement,engine:Engine){
     this.drawCount++;const ratio=window.devicePixelRatio||1,w=Math.round(engine.width*ratio),h=Math.round(engine.height*ratio);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
     const ctx=canvas.getContext('2d')!;ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,engine.width,engine.height);ctx.imageSmoothingEnabled=false;
-    if(!(options.transparent??!!window.birdDesktop))drawHabitat(ctx,engine);
-    engine.gifts.forEach(g=>{drawItem(ctx,g.kind,g.x,g.y-5,3,engine.time);pixel(ctx,spark,g.x,g.y-35,1,'#e4c76f')});
-    engine.items.forEach(item=>{if(engine.birds.some(b=>b.targetItem===item.id&&(['carry_item','showoff','pickup_item','fries_pickup','fries_escape'].includes(b.state)||b.state==='eat'&&item.kind==='fries')))return;drawItem(ctx,item.kind,item.x,item.y-4,3,engine.time)});
-    [...engine.birds].sort((a,b)=>a.surfaceY-b.surfaceY).forEach(b=>{
+    drawHabitat(ctx,engine);
+    engine.gifts.forEach(g=>drawGift(ctx,g,engine.time));
+    engine.items.forEach(item=>{if(!engine.birds.some(b=>isCarrying(b,item)))drawItem(ctx,item.kind,item.x,item.y-4,3,engine.time)});
+    orderedBirds(engine).forEach(b=>{
       this.drawBird(ctx,b,engine.scale);
-      const item=engine.items.find(i=>i.id===b.targetItem);if(item&&(['carry_item','showoff','pickup_item','fries_pickup','fries_escape'].includes(b.state)||b.state==='eat'&&item.kind==='fries'))drawItem(ctx,item.kind,b.x+b.direction*(b.species==='gull'?26:25)*engine.scale,b.y-(b.species==='gull'?32:34)*engine.scale,2,engine.time);
+      const item=engine.items.find(i=>isCarrying(b,i));if(item){const {x,y}=carriedPosition(b,engine.scale);drawItem(ctx,item.kind,x,y,2,engine.time)}
     });
-    engine.effects.forEach(e=>{const remain=e.until-engine.time,offset=(1.5-remain)*20;ctx.globalAlpha=Math.min(1,remain*2);if(e.type==='heart')pixel(ctx,heart,e.x,e.y-offset,3,'#bb7f78');else if(e.type==='note')pixel(ctx,['0010','0011','0010','1110','1100'],e.x,e.y-offset,2,'#8b817c');else pixel(ctx,spark,e.x,e.y-offset,3,'#e0ba62');ctx.globalAlpha=1});
-    if(options.bubbles!==false&&engine.settings.bubbles)drawBubbles(ctx,engine);
+    engine.effects.forEach(e=>drawEffect(ctx,e,engine.time));
+    if(engine.settings.bubbles)drawBubbles(ctx,engine);
   }
 }
 const heart=['0110110','1111111','1111111','0111110','0011100','0001000'];
 const spark=['00100','00100','11111','00100','00100'];
+export function orderedBirds(e:Engine){return [...e.birds].sort((a,b)=>a.surfaceY-b.surfaceY)}
+export function isCarrying(b:Bird,item:Item){return b.targetItem===item.id&&(['carry_item','showoff','pickup_item','fries_pickup','fries_escape'].includes(b.state)||b.state==='eat'&&item.kind==='fries')}
+export function carriedPosition(b:Bird,scale:number){return {x:b.x+b.direction*(b.species==='gull'?26:25)*scale,y:b.y-34*scale}}
+export function drawGift(ctx:CanvasRenderingContext2D,g:Engine['gifts'][number],time:number){drawItem(ctx,g.kind,g.x,g.y-5,3,time);pixel(ctx,spark,g.x,g.y-35,1,'#e4c76f')}
+export function effectPosition(e:Engine['effects'][number],time:number){return {x:e.x,y:e.y-(1.5-(e.until-time))*20}}
+export function drawEffect(ctx:CanvasRenderingContext2D,e:Engine['effects'][number],time:number){
+  const {x,y}=effectPosition(e,time);ctx.globalAlpha=Math.max(0,Math.min(1,(e.until-time)*2));
+  if(e.type==='heart')pixel(ctx,heart,x,y,3,'#bb7f78');else if(e.type==='note')pixel(ctx,['0010','0011','0010','1110','1100'],x,y,2,'#8b817c');else pixel(ctx,spark,x,y,3,'#e0ba62');ctx.globalAlpha=1;
+}
 export function pixel(ctx:CanvasRenderingContext2D,pattern:string[],x:number,y:number,scale:number,color:string){ctx.fillStyle=color;pattern.forEach((row,yy)=>[...row].forEach((v,xx)=>{if(v==='1')ctx.fillRect(Math.round(x+(xx-row.length/2)*scale),Math.round(y+(yy-pattern.length)*scale),scale,scale)}))}
 const foodPatterns:Record<string,string[]>={nut:['001110','011111','111111','111111','011110','001100'],berry:['001000','000110','011110','111111','111111','011110'],bug:['0010100','0111110','1111111','0111110','1111111','0010100'],fish:['00110000','01111010','11111110','01111010','00110000'],shrimp:['0011110','0110001','1100010','0101100','0011000']};
 export function drawItem(ctx:CanvasRenderingContext2D,kind:string,x:number,y:number,scale:number,time=0){

@@ -1,6 +1,6 @@
 import {useLayoutEffect,useRef,useState,type ReactNode} from 'react';
 import {menuPosition} from '../menuPosition';
-export function BirdContextMenu({x,y,header,children}:{x:number;y:number;header:ReactNode;children:ReactNode}){
+export function BirdContextMenu({x,y,header,footer,children}:{x:number;y:number;header:ReactNode;footer:ReactNode;children:ReactNode}){
  const ref=useRef<HTMLDivElement>(null),[position,setPosition]=useState({left:8,top:8});
  useLayoutEffect(()=>{
   const node=ref.current!;
@@ -9,5 +9,5 @@ export function BirdContextMenu({x,y,header,children}:{x:number;y:number;header:
   node.querySelector<HTMLButtonElement>('button')?.focus({preventScroll:true});
   return()=>{observer.disconnect();window.removeEventListener('resize',update);window.visualViewport?.removeEventListener('resize',update)};
  },[x,y]);
- return <div ref={ref} className="context-menu frame" data-ui role="dialog" aria-label="Bird" style={position}><div className="context-status">{header}</div><div className="context-actions">{children}</div></div>;
+ return <div ref={ref} className="context-menu frame" data-ui role="dialog" aria-label="Bird" style={position}><div className="context-status">{header}</div><div className="context-actions">{children}</div>{footer}</div>;
 }

@@ -1,4 +1,4 @@
-import type {Engine} from '../core/engine';import {habitatPalettes} from './config';import {layoutBubbles} from './bubbleLayout';
+import type {Engine} from '../core/engine';import {habitatPalettes} from './config';import {layoutBubbles,type BubbleLayout} from './bubbleLayout';
 export function drawHabitat(ctx:CanvasRenderingContext2D,e:Engine){
  const {width:w,height:h}=e,kind=e.settings.habitat;
  const simple=e.settings.background==='sand'?['#e4d8c3','#ddccb1','#96785c','#d3c4a6','#8a826c']:e.settings.background==='night'?['#7d8990','#929b97','#69777a','#778585','#667877']:['#dce3d4','#c6cfb7','#99a48b','#cfd6c0','#839173'];
@@ -14,9 +14,14 @@ export function drawHabitat(ctx:CanvasRenderingContext2D,e:Engine){
  }else{for(let y=8;y<h-28;y+=16)for(let x=8;x<w;x+=16)rect(x,y,4,4,'#cbd5c2')}
  rect(0,e.ground,w,28,p[3]);rect(0,e.ground,w,4,p[2]);
 }
+export function bubbleFont(ctx:CanvasRenderingContext2D,size:number){
+ ctx.font=size+'px "Microsoft YaHei", "PingFang SC", sans-serif';ctx.textBaseline='top';
+}
 export function drawBubbles(ctx:CanvasRenderingContext2D,e:Engine){
- const size=e.settings.uiSize==='large'?18:16;ctx.font=`${size}px "Microsoft YaHei", "PingFang SC", sans-serif`;ctx.textBaseline='top';
- for(const b of layoutBubbles(e.birds,e.width,e.height,e.scale,size,s=>ctx.measureText(s).width)){
+ const size=e.settings.uiSize==='large'?18:16;bubbleFont(ctx,size);
+ for(const b of layoutBubbles(e.birds,e.width,e.height,e.scale,size,s=>ctx.measureText(s).width))drawBubble(ctx,b,size);
+}
+export function drawBubble(ctx:CanvasRenderingContext2D,b:BubbleLayout,size:number){
   // UI curves are deliberately smooth; character raster pixels remain untouched.
   ctx.beginPath();ctx.roundRect(b.x+1,b.y+1,b.width-2,b.height-2,Math.min(15,b.height/3));
   ctx.fillStyle='#fff8e7';ctx.fill();ctx.strokeStyle='#41483e';ctx.lineWidth=2;ctx.stroke();
@@ -24,5 +29,4 @@ export function drawBubbles(ctx:CanvasRenderingContext2D,e:Engine){
   ctx.beginPath();ctx.moveTo(tail-7,bottom-1);ctx.quadraticCurveTo(tail-5,bottom+4,tail+1,bottom+9);ctx.quadraticCurveTo(tail+5,bottom+5,tail+7,bottom-1);
   ctx.fill();ctx.stroke();ctx.fillRect(tail-6,bottom-3,12,4);
   ctx.fillStyle='#464b3f';b.lines.forEach((line,i)=>ctx.fillText(line,b.x+(b.width-ctx.measureText(line).width)/2,b.y+10+i*size*1.6));
- }
 }
