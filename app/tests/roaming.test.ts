@@ -27,7 +27,7 @@ test('high-level pickup releases reservations on drag, switch and removal withou
  }
 });
 test('old saves default to bottom and corrupt new profile fields preserve collections',()=>{
- const collection=collect([],'coin',new Date('2026-01-01'));for(const version of [1,2]){
+ const collection=collect([],'coin');for(const version of [1,2]){
   const d=cleanSave({version,settings:{birds:['crow']},collection,profiles:[{id:'crow',roaming:'bad',perch:{x:NaN,y:1},anchor:{x:-4,y:8}}]});assert.equal(d.profiles![0].roaming,'bottom');assert.equal(d.profiles![0].perch,undefined);assert.deepEqual(d.profiles![0].anchor,{x:0,y:1});assert.deepEqual(d.collection,collection);
  }
 });

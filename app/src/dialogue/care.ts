@@ -211,3 +211,28 @@ export const careLines:Record<Language,Record<Species,Record<CareKind,string[]>>
     }
   }
 };
+
+// Append variants so the native field guide keeps its existing stable IDs.
+const extraCare = {
+ 'zh-CN': {
+  crow:['嘎。你喝水的时候，我看着窗外。','起来走一圈？我数你的脚印。','让我守着屏幕，你去找找远处的光。'],
+  heron:['喝一小口就好。我不急。','坐太久了吗？换个姿势，像我换只脚。','……眨眨眼。我也眨一个。'],
+  gull:['补一口水再出发！','离开椅子转一圈，算你也巡逻了。','看窗外一会儿。天上可宽了。'],
+  dove:['咕。喝点水，再慢慢忙。','动动肩膀？咕，我也抖抖翅膀。','咕……让眼睛停在远处一会儿。']
+ },
+ 'zh-TW': {
+  crow:['嘎。你喝水的時候，我看著窗外。','起來走一圈？我數你的腳印。','讓我守著螢幕，你去找找遠處的光。'],
+  heron:['喝一小口就好。我不急。','坐太久了嗎？換個姿勢，像我換隻腳。','……眨眨眼。我也眨一個。'],
+  gull:['補一口水再出發！','離開椅子轉一圈，算你也巡邏了。','看窗外一會兒。天上可寬了。'],
+  dove:['咕。喝點水，再慢慢忙。','動動肩膀？咕，我也抖抖翅膀。','咕……讓眼睛停在遠處一會兒。']
+ },
+ en: {
+  crow:['Caw. I’ll watch the window while you have a sip.','Take a little walk? I’ll count your steps.','I’ll guard the screen. Find a light in the distance.'],
+  heron:['Just a little sip. I’m in no hurry.','Been sitting a while? Change position. I switch feet.','…Blink a little. I’ll do one too.'],
+  gull:['A sip before we set off!','Take a lap around the chair. It counts as patrol.','Look out the window. There’s a lot of sky today.'],
+  dove:['Coo. Sip some water. The rest can wait.','Roll your shoulders? Coo. I’ll shake my wings.','Coo… let your eyes settle somewhere far away.']
+ }
+} satisfies Record<Language,Record<Species,string[]>>;
+for(const language of Object.keys(extraCare) as Language[])
+ for(const species of Object.keys(extraCare[language]) as Species[])
+  (['water','stretch','eyes'] as const).forEach((kind,index)=>careLines[language][species][kind].push(extraCare[language][species][index]));

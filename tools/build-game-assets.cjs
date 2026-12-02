@@ -1,11 +1,12 @@
 /* Bird.exe production asset exporter. Original character art: assets/birds.
  * Frames below are deterministic pixel animation derived from that artwork,
  * not separately hand-painted images. No antialiasing or new colors are used.
- * Audio is original game synthesis, never a real species recording.
+ * Audio is original offline synthesis (see assets/audio/PROVENANCE.md).
  */
 const fs = require('node:fs');
 const path = require('node:path');
-const sharp=require('./image-module.cjs')();
+const audioOnly = process.argv.includes('--audio-only');
+const sharp = audioOnly ? null : require('./image-module.cjs')();
 const root = path.resolve(__dirname, '..');
 const gameRoot = path.join(root, 'assets/game');
 const audioRoot = path.join(root, 'assets/audio');
@@ -338,7 +339,7 @@ async function spriteAssets() {
     for(let f=0;f<inspect.length;f++)for(let y=0;y<H;y++)inspect[f].copy(grid,((Math.floor(f/columns)*H+y)*W*columns+(f%columns)*W)*4,y*W*4,(y+1)*W*4);
     await sharp(grid,{raw:{width:W*columns,height:H*rows,channels:4}}).resize(W*columns*2,H*rows*2,{kernel:'nearest'}).png().toFile(path.join(root,'assets/animation-source',species+'-motion-preview.png'));
     fs.mkdirSync(path.join(gameRoot, species), {recursive: true});
-    manifest[species] = {name: ({crow:'小黑',heron:'小夜',gull:'小鸥',dove:'咕咕'})[species], animations: {}};
+    manifest[species] = {name: ({crow:'小黑',heron:'夜师傅',gull:'小鸥',dove:'咕咕咕'})[species], animations: {}};
     for (const [state, [frames, fps, loop, next, soundFrames]] of Object.entries(definitions)) {
       validateFrames(species, state, frames, species === 'heron' && state.startsWith('neck_') ? rest : null);
       const file = path.join(gameRoot, species, state + '.png');
@@ -357,7 +358,7 @@ async function spriteAssets() {
   return manifest;
 }
 
-// Seeded noise makes every sound reproducible. All samples are newly synthesized.
+// Seeded noise keeps the synthesized sounds reproducible.
 const RATE = 22050;
 let seed = 0x43524f57;
 const noise = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 0xffffffff * 2 - 1);
@@ -377,19 +378,66 @@ function synth(duration, fn) {
   for (let i = 0; i < data.length; i++) data[i] = fn(i / RATE, duration, i);
   return data;
 }
+function curve(x, points) {
+  for (let i = 1; i < points.length; i++) {
+    const [start, a] = points[i - 1], [end, b] = points[i];
+    if (x <= end) {
+      const t = (x - start) / (end - start);
+      return a + (b - a) * t * t * (3 - 2 * t);
+    }
+  }
+  return points.at(-1)[1];
+}
+function heronVoice(variant) {
+  // Shape one voice through a short rounded opening and a soft closing vowel.
+  const [duration, peak, pitch, accent] = [
+    [.225, .246, [[0, 265], [.21, 308], [.48, 242], [.67, 265], [1, 211]], .60],
+    [.205, .224, [[0, 251], [.19, 278], [.54, 229], [.80, 245], [1, 203]], .46],
+    [.250, .237, [[0, 265], [.18, 301], [.43, 254], [.70, 311], [1, 233]], .67],
+  ][variant - 1];
+  const envelope = [[0, 0], [.075, .80], [.18, 1], [.42, .52], [.59, accent], [.78, .31], [.97, 0], [1, 0]];
+  const vowel = [[0, .34], [.20, 1], [.47, .55], [.63, .86], [1, .26]];
+  const tau = 2 * Math.PI;
+  let phase = 0, breath = 0, localSeed = 0x51554f4b + 2089 * variant;
+  const samples = synth(duration, (t, d) => {
+    const x = t / d;
+    const mouth = curve(x, vowel);
+    phase += tau * curve(x, pitch) * (1 + .012 * Math.sin(tau * 23 * t)) / RATE;
+    localSeed = (Math.imul(localSeed, 1664525) + 1013904223) >>> 0;
+    breath = .8 * breath + .2 * (localSeed / 0xffffffff * 2 - 1);
+    const tone = .67 * Math.sin(phase) + (.20 + .19 * mouth) * Math.sin(2 * phase + .28)
+      + (.14 + .31 * mouth) * Math.sin(3 * phase + .71) + .20 * mouth * Math.sin(4 * phase + 1.27)
+      + .10 * mouth * Math.sin(5 * phase + 1.54) + .042 * mouth * Math.sin(6 * phase + 1.9);
+    return curve(x, envelope) * (tone + .10 * Math.exp(-t / .022) * breath);
+  });
+  const scale = peak / Math.max(...samples.map(Math.abs));
+  return samples.map(sample => sample * scale);
+}
 function callVoice(species, variant) {
   if(species==='dove')return synth(.16+variant*.015,(t,d)=>{const f=330+variant*12,phase=2*Math.PI*(f*t+1.1*Math.sin(t*24));return (Math.sin(phase)+.13*Math.sin(phase*2))*.15*Math.sin(Math.PI*t/d)**1.6});
-  if(species==='gull')return synth(.25+variant*.02,(t,d)=>{const phase=2*Math.PI*((720+variant*28)*t-390*t*t);return (Math.sin(phase)+.24*Math.sin(phase*2.02)+.05*noise())*.13*smoothEnv(t,d)*(.82+.18*Math.sin(t*32))});
-  const crow = species === 'crow', duration = (crow ? .28 : .30) + variant * .035;
-  let lowpass = 0;
-  return synth(duration, (t, d) => {
-    const f = (crow ? 350 : 135) + variant * (crow ? 24 : 8);
-    const wobble = crow ? 3.5 : 1.8;
-    const phase = 2 * Math.PI * (f * t + wobble * Math.sin(t * 38));
-    lowpass = lowpass * .77 + noise() * .23;
-    const voice = Math.sin(phase) + .3 * Math.sin(phase * 2.01) + .12 * Math.sin(phase * 3.02);
-    const syllable = crow ? .65 + .35 * Math.sin(t * 42) ** 2 : 1;
-    return (voice * .12 + lowpass * (crow ? .30 : .13)) * smoothEnv(t, d) * syllable;
+  if (species === 'heron') return heronVoice(variant);
+  const recipes = {
+    crow:  {salt:0x43415721, voices:[[0,.20,390,-88,.132],[.23,.115,352,-76,.080]], rough:.17},
+    gull:  {salt:0x47554c4c, voices:[[0,.132,661,197,.108],[.144,.178,874,-321,.112]], rough:.04},
+  };
+  const recipe = recipes[species];
+  if (!recipe) throw new Error('No synthesized call for ' + species);
+  const pitch = [1, .92, 1.08][variant - 1], length = [1, 1.12, .93][variant - 1];
+  const tau = 2 * Math.PI;
+  let localSeed = recipe.salt + 2089 * variant, breath = 0;
+  const finish = Math.max(...recipe.voices.map(([start, duration]) => (start + duration) * length));
+  return synth(finish + .015, t => {
+    localSeed = (Math.imul(localSeed,1664525) + 1013904223) >>> 0;
+    breath = breath * .82 + (localSeed / 0xffffffff * 2 - 1) * .18;
+    return recipe.voices.reduce((out,[start, duration, frequency, sweep, gain]) => {
+      const x = t - start * length, d = duration * length;
+      if (x <= 0 || x >= d) return out;
+      const envelope = Math.sin(Math.PI * Math.min(1, x / .025, (d - x) / .049) / 2) ** 2 * (1 - .31 * x / d);
+      const phase = tau * pitch * (frequency * x + sweep * x * x / (2 * d)) + .14 * Math.sin(tau * 23 * x);
+      const resonance = .22*Math.sin(phase*3) + .13*Math.sin(phase*2);
+      const tremolo = 1 - recipe.rough * (1 + Math.sin(tau * 37 * x)) * .5;
+      return out + gain * envelope * (tremolo * (Math.sin(phase) + resonance) + recipe.rough * breath);
+    }, 0);
   });
 }
 function noteSound(frequencies, duration, strum = .07) {
@@ -406,18 +454,20 @@ function noiseSound(duration, amplitude, filter = .85) {
 function audioAssets() {
   fs.mkdirSync(audioRoot, {recursive: true});
   const manifest = {sampleRate: RATE, channels: 1, bitsPerSample: 16,
-    source: 'Original game synthesis; not real species recordings.', files: {}};
+    source: 'All clips are original offline game synthesis. See PROVENANCE.md.', files: {}};
   const save = (key, samples, description) => {
     const filename = key.replaceAll('_', '-') + '.wav';
     fs.writeFileSync(path.join(audioRoot, filename), wav(samples));
     const peak = Math.max(...samples.map(Math.abs));
-    manifest.files[key] = {file: '/assets/audio/' + filename, duration: samples.length / RATE, description};
-    validation.audio.push({key, sampleCount: samples.length, duration: samples.length / RATE, peak, clipped: peak >= 1});
+    describe(key, filename, samples.length, peak, description);
   };
-  for (const species of ['crow', 'heron']) for (let i = 1; i <= 3; i++)
-    save(species + '_call_' + i, callVoice(species, i), species === 'crow'
-      ? 'Short soft raspy fictional crow chirp, variation ' + i
-      : 'Quiet low fictional night-heron croak, variation ' + i);
+  function describe(key, filename, sampleCount, peak, description) {
+    manifest.files[key] = {file: '/assets/audio/' + filename, duration: sampleCount / RATE, description};
+    validation.audio.push({key, sampleCount, duration: sampleCount / RATE, peak, clipped: peak >= 1});
+  }
+  const voices = {crow:'Soft raspy double caw',heron:'Rounded quok with a clean onset and soft release',gull:'Bright two-note squeak',dove:'Soft fictional dove voice'};
+  for (const species of ['crow','heron']) for (let i=1;i<=3;i++)
+    save(species+'_call_'+i,callVoice(species,i),voices[species]+', variation '+i);
   // Bird voice duration changes must not change the shared effects' noise seed.
   seed=0x43524f57;for(const originalBase of [.32,.25])for(let variant=1;variant<=3;variant++)for(let n=0;n<Math.round((originalBase+variant*.035)*RATE);n++)noise();
   save('flap', noiseSound(.15, .30, .89), 'Soft feather flutter');
@@ -426,7 +476,7 @@ function audioAssets() {
   save('shiny', noteSound([1046.5, 1318.5, 1568], .46), 'Three-note discovery sparkle');
   save('collect', noteSound([659.3, 987.8, 1318.5], .42, .055), 'Gentle collection confirmation');
   save('pet', noteSound([659.3, 987.8], .32, .08), 'Soft two-note happy response');
-  for(const species of ['gull','dove'])for(let i=1;i<=3;i++)save(species+'_call_'+i,callVoice(species,i),'Soft fictional '+species+' voice, variation '+i);
+  for(const species of ['gull','dove'])for(let i=1;i<=3;i++)save(species+'_call_'+i,callVoice(species,i),voices[species]+', variation '+i);
   save('dove_coo_long',synth(.85,(t,d)=>{
     const phase=2*Math.PI*(310*t-16*t*t+.003*Math.sin(t*12));
     const envelope=Math.max(0,Math.min(1,t/.025,(d-t)/.14));
@@ -436,12 +486,22 @@ function audioAssets() {
 }
 
 (async () => {
+  if (audioOnly) {
+    audioAssets();
+    const file = path.join(gameRoot, 'validation.json');
+    if (fs.existsSync(file)) {
+      const current = JSON.parse(fs.readFileSync(file, 'utf8'));
+      current.audio = validation.audio;
+      fs.writeFileSync(file, JSON.stringify(current, null, 2) + '\n');
+    }
+    console.log('Validated ' + validation.audio.length + ' PCM WAV clips.');
+    return;
+  }
   fs.mkdirSync(gameRoot, {recursive: true});
   await spriteAssets();
   audioAssets();
   fs.writeFileSync(path.join(gameRoot, 'validation.json'), JSON.stringify(validation, null, 2) + '\n');
   fs.writeFileSync(path.join(gameRoot, 'PROVENANCE.md'), `# Bird.exe animation assets\n\nOriginal AI-assisted character designs are preserved in ../birds, including the approved thick-neck tall heron. These sheets are programmatically authored pixel animation derived from those designs: head/neck layer movement, nearest-neighbor deformation, pixel eyelid and foot animation, and wing poses. They are not independent hand-painted frames.\n\nEvery frame is 96 × 96 RGBA, uses binary transparency and at most 18 opaque colors. The anchor is (48, 86). Grounded feet reach row 85; hop/takeoff/flight frames can lift above it. Heron neck-extension frames lock rows 62–95 exactly. The super-extension Easter egg adds six logical pixels of neck height beyond the ordinary tall form, raising the crown from row 10 to row 4 without changing the head size, thick-neck design, lower body or feet. Its 11-frame extension, single-frame hold and reversed 11-frame retraction all fit inside the 96 × 96 canvas without clipping.\n\nManifest entries explicitly describe fps, loop, next and optional soundFrames. Files are project assets and may be redistributed with Bird.exe. No third-party character art was added.\n`);
-  fs.writeFileSync(path.join(audioRoot, 'PROVENANCE.md'), `# Bird.exe original synthesized audio\n\nAll 19 WAV files were synthesized from sine harmonics, seeded noise, envelopes and original note patterns in tools/build-game-assets.cjs. No field recordings, sampled species calls or third-party sound packs were used. The four species’ three variants each are fictional, game-like vocalizations and must not be represented as accurate species recordings.\n\nPCM WAV: 22,050 Hz, mono, 16 bit. Sounds are low in amplitude. The dove sustain lasts 0.85 seconds; rhythm cues use a short-short-long phrase. Apply the application's default 20% master volume and a voice cooldown.\n\nThese original project sound assets may be redistributed as part of Bird.exe.\n`);
   console.log(JSON.stringify({spriteSheets: validation.sprites.length,
     frames: validation.sprites.reduce((n, s) => n + s.frames, 0), sounds: validation.audio.length,
     maxPalette: Math.max(...validation.sprites.map(s => s.colors)),

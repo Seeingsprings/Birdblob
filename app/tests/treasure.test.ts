@@ -3,6 +3,7 @@ import {AmbientTreasure} from '../src/core/ambientTreasure';
 import {cleanCollectionOrder,moveTreasure} from '../src/core/collection';
 import {Engine} from '../src/core/engine';import {cleanSave,loadSave,saveData} from '../src/storage/store';
 import {showcasePose} from '../src/core/showcase';
+import {treasures} from '../src/characters/config';
 const advance=(e:Engine,seconds:number)=>{for(let i=0;i<Math.round(seconds*10);i++)e.tick(.1)};
 
 test('ambient clock uses 300–600 active seconds and freezes when disabled or crowless',()=>{
@@ -39,18 +40,18 @@ test('interrupted ambient treasure can be reclaimed after switch/remove without 
 });
 test('collection order is sanitized, reorderable and persists without changing treasures',()=>{
  const old={version:2,settings:{autoTreasure:false,collectionOrder:['star','invalid','star','coin',null]},collection:[{kind:'coin',count:4,discoveredAt:'2026-01-01T00:00:00.000Z'}]};
- const cleaned=cleanSave(old);assert.equal(cleaned.settings.autoTreasure,false);assert.equal(cleaned.settings.collectionOrder.length,10);assert.deepEqual(cleaned.settings.collectionOrder.slice(0,2),['star','coin']);
+ const cleaned=cleanSave(old);assert.equal(cleaned.settings.autoTreasure,false);assert.equal(cleaned.settings.collectionOrder.length,treasures.length);assert.deepEqual(cleaned.settings.collectionOrder.slice(0,2),['star','coin']);
  const before=structuredClone(cleaned.collection);cleaned.settings.collectionOrder=moveTreasure(cleaned.settings.collectionOrder,'coin','star');assert.equal(cleaned.settings.collectionOrder[0],'coin');
  const memory=new Map<string,string>(),storage={getItem:(k:string)=>memory.get(k)||null,setItem:(k:string,v:string)=>{memory.set(k,v)}};
  assert.ok(saveData(storage,cleaned));assert.deepEqual(loadSave(storage),cleaned);assert.deepEqual(cleaned.collection,before);
- assert.equal(cleanSave(null).settings.autoTreasure,true);assert.equal(cleanCollectionOrder(null).length,10);
+ assert.equal(cleanSave(null).settings.autoTreasure,true);assert.equal(cleanCollectionOrder(null).length,treasures.length);
 });
 
-test('ambient discovery selects all ten equal unseen buckets and claims its shiny ahead of nearby food',()=>{
- const kinds=['coin','marble','cap','clip','key','button','crystal','star','ring','gem'];
- for(let index=0;index<10;index++){
+test('ambient discovery selects all equal unseen buckets and claims its shiny ahead of nearby food',()=>{
+ const kinds=treasures.map(t=>t.id);
+ for(let index=0;index<kinds.length;index++){
   let random=0;const e=new Engine(cleanSave({settings:{birds:['crow'],activity:0}}),()=>random),b=e.birds[0];
-  e.drag(b.id,b.x,b.y);advance(e,301);e.spawn('food','nut',b.x);random=(index+.5)/10;
+  e.drag(b.id,b.x,b.y);advance(e,301);e.spawn('food','nut',b.x);random=(index+.5)/kinds.length;
   e.release(b.id);advance(e,.5);advance(e,.1);const shiny=e.items.find(i=>i.type==='shiny');
   assert.equal(shiny?.kind,kinds[index]);assert.equal(b.targetItem,shiny?.id);assert.equal(b.task,'shiny');
  }

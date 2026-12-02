@@ -11,4 +11,4 @@ for (const folder of ['game','audio','birds','habitats']) {
   cpSync(source,path.join(root,'public/assets',folder),{recursive:true,
     filter:(file)=>!file.includes(path.sep+'source') && !file.endsWith('@8x.png')});
 }
-console.log('Copied character, sprite-sheet and synthesized audio assets.');
+console.log('Copied character, sprite-sheet and audio assets.');

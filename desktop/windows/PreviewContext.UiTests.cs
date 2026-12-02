@@ -1,0 +1,258 @@
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Text.Json.Nodes;
+using Timer = System.Windows.Forms.Timer;
+
+namespace Birdblob.Windows;
+
+internal sealed partial class PreviewContext
+{
+    internal static void TestPanels(string output, Action<bool, string> check)
+    {
+        var store = new SaveFile(Path.Combine(output, "ui-profile-" + Guid.NewGuid().ToString("N")));
+        store.Write(SaveFile.Parse("""
+            {"version":2,"settings":{"birds":[],"language":"en","volume":0.35,"muted":true,"nicknames":{"crow":"Pip"},"collectionOrder":["ring"]},
+             "collection":[{"kind":"ring","count":7,"discoveredAt":"2025-02-03T00:00:00.000Z"}],
+             "bubbleGuide":{"crow":{"heard":[],"affection":true,"celebrated":true}}}
+            """));
+        using var context = new PreviewContext(store, output, []);
+        try
+        {
+            context.ShowBirdhouse();
+            context.birdhouse!.Opacity = 0;
+            var view = context.houseView!;
+            check(!context.TrayMenu().Any(x => x.Text?.StartsWith("Import", StringComparison.Ordinal) == true),
+                "Tray no longer offers an old save import.");
+            check(!view.CollectionShown && view.Selected is null && FindButton(view, "Add a bird ▾").Enabled,
+                "An empty Birdhouse opens with a direct Add a bird button");
+            FindItem(context.InviteChoices(context.InviteToHouse), context.SpeciesName("crow")).Run!();
+            check(context.birds.Count == 1 && view.Selected?.Id == context.birds[0].Motion.Id &&
+                view.Selected.Name == "Pip" && Descendants(view).Any(x => x.Visible && x.Text == view.Selected.Intro) &&
+                Descendants(view).Any(x => x.Visible && x.Text == "Day 1 together"),
+                "Inviting selects the new resident, preserves a custom nickname and shows the introduction");
+            FindItem(FindItem(context.TrayMenu(), "Add a bird").Children!, context.SpeciesName("crow")).Run!();
+            var first = context.birds[0];
+            var second = context.birds[1];
+            context.birdhouse.ClientSize = new Size(PixelUi.Px(context.birdhouse, 420), PixelUi.Px(context.birdhouse, 445));
+            context.OpenBirdhouse(birdId: second.Motion.Id);
+            check(view.Selected?.Id == second.Motion.Id && view.Selected.Name != context.ResidentName(first) &&
+                Descendants(view).OfType<ComboBox>().Any(x => x.Visible && x.SelectedIndex == 1),
+                "The narrow picker and the bird context shortcut select the exact resident");
+            var walk = FindButton(view, "Walk");
+            var removeButton = FindButton(view, "Remove this bird");
+            check(walk.Visible && removeButton.Visible && walk.Parent!.ClientRectangle.Contains(walk.Bounds) &&
+                removeButton.Parent!.ClientRectangle.Contains(removeButton.Bounds) && walk.Top < removeButton.Top &&
+                walk.Parent.Parent is Panel { AutoScroll: true } scroll && scroll.AutoScrollMinSize.Height > scroll.ClientSize.Height &&
+                !Descendants(view).Any(c => c.Text == "More ▾"), "Birdhouse exposes interaction, movement and management on one narrow scrollable page.");
+            Capture(context.birdhouse, "birdhouse-narrow.png");
+            var actionScroll = (Panel)walk.Parent!.Parent!;
+            actionScroll.ScrollControlIntoView(removeButton);
+            Capture(context.birdhouse, "birdhouse-actions.png");
+            var menu = context.BirdMenu(second);
+            check(first.Motion.Species == second.Motion.Species &&
+                menu[0].Heading && menu[0].Text == "Pip · 2" && menu[0].Run is null &&
+                FindItem(menu, "Add a bird").Children?.Count == 4 &&
+                !menu.Any(x => x.Text is "More actions" or "Movement and perching") &&
+                menu.Skip(1).Take(3).Select(x => x.Text).SequenceEqual(["Feed", "Pet", "Call"]) &&
+                menu.Any(x => x.Text == "Walk" && x.Run is not null && x.Children is null),
+                "Right-click identifies the exact resident and exposes actions at the top level.");
+            check(menu.Any(x => x.Text == "Say hello" && x.Run is not null) && FindButton(view, "Say hello").Enabled &&
+                !menu.Any(x => x.Text == "Chat with a nearby bird") && !Descendants(view).Any(x => x.Text == "Chat with a nearby bird"),
+                "The bird menu and Birdhouse keep player greetings without an action for bird-to-bird chat.");
+            var foodMenu = FindItem(menu, "Feed").Children!;
+            check(foodMenu.Any(x => x.Text == "Drop fries") && foodMenu.Any(x => x.Text == "Pick up a fry") && context.Name("heron") == "Master Heron",
+                "Both fry actions are accessible and a bird without a nickname uses its localized default");
+            FindItem(foodMenu, "Pick up a fry").Run!();
+            check(context.lureWindow is { Visible: true } && context.items.Drops.Count == 0, "The feed menu spawns a small, separate fry window.");
+            var fry = context.lureWindow!;
+            var pixel = Math.Max(1, (int)Math.Round(3 * context.display.Dpi));
+            var unit = Math.Max(1, (int)Math.Round(context.display.Dpi));
+            var ink = new Point(fry.ClientSize.Width / 2 + 2 * pixel, fry.ClientSize.Height - 4 * unit - 8 * pixel + 1);
+            // Isolate the hit-test from other pet windows near the taskbar and wait for the layered update.
+            fry.Present(new(context.display.Area.Left + 110 * unit, context.display.Area.Top + 145 * unit), context.clock.Elapsed.TotalSeconds);
+            DwmFlush();
+            var opaqueHit = WindowFromPoint(fry.PointToScreen(ink));
+            var clearHit = WindowFromPoint(fry.PointToScreen(new(1, 1)));
+            var coveredByLockScreen = new StringBuilder(128);
+            GetClassNameW(opaqueHit, coveredByLockScreen, coveredByLockScreen.Capacity);
+            if (opaqueHit == clearHit && coveredByLockScreen.ToString() == "LockScreenBackstopFrame")
+                File.WriteAllText(Path.Combine(output, "ui-desktop-note.txt"),
+                    "The desktop is locked. Skipped only the global WindowFromPoint check; direct mouse messages still test the isolated windows.");
+            else
+                check(opaqueHit == fry.Handle && clearHit != fry.Handle,
+                    $"Native hit testing reaches the opaque fry and passes through transparent pixels (fry {fry.Handle:X}; ink {opaqueHit:X}; clear {clearHit:X}).");
+            SendMouse(fry, 0x201, 1, ink); // Target the test HWND without moving or pressing the physical mouse.
+            check(context.items.Lure?.Held == true, "The fry window routes a left press to the game.");
+            SendMouse(fry, 0x202, 0, fry.PointToClient(new(context.lureScreen.Left - 25, context.lureScreen.Top + 25)));
+            check(context.items.Lure is null && context.items.Drops.Count == 0, "Mouse release outside the selected monitor cancels the lure.");
+            context.RenderItems(context.clock.Elapsed.TotalSeconds);
+            FindItem(foodMenu, "Pick up a fry").Run!();
+            SendMouse(context.lureWindow!, 0x204, 2, ink);
+            context.RenderItems(context.clock.Elapsed.TotalSeconds);
+            check(context.lureWindow is null, "Cancellation disposes the fry window without creating food.");
+
+            const string heardId = "crow/idle/5";
+            var otherId = ItemCatalog.Shared.BubbleEntries("crow").Last(e => e.Hint == "pet").Id;
+            var companyLine = ItemCatalog.Shared.ReplayLine("en", "crow", heardId)!;
+            context.Speak(first.Motion, "idle", line: companyLine); first.PresentSpeech(context.clock.Elapsed.TotalSeconds, []);
+            second.Speak("Interrupted", 5, id: otherId); second.ClearSpeech(); second.PresentSpeech(context.clock.Elapsed.TotalSeconds, []);
+            check(context.bubbleProgress.Count("crow") == 1 && !context.bubbleProgress.Heard("crow", otherId),
+                "A real presented bubble counts, while a cleared bubble from a second same-species resident doesn't.");
+            second.Speak("Second", 5, id: otherId); second.PresentSpeech(context.clock.Elapsed.TotalSeconds, []);
+            second.PresentSpeech(context.clock.Elapsed.TotalSeconds, []);
+            FindButton(view, "Bubble guide").PerformClick();
+            var guide = context.bubblePanel!;
+            var lineList = Descendants(guide).OfType<ListBox>().Single();
+            var total = lineList.Items.Count;
+            check(guide.Visible && Descendants(guide).Any(c => c.Text.StartsWith("Heard 2 / ")) &&
+                lineList.Items.Cast<object>().Any(x => x.ToString()!.StartsWith("Not heard yet.")), "The narrow guide shows earned lines and hints without revealing unheard text.");
+            first.ClearSpeech(); second.ClearSpeech();
+            ClickRow(lineList, 0);
+            check(!first.Speaking && !second.Speaking, "Clicking an unheard row cannot replay a hidden line.");
+            var replayText = ItemCatalog.Shared.ReplayLine("en", "crow", heardId)!.Text;
+            var replayIndex = lineList.FindStringExact($"{replayText}. Everyday interactions · Replay");
+            check(replayIndex >= 0, "The current language appears on an earned replay row.");
+            var historyBefore = context.dialogueHistory.GetValueOrDefault(second.Motion.Id)?.ToArray() ?? [];
+            ClickRow(lineList, replayIndex);
+            second.PresentSpeech(context.clock.Elapsed.TotalSeconds, []);
+            check(second.CurrentSpeech == replayText && !first.Speaking && context.bubbleProgress.Count("crow") == 2 &&
+                (context.dialogueHistory.GetValueOrDefault(second.Motion.Id)?.ToArray() ?? []).SequenceEqual(historyBefore) &&
+                context.bubbleProgress.Affection("crow"),
+                "Clicking an unlocked row replays the exact line on the selected bird without collecting or changing dialogue history.");
+            Capture(context.birdhouse, "bubble-guide.png");
+            second.ClearSpeech();
+            first.Motion.Start("sleep"); second.Motion.Start("sleep");
+            ClickRow(lineList, replayIndex);
+            check(Descendants(guide).Any(c => c.Text == "This bird is busy. Try again when it’s free.") && !first.Speaking && !second.Speaking,
+                "Replay offers a hint instead of waking or interrupting residents.");
+            first.Motion.Start("idle"); second.Motion.Start("idle");
+            Descendants(guide).OfType<CheckBox>().Single().Checked = true;
+            check(lineList.Items.Count == total - 2, "The filter hides heard lines.");
+            FindItem(menu, "Remove this bird").Run!();
+            check(context.birds.SequenceEqual([first]) && store.Load()["profiles"]!.AsArray().Single()!["id"]!.GetValue<string>() == first.Motion.Id,
+                "One menu choice immediately removes the exact same-species resident.");
+            for (var i = context.birds.Count; i < 6; i++) context.Add("crow");
+            check(!FindItem(context.TrayMenu(), "Add a bird (6 of 6)").Enabled && !FindButton(view, "Add a bird ▾").Enabled,
+                "A full flock disables both invitation entry points with the capacity visible");
+            foreach (var bird in context.birds.ToArray()) context.Remove(bird);
+            check(FindItem(context.TrayMenu(), "Add a bird").Enabled, "Tray invitation is available after removing the last bird");
+            Descendants(guide).OfType<CheckBox>().Single().Checked = false;
+            replayIndex = lineList.FindStringExact($"{replayText}. Everyday interactions · Replay");
+            check(replayIndex >= 0, "Clearing the filter restores the earned replay row.");
+            lineList.SelectedIndex = replayIndex;
+            ClickRow(lineList, replayIndex);
+            check(context.birds.Count == 0 && Descendants(guide).Any(c => c.Text == "First bring a bird of this species to the desktop."),
+                "Replay does not invite a missing species.");
+            FindButton(view, "Field notes").PerformClick();
+            check(view.CurrentPage == BirdhouseView.Page.Guide && Descendants(view).Any(c => c.Visible && c.Text == "Little blobs by your side.") &&
+                !Descendants(view).Any(c => c.Text.Contains("Chat with a nearby bird", StringComparison.Ordinal)),
+                "Field notes keep the original slogan and no longer advertise chat.");
+            Capture(context.birdhouse, "birdhouse-field-notes.png");
+            FindButton(view, "Open bubble guide").PerformClick();
+            check(view.CurrentPage == BirdhouseView.Page.Bubbles, "The field notes have a direct link to the existing guide.");
+            FindButton(view, "Crow’s collection").PerformClick();
+            check(context.treasurePanel is { Visible: true } collection &&
+                Descendants(collection).Any(x => x.Text.Contains("Historic finds: 7") && !x.Text.Contains("First found")) &&
+                !FindButton(collection, "Show Crow again").Enabled, "Existing collection is readable in Birdhouse without a live crow");
+            check(new BubbleProgress(store.Load()).Count("crow") == 2, "Removing all birds leaves shared bubble progress in the main save.");
+
+            InDialog(context.ShowSettings, "Birdblob settings", dialog =>
+            {
+                Descendants(dialog).OfType<CheckBox>().Single(x => x.Text == "Show speech bubbles").Checked = false;
+                Descendants(dialog).OfType<SettingsDeck>().Single().OpenSection(4);
+                var before = File.ReadAllText(store.Pathname);
+                InDialog(() => FindButton(dialog, "Reset progress…").PerformClick(), "Reset progress", confirmation =>
+                {
+                    check(confirmation.AcceptButton == confirmation.CancelButton && Descendants(confirmation).Any(x => x.Text.Contains("greeting history")),
+                        "Reset warns what will be cleared and defaults to Cancel.");
+                    confirmation.CancelButton!.PerformClick();
+                });
+                check(File.ReadAllText(store.Pathname) == before && !File.Exists(store.Pathname + ".previous") &&
+                    !Descendants(dialog).Any(x => x.Text == "Save progress"), "Cancelling reset preserves the save and there is no manual save command.");
+                dialog.CancelButton!.PerformClick();
+            });
+            check(SaveFile.Read(store.Load()["settings"], "bubbles", true), "Cancel leaves the bubble setting unchanged");
+            InDialog(context.ShowSettings, "Birdblob settings", dialog =>
+            {
+                Descendants(dialog).OfType<CheckBox>().Single(x => x.Text == "Show speech bubbles").Checked = false;
+                var frequencies = Descendants(dialog).OfType<ComboBox>().ToArray();
+                var food = frequencies.Single(x => x.AccessibleName == "Automatic food");
+                var shiny = frequencies.Single(x => x.AccessibleName == "Automatic shinies");
+                check(food.SelectedIndex == 0 && shiny.SelectedIndex == 2, "Frequency controls show the defaults for an existing save.");
+                food.SelectedIndex = 3;
+                shiny.SelectedIndex = 0;
+                dialog.AcceptButton!.PerformClick();
+            });
+            var savedPreferences = store.Load()["settings"]!.AsObject();
+            check(!SaveFile.Read(savedPreferences, "bubbles", true) && AmbientDrops.Read(savedPreferences, false) == DropFrequency.Frequent &&
+                AmbientDrops.Read(savedPreferences, true) == DropFrequency.Off, "Settings persist the two independent frequencies.");
+            check(context.ReplayBubble("crow", heardId) == "Turn on speech bubbles in Settings.", "Replay respects the saved bubbles setting.");
+
+            var retained = context.data;
+            using (var locked = File.Open(store.Pathname, FileMode.Open, FileAccess.Read, FileShare.Read))
+                check(!context.ResetProgress(report: false) && ReferenceEquals(retained, context.data) && context.Collection.Count == 1,
+                    "A failed replacement leaves memory and the original save intact.");
+            InDialog(context.ShowSettings, "Birdblob settings", dialog =>
+            {
+                Descendants(dialog).OfType<SettingsDeck>().Single().OpenSection(4);
+                InDialog(() => FindButton(dialog, "Reset progress…").PerformClick(), "Reset progress",
+                    confirmation => FindButton(confirmation, "Clear and start over").PerformClick());
+            });
+            var fresh = store.Load();
+            check(context.motions.Select(b => b.Species).SequenceEqual(["crow", "heron"]) && context.motions.All(AwaitsFirstMeeting) &&
+                fresh["collection"]!.AsArray().Count == 0 && fresh["bubbleGuide"] is null && !context.bubbleProgress.Affection("crow") &&
+                fresh["settings"]!["nicknames"] is null && fresh["settings"]!["collectionOrder"] is null && !File.Exists(store.Pathname + ".previous"),
+                "Confirmed reset restores the two introductory residents and wipes progress without creating a copy.");
+            check(SaveFile.Read(fresh["settings"], "language", "") == "en" && SaveFile.Read(fresh["settings"], "volume", 0d) == .35 &&
+                !SaveFile.Read(fresh["settings"], "bubbles", true), "Reset retains the saved language, volume and display preferences.");
+        }
+        finally { context.ExitThread(); }
+
+        static MenuChoice FindItem(IReadOnlyList<MenuChoice> entries, string name) => entries.Single(x => x.Text == name);
+        static Button FindButton(Control root, string label) => Descendants(root).OfType<Button>().First(b => b.Text == label || b.AccessibleName == label);
+        static IEnumerable<Control> Descendants(Control parent) =>
+            parent.Controls.Cast<Control>().SelectMany(x => new[] { x }.Concat(Descendants(x)));
+        static void ClickRow(ListBox list, int index)
+        {
+            list.TopIndex = index;
+            var row = list.GetItemRectangle(index);
+            var at = new Point(row.Left + 10, row.Top + 8);
+            if (!list.ClientRectangle.Contains(at) || list.IndexFromPoint(at) != index)
+                throw new InvalidOperationException($"Guide row {index} is outside its click target: {row} in {list.ClientRectangle} from item {list.TopIndex}.");
+            SendMouse(list, 0x201, 1, at);
+            SendMouse(list, 0x202, 0, at);
+        }
+        void Capture(Form form, string name)
+        {
+            using var frame = new Bitmap(form.ClientSize.Width, form.ClientSize.Height);
+            form.Controls[0].DrawToBitmap(frame, new Rectangle(Point.Empty, frame.Size));
+            frame.Save(Path.Combine(output, name));
+        }
+        static void InDialog(Action open, string name, Action<Form> use)
+        {
+            using var timer = new Timer { Interval = 35 };
+            Exception? error = null;
+            var found = false;
+            timer.Tick += (_, _) =>
+            {
+                if (Application.OpenForms.Cast<Form>().LastOrDefault(f => f.Text == name && f.Visible) is not { } dialog) return;
+                timer.Stop();
+                dialog.Opacity = 0;
+                try { found = true; use(dialog); }
+                catch (Exception exception) { error = exception; dialog.Close(); }
+            };
+            timer.Start();
+            open();
+            if (error is not null) throw new InvalidOperationException($"Could not exercise {name}.", error);
+            if (!found) throw new InvalidOperationException($"Did not open {name}.");
+        }
+    }
+
+    private static void SendMouse(Control control, uint message, nint button, Point client) =>
+        SendMessageW(control.Handle, message, button, (nint)(unchecked((ushort)client.X) | (unchecked((ushort)client.Y) << 16)));
+
+    [DllImport("user32.dll")] private static extern nint WindowFromPoint(Point point);
+    [DllImport("user32.dll")] private static extern nint SendMessageW(nint window, uint message, nint wParam, nint lParam);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassNameW(nint window, StringBuilder text, int capacity);
+    [DllImport("dwmapi.dll")] private static extern int DwmFlush();
+}

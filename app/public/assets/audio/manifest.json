@@ -2,37 +2,37 @@
   "sampleRate": 22050,
   "channels": 1,
   "bitsPerSample": 16,
-  "source": "Original game synthesis; not real species recordings.",
+  "source": "All clips are original offline game synthesis. See PROVENANCE.md.",
   "files": {
     "crow_call_1": {
       "file": "/assets/audio/crow-call-1.wav",
-      "duration": 0.31501133786848073,
-      "description": "Short soft raspy fictional crow chirp, variation 1"
+      "duration": 0.36,
+      "description": "Soft raspy double caw, variation 1"
     },
     "crow_call_2": {
       "file": "/assets/audio/crow-call-2.wav",
-      "duration": 0.35002267573696144,
-      "description": "Short soft raspy fictional crow chirp, variation 2"
+      "duration": 0.40140589569161,
+      "description": "Soft raspy double caw, variation 2"
     },
     "crow_call_3": {
       "file": "/assets/audio/crow-call-3.wav",
-      "duration": 0.3849886621315193,
-      "description": "Short soft raspy fictional crow chirp, variation 3"
+      "duration": 0.33582766439909295,
+      "description": "Soft raspy double caw, variation 3"
     },
     "heron_call_1": {
       "file": "/assets/audio/heron-call-1.wav",
-      "duration": 0.33501133786848075,
-      "description": "Quiet low fictional night-heron croak, variation 1"
+      "duration": 0.22498866213151927,
+      "description": "Rounded quok with a clean onset and soft release, variation 1"
     },
     "heron_call_2": {
       "file": "/assets/audio/heron-call-2.wav",
-      "duration": 0.37002267573696146,
-      "description": "Quiet low fictional night-heron croak, variation 2"
+      "duration": 0.20498866213151928,
+      "description": "Rounded quok with a clean onset and soft release, variation 2"
     },
     "heron_call_3": {
       "file": "/assets/audio/heron-call-3.wav",
-      "duration": 0.4049886621315193,
-      "description": "Quiet low fictional night-heron croak, variation 3"
+      "duration": 0.25002267573696146,
+      "description": "Rounded quok with a clean onset and soft release, variation 3"
     },
     "flap": {
       "file": "/assets/audio/flap.wav",
@@ -66,18 +66,18 @@
     },
     "gull_call_1": {
       "file": "/assets/audio/gull-call-1.wav",
-      "duration": 0.2700226757369614,
-      "description": "Soft fictional gull voice, variation 1"
+      "duration": 0.33700680272108846,
+      "description": "Bright two-note squeak, variation 1"
     },
     "gull_call_2": {
       "file": "/assets/audio/gull-call-2.wav",
-      "duration": 0.29002267573696144,
-      "description": "Soft fictional gull voice, variation 2"
+      "duration": 0.3756462585034014,
+      "description": "Bright two-note squeak, variation 2"
     },
     "gull_call_3": {
       "file": "/assets/audio/gull-call-3.wav",
-      "duration": 0.31002267573696146,
-      "description": "Soft fictional gull voice, variation 3"
+      "duration": 0.3144671201814059,
+      "description": "Bright two-note squeak, variation 3"
     },
     "dove_call_1": {
       "file": "/assets/audio/dove-call-1.wav",

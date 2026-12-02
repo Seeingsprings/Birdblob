@@ -1,0 +1,134 @@
+import {lines} from '../src/dialogue/index';
+import {speciesList} from '../src/characters/config';
+import type {Language, Species} from '../src/core/types';
+import {companyBubbles, retiredBubbles, revisedBaseBubbles, welcomes} from './native-companion-speeches.mts';
+import {idleReflections} from './native-idle-speeches.mts';
+
+const languages: Language[] = ['zh-CN', 'zh-TW', 'en'];
+type Localized = string[];
+type Entry = {id:string; hint:string; text:Localized};
+
+// Ordered by context in the guide. Each mask names the native action that can
+// actually display the line; fallback lines reuse idle IDs and never add entries.
+const common = ['idle','click','repeat','pet','drag','drop','walk','takeoff','fly','crouch','sleep','wake','night_wake','food'];
+const interactions = {
+ crow:['shiny','received','showoff','acquired','duplicate','gift','gift_ack','fries_notice','fries_pickup','fries_lost'],
+ heron:['stare','oneleg','neck','super','retract','fish','food_fish'],
+ gull:['food_fish','fries_notice','fries_pickup','fries_lost'],
+ dove:['coo','echo'],
+} satisfies Record<Species,string[]>;
+const needs = ['food','closeness','exploration','rest'];
+const scheduled = ['morning','midday','evening','care_water','care_stretch','care_eyes',
+ ...['needs','thanks'].flatMap(prefix=>needs.map(key=>`${prefix}_${key}`)), 'content_exploration','content_rest'];
+
+const hints: Record<string,Localized> = {
+ idle:['让小鸟自由活动，等它自己开口。','讓小鳥自由活動，等牠自己開口。','Let the bird roam and speak on its own.'],
+ click:['左键轻点一只醒着的小鸟。','左鍵輕點一隻醒著的小鳥。','Click a bird while it is awake.'],
+ repeat:['快速连续点同一只鸟六下。','快速連續點同一隻鳥六下。','Click the same bird six times quickly.'],
+ pet:['快速点同一只鸟三下，或在右键菜单里选「摸摸」。','快速點同一隻鳥三下，或在右鍵選單裡選「摸摸」。','Click the same bird three times quickly or choose Pet in its menu.'],
+ drag:['按住左键，把小鸟拖起来。','按住左鍵，把小鳥拖起來。','Pick up the bird with the left mouse button.'],
+ drop:['拖起小鸟后松手，等它落脚。','拖起小鳥後放手，等牠落腳。','Let the bird land after a drag.'],
+ walk:['在小鸟的右键菜单选择「走走」。','在小鳥的右鍵選單選擇「走走」。','Choose Walk in the bird’s menu.'],
+ takeoff:['选择「飞一圈」，听它起飞时说什么。','選擇「飛一圈」，聽牠起飛時說什麼。','Choose Fly and watch for the takeoff bubble.'],
+ fly:['选择「飞一圈」，等它飞起来。','選擇「飛一圈」，等牠飛起來。','Choose Fly and wait until it is airborne.'],
+ crouch:['在小鸟的右键菜单选择「蹲一下」。','在小鳥的右鍵選單選擇「蹲一下」。','Choose Crouch in the bird’s menu.'],
+ sleep:['选择「休息一会儿」，等它合上眼睛。','選擇「休息一下」，等牠閉上眼睛。','Choose Rest and wait for it to close its eyes.'],
+ wake:['白天（07:00–19:00）等它醒来，或轻点熟睡的鸟。','白天（07:00–19:00）等牠醒來，或輕點熟睡的鳥。','Between 07:00 and 19:00, wait for it to wake or click it while asleep.'],
+ night_wake:['入夜后或清晨（19:00–07:00）把睡着的小鸟轻轻叫醒。','入夜後或清晨（19:00–07:00）把睡著的小鳥輕輕叫醒。','Between 19:00 and 07:00, click a sleeping bird to wake it.'],
+ food:['喂它小鱼以外、它能吃的食物，等它吃完。','餵牠小魚以外、牠能吃的食物，等牠吃完。','Feed it a suitable food other than fish and wait for it to finish.'],
+ fish:['给夜师傅放一条小鱼，看看它发现时的反应。','給夜師傅放一條小魚，看看牠發現時的反應。','Drop a fish for Master Heron and watch it spot the fish.'],
+ food_fish:['从「喂食」放一条小鱼，等它吃完。','從「餵食」放一條小魚，等牠吃完。','Drop a fish from Feed and wait for it to finish.'],
+ stare:['等夜师傅自己开始发呆。','等夜師傅自己開始發呆。','Wait for Master Heron to stare into space.'],
+ oneleg:['等夜师傅自己单脚站立。','等夜師傅自己單腳站立。','Wait for Master Heron to stand on one leg.'],
+ neck:['右键夜师傅并选择「探头」。','右鍵夜師傅並選擇「探頭」。','Right-click Master Heron and choose Peek.'],
+ super:['选择「超长脖子」，等它伸到最高。','選擇「超長脖子」，等牠伸到最高。','Choose Extra tall and let it reach full height.'],
+ retract:['请夜师傅伸脖子，让它自己缩回来。','請夜師傅伸脖子，讓牠自己縮回來。','Ask Master Heron to stretch, then let it settle.'],
+ shiny:['放一件亮晶晶，留意小黑刚看见宝物的时候。','放一件亮晶晶，留意小黑剛看見寶物的時候。','Drop a shiny and watch Crow spot it.'],
+ received:['多放几次亮晶晶，小黑偶尔会把它当作礼物。','多放幾次亮晶晶，小黑偶爾會把它當作禮物。','Drop a few shinies. Crow may react as if one is a gift.'],
+ showoff:['放一件亮晶晶，等小黑捡起来展示。','放一件亮晶晶，等小黑撿起來展示。','Drop a shiny and watch Crow show it off.'],
+ acquired:['等小黑捡到新宝物，或在收藏里选择「回想捡到它时」。','等小黑撿到新寶物，或在收藏裡選擇「回想撿到它時」。','Let Crow find a new shiny, or choose Replay the discovery on the shelf.'],
+ duplicate:['等小黑捡到已经收藏过的宝物。','等小黑撿到已經收藏過的寶物。','Let Crow pick up a treasure it already knows.'],
+ gift:['多陪小黑捡亮晶晶，它偶尔会送你一件。','多陪小黑撿亮晶晶，牠偶爾會送你一件。','Help Crow find shinies. It sometimes leaves one for you.'],
+ gift_ack:['小黑送出礼物后，点击桌面上的礼物。','小黑送出禮物後，點擊桌面上的禮物。','Click a gift after Crow leaves it on the desktop.'],
+ fries_notice:['拿起一根薯条，或把薯条放在小鸟够得着的地方。','拿起一根薯條，或把薯條放在小鳥搆得到的地方。','Pick up a fry, or drop one where the bird can reach it.'],
+ fries_pickup:['放下薯条，让这只鸟先抢到。','放下薯條，讓這隻鳥先搶到。','Drop the fry closer to this bird so it reaches it first.'],
+ fries_lost:['让小黑和小鸥一起追，松手时把薯条放得离另一只鸟更近。','讓小黑和小鷗一起追，放手時把薯條放得離另一隻鳥更近。','Let Crow and Gull chase. Release the fry nearer the other bird.'],
+ coo:['对斑鸠选择「叫一声」。','對斑鳩選擇「叫一聲」。','Choose Call for a spotted dove.'],
+ echo:['趁斑鸠醒着，连续点两下（间隔不到 0.7 秒），再等它应和。','趁斑鳩醒著，連續點兩下（間隔不到 0.7 秒），再等牠應和。','Tap the awake dove twice, less than 0.7 seconds apart, then wait for its reply.'],
+ first_meeting:['邀请一只这个鸟种的新鸟，等它第一次打招呼。','邀請一隻這個鳥種的新鳥，等牠第一次打招呼。','Invite a new bird of this species and wait for its first hello.'],
+ return_visit:['退出并重新打开应用，等这只鸟欢迎你。','退出並重新開啟應用程式，等牠歡迎你。','Quit and reopen the app, then wait for this bird to welcome you.'],
+ morning:['本地时间 07:00–12:00，留这只鸟在桌面上等问候。','本地時間 07:00–12:00，留這隻鳥在桌面上等問候。','Keep this bird on screen between 07:00 and 12:00 local time.'],
+ midday:['本地时间 12:00–14:00，留这只鸟在桌面上等问候。','本地時間 12:00–14:00，留這隻鳥在桌面上等問候。','Keep this bird on screen between 12:00 and 14:00 local time.'],
+ evening:['本地时间 19:00–24:00，留这只鸟在桌面上等问候。','本地時間 19:00–24:00，留這隻鳥在桌面上等問候。','Keep this bird on screen between 19:00 and midnight local time.'],
+ care_water:['桌面陪伴时留意轮到喝水的提醒，约每半小时轮换主题。','桌面陪伴時留意輪到喝水的提醒，約每半小時輪換主題。','Watch for the water reminder. Topics rotate roughly every half hour.'],
+ care_stretch:['桌面陪伴时留意轮到起身活动的提醒。','桌面陪伴時留意輪到起身活動的提醒。','Watch for the stretch reminder while the birds are on screen.'],
+ care_eyes:['桌面陪伴时留意轮到放松眼睛的提醒。','桌面陪伴時留意輪到放鬆眼睛的提醒。','Watch for a reminder to rest your eyes.'],
+ needs_food:['开启「小鸟意愿」，等它偶尔表示想吃东西。','開啟「小鳥意願」，等牠偶爾表示想吃東西。','Enable Bird intentions and wait for a food request.'],
+ needs_closeness:['开启「小鸟意愿」，等它偶尔表示想被摸摸。','開啟「小鳥意願」，等牠偶爾表示想被摸摸。','Enable Bird intentions and wait for a request for scritches.'],
+ needs_exploration:['开启「小鸟意愿」，等它偶尔表示想出去走走。','開啟「小鳥意願」，等牠偶爾表示想出去走走。','Enable Bird intentions and wait for a request to explore.'],
+ needs_rest:['开启「小鸟意愿」，等它偶尔表示想休息。','開啟「小鳥意願」，等牠偶爾表示想休息。','Enable Bird intentions and wait for a request to rest.'],
+ thanks_food:['开启意愿；等它想吃东西时，喂它并等它吃完。','開啟意願；等牠想吃東西時，餵牠並等牠吃完。','With intentions enabled, feed a bird when it wants food.'],
+ thanks_closeness:['开启意愿；等它想亲近时摸摸它。','開啟意願；等牠想親近時摸摸牠。','With intentions enabled, pet it when it wants company.'],
+ thanks_exploration:['开启意愿；等它想探索时请它走走，等活动结束。','開啟意願；等牠想探索時請牠走走，等活動結束。','With intentions enabled, ask it to walk when it wants to explore.'],
+ thanks_rest:['开启意愿；等它想休息时请它休息，等它自然醒。','開啟意願；等牠想休息時請牠休息，等牠自然醒。','With intentions enabled, ask it to rest when it wants to and let it wake.'],
+ content_exploration:['开启意愿，让它自己完成一次想做的探索。','開啟意願，讓牠自己完成一次想做的探索。','With intentions enabled, let it finish exploring on its own.'],
+ content_rest:['开启意愿，让它自己决定休息，并等它醒来。','開啟意願，讓牠自己決定休息，並等牠醒來。','With intentions enabled, let it choose to rest and wake on its own.'],
+};
+
+const group = (species:Species, event:string) => interactions[species].includes(event) ? 'habits'
+ : ['first_meeting','return_visit','morning','midday','evening'].includes(event) || event.startsWith('care_') ? 'company'
+ : /^(needs|thanks|content)_/.test(event) ? 'intentions' : 'everyday';
+
+export function nativeBubbles() {
+ const catalogue = Object.fromEntries(speciesList.map(s=>[s,[]])) as unknown as Record<Species,Entry[]>;
+ const banks:Record<string,Record<string,string[]>> = {};
+ const seen = new Map<string,string>();
+ const revisions = new Map(Object.entries(revisedBaseBubbles));
+ const add = (species:Species,event:string,id:string,text:Localized) => {
+  const revision = revisions.get(id);
+  if (revision) { text = revision; revisions.delete(id); }
+  if(!hints[event] || text.length !== languages.length || text.some(value=>!value)) throw new Error('Incomplete bubble '+id);
+  // In the source language, the same sentence can serve two contexts (e.g. resume standing).
+  const signature = JSON.stringify([species,text[0]]);
+  const existing = seen.get(signature);
+  if(existing) return existing;
+  seen.set(signature,id);
+  catalogue[species].push({id,hint:event,text});
+  return id;
+ };
+ for(const species of speciesList) {
+  const bank:Record<string,string[]> = banks[species] = {};
+  // The numbering includes retired slots because the IDs are used in saves.
+  const slots:Record<string,number> = {};
+  const append = (event:string, variants:Localized[]) => {
+   if(!bank[event]?.length) throw new Error(`Unknown bubble trigger ${species}/${event}`);
+   bank[event] = bank[event].concat(variants.map(text=>{
+    let id:string;
+    do { id = `${species}/${event}/${++slots[event]}`; } while(retiredBubbles.has(id));
+    if(add(species,event,id,text) !== id) throw new Error(`Duplicate bubble ${id}`);
+    return id;
+   }));
+  };
+  for(const event of [...common,...interactions[species],...scheduled]) {
+   const variants = languages.map(lang=>lines(lang,species,event));
+   if(variants.some(v=>v.length!==variants[0].length)) throw new Error(`Unaligned translations for ${species}/${event}`);
+   slots[event] = variants[0].length;
+   bank[event]=variants[0].flatMap((_,i)=>{
+    const id = `${species}/${event}/${i+1}`;
+    return retiredBubbles.has(id) ? [] : [add(species,event,id,variants.map(v=>v[i]))];
+   });
+  }
+  // A plain idle coo still belongs to the guide, but isn't a protest.
+  if (species === 'dove') bank.repeat = bank.repeat.filter(id => id.startsWith('dove/repeat/'));
+  for (const [event, variants] of Object.entries(welcomes[species])) {
+   slots[event] = variants.length;
+   bank[event] = variants.map((text,i)=>add(species,event,`${species}/${event}/${i+1}`,text));
+  }
+  if(species==='gull') bank.fish=bank.idle; // Keep the original fish-approach fallback, without the new idle-only lines.
+  for (const [event, variants] of Object.entries(companyBubbles[species])) append(event, variants);
+  append('idle',idleReflections[species]);
+ }
+ if(revisions.size) throw new Error(`Unknown revised bubbles: ${[...revisions.keys()].join(', ')}`);
+ const guide = Object.fromEntries(speciesList.map(species=>[species,catalogue[species].map(entry=>({...entry,group:group(species,entry.hint)}))]));
+ return {guide, banks, hints};
+}

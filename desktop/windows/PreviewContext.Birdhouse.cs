@@ -1,0 +1,191 @@
+namespace Birdblob.Windows;
+
+internal sealed partial class PreviewContext
+{
+    private Form? birdhouse;
+    private BirdhouseView? houseView;
+    private TreasurePanel? treasurePanel;
+    private BubbleGuidePanel? bubblePanel;
+
+    private bool LargeUi => SaveFile.Read(Settings, "uiSize", "standard") == "large";
+
+    private void ShowBirdhouse() => OpenBirdhouse();
+
+    private void OpenBirdhouse(bool collection = false, string? birdId = null, bool bubbles = false)
+    {
+        var requestedPage = collection ? BirdhouseView.Page.Collection : bubbles ? BirdhouseView.Page.Bubbles : BirdhouseView.Page.Residents;
+        if (measurementMode && measurementPanel != (collection ? "collection" : bubbles ? "bubble-guide" : "birdhouse")) return;
+        if (birdhouse is { } open)
+        {
+            if (collection || bubbles || birdId is not null) houseView?.ShowPage(requestedPage);
+            if (birdId is not null) houseView?.SelectBird(birdId);
+            if (open.WindowState == FormWindowState.Minimized) open.WindowState = FormWindowState.Normal;
+            open.Activate();
+            return;
+        }
+
+        var size = narrowVisual ? new Size(420, 465) : new Size(725, 485);
+        var panel = PixelUi.Window(T("Birdblob 鸟舍", "Birdblob 鳥舍", "Birdblob birdhouse"), size, display, LargeUi, new(390, 350));
+        panel.Icon = icon;
+        panel.KeyPreview = true;
+        panel.KeyDown += (_, e) =>
+        {
+            if (e.KeyCode != Keys.Escape) return;
+            e.Handled = true; e.SuppressKeyPress = true; panel.Close();
+        };
+        birdhouse = panel;
+        var view = houseView = new BirdhouseView(T, LargeUi, (g, species, x, y, scale) =>
+            sprites.Draw(g, sprites.Definition(species, "idle"), 0, scale, x, y, 1, clock.Elapsed.TotalSeconds));
+        panel.Controls.Add(view);
+        view.AddRequested += button => ShowHouseMenu(button, InviteChoices(InviteToHouse));
+        view.FlockRequested += button => ShowHouseMenu(button, FlockActions());
+        view.RecallRequested += RecallAll;
+        view.SelectionChanged += RefreshGiftButtons;
+        view.PageChanged += ChangeHousePage;
+        view.ActionRequested += UseResidentAction;
+        panel.FormClosed += (_, _) =>
+        {
+            desktopMenu.Close();
+            birdhouse = null; houseView = null; treasurePanel = null; bubblePanel = null;
+        };
+        RefreshBirdhouse(birdId);
+        view.ShowPage(requestedPage);
+        if (measurementMode) ShowMeasurementForm(panel); else panel.Show();
+        RefreshGiftButtons();
+    }
+
+    private void ChangeHousePage()
+    {
+        if (houseView is not { } view) return;
+        if (view.CollectionShown)
+        {
+            if (treasurePanel is null)
+            {
+                treasurePanel = new TreasurePanel(T, () => Collection,
+                    ItemCatalog.Shared.CleanOrder(Settings["collectionOrder"]), SaveCollectionOrder,
+                    () => motions.Any(b => b.Species == "crow"), sprites, () => clock.Elapsed.TotalSeconds, RecallTreasureDiscovery);
+                view.AttachPage(BirdhouseView.Page.Collection, treasurePanel);
+            }
+            treasurePanel.RefreshShelf();
+        }
+        if (view.CurrentPage == BirdhouseView.Page.Bubbles)
+        {
+            if (bubblePanel is null)
+            {
+                bubblePanel = new BubbleGuidePanel(T, Language, SpeciesName, () => bubbleProgress, ReplayBubble, view.Selected?.Species);
+                view.AttachPage(BirdhouseView.Page.Bubbles, bubblePanel);
+            }
+            else bubblePanel.RefreshProgress();
+        }
+        if (view.CurrentPage == BirdhouseView.Page.Guide && !view.HasGuide)
+            view.AttachPage(BirdhouseView.Page.Guide, BuildFieldNotes(view));
+        treasurePanel?.SetActive(view.CollectionShown);
+        RefreshGiftButtons();
+    }
+
+    private void RecallTreasureDiscovery()
+    {
+        if (birds.Find(b => b.Motion.Species == "crow") is not { } crow) return;
+        ShowBirds();
+        Interrupt(crow);
+        Speak(crow.Motion, "acquired");
+    }
+
+    private void RefreshBirdhouse(string? preferredId = null)
+    {
+        if (houseView is not { IsDisposed: false } view) return;
+        var today = lastHouseDay = Today();
+        view.UpdateFlock(birds.Select(bird =>
+        {
+            var species = bird.Motion.Species;
+            var character = ItemCatalog.Shared.Characters[species];
+            var (role, intro) = (character.Role, character.Intro);
+            return new BirdhouseView.Resident(bird.Motion.Id, species, ResidentName(bird), SpeciesName(species),
+                T(role[0], role[1], role[2]), T(intro[0], intro[1], intro[2]), bubbleProgress.Affection(species),
+                CompanionCalendar.Day(bird.Motion.Profile, today));
+        }).ToArray(), preferredId);
+        treasurePanel?.RefreshShelf();
+    }
+
+    private string ResidentName(BirdSpriteWindow bird)
+    {
+        var name = Name(bird.Motion.Species);
+        var sameSpecies = birds.Where(b => b.Motion.Species == bird.Motion.Species).ToList();
+        return sameSpecies.Count > 1 ? $"{name} · {sameSpecies.IndexOf(bird) + 1}" : name;
+    }
+
+    private void InviteToHouse(string species)
+    {
+        var before = birds.Count;
+        Add(species);
+        if (birds.Count <= before || houseView is not { } view) return;
+        view.ShowPage(BirdhouseView.Page.Residents);
+        view.SelectBird(birds[^1].Motion.Id);
+    }
+
+    private void RecallAll()
+    {
+        ShowBirds();
+        foreach (var bird in birds) Recall(bird, persist: false);
+        Save();
+    }
+
+    private void UseResidentAction(BirdhouseView.Resident selected, ResidentActionSpec action, Button button)
+    {
+        if (birds.Find(b => b.Motion.Id == selected.Id) is not { } bird) return;
+        var choice = ResidentChoice(bird, action);
+        if (choice.Children is { } children) ShowHouseMenu(button, children, bird);
+        else if (choice.Enabled) choice.Run?.Invoke();
+    }
+
+    private void AcceptGift(BirdSpriteWindow bird)
+    {
+        if (items.Gifts.FirstOrDefault(g => g.Owner.Id == bird.Motion.Id) is { } pending)
+            items.ReceiveGift(pending.Id);
+        RenderItems(clock.Elapsed.TotalSeconds);
+    }
+
+    private string? ReplayBubble(string species, string id)
+    {
+        if (!bubbleProgress.Heard(species, id) || ItemCatalog.Shared.ReplayLine(Language, species, id) is not { } line)
+            return null;
+        if (!SaveFile.Read(Settings, "bubbles", true))
+            return T("先在设置里打开气泡。", "先在設定裡開啟氣泡。", "Turn on speech bubbles in Settings.");
+        var residents = birds.Where(b => b.Visible && b.Motion.Species == species).ToArray();
+        if (residents.Length == 0)
+            return T("先把这个鸟种请到桌面。", "先把這個鳥種請到桌面。", "First bring a bird of this species to the desktop.");
+        var selectedId = houseView?.Selected?.Id;
+        foreach (var bird in residents.OrderByDescending(b => b.Motion.Id == selectedId))
+        {
+            if (!CanSpeakOnDesktop(bird, "replay")) continue;
+            if (bird.Speak(line.Text, SpeechSeconds(line.Text), channel: "replay")) return null;
+        }
+        return T("小鸟正忙，等它有空再试。", "小鳥正忙，等牠有空再試。", "This bird is busy. Try again when it’s free.");
+    }
+
+    private void RefreshGiftButtons()
+    {
+        if (birdhouse is not { Visible: true } || houseView is not { CurrentPage: BirdhouseView.Page.Residents } view) return;
+        view.ShowGift(view.Selected is { } selected && items.Gifts.Any(g => g.Owner.Id == selected.Id));
+    }
+
+    private void RenameBirdDialog(BirdSpriteWindow bird)
+    {
+        using var dialog = CreatePanel(T("改昵称", "改暱稱", "Rename"), new(430, 205));
+        dialog.FormBorderStyle = FormBorderStyle.FixedDialog;
+        dialog.StartPosition = FormStartPosition.CenterParent;
+        var body = new TableLayoutPanel { ColumnCount = 1, Padding = new(14), Dock = DockStyle.Fill };
+        PixelUi.Stack(body, PixelUi.TextLine(T("同一种鸟会使用这个昵称。", "同一種鳥會使用這個暱稱。", "Birds of this species share this nickname.")));
+        var name = new TextBox { MaxLength = 16, Text = SaveFile.Read(Settings["nicknames"], bird.Motion.Species, ""),
+            AccessibleName = T("昵称", "暱稱", "Nickname") };
+        PixelUi.Stack(body, name);
+        var actions = Row();
+        dialog.AcceptButton = Button(actions, T("保存", "儲存", "Save"), () => dialog.DialogResult = DialogResult.OK);
+        dialog.CancelButton = Button(actions, T("取消", "取消", "Cancel"), () => dialog.DialogResult = DialogResult.Cancel);
+        PixelUi.Stack(body, actions);
+        dialog.Controls.Add(body);
+        PixelUi.Style(dialog);
+        dialog.Shown += (_, _) => name.Focus();
+        if (dialog.ShowDialog(birdhouse) == DialogResult.OK) Rename(bird.Motion.Species, name.Text);
+    }
+}

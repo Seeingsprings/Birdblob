@@ -1,0 +1,267 @@
+namespace Birdblob.Windows;
+
+internal sealed partial class PreviewContext
+{
+    private Companionship company = new();
+    private BubbleProgress bubbleProgress = null!;
+    private readonly Dictionary<string, double> affectionAgainAt = [];
+    private readonly Dictionary<string, Queue<string>> dialogueHistory = [];
+    private readonly Dictionary<string, (double At, string Event)> delayed = [];
+    private readonly Dictionary<string, BirdClicks> clickBursts = [];
+    private double nextSave = 10, userQuietUntil;
+    private bool petMode, settingsVisible;
+    private const double FrameStep = 1d / 30;
+    private DateOnly lastHouseDay;
+
+    private void ResetClickBurst(BirdMotion motion)
+    {
+        if (clickBursts.TryGetValue(motion.Id, out var taps)) taps.Interrupt();
+    }
+
+    private bool Speak(BirdMotion motion, string key, double minimum = 0, ItemCatalog.DialogueLine? line = null)
+    {
+        if (Window(motion) is not { } bird || !SaveFile.Read(Settings, "bubbles", true)) return false;
+        if (!dialogueHistory.TryGetValue(motion.Id, out var history)) dialogueHistory[motion.Id] = history = new(3);
+        line ??= ItemCatalog.Shared.Line(Language, motion.Species, key, itemRandom, history, id => bubbleProgress.Heard(motion.Species, id));
+        if (line is null) return false;
+        var priority = key switch
+        {
+            "idle" or "stare" => 0, "neck" or "retract" => 1,
+            "first_meeting" or "return_visit" or "affection" => 2,
+            "morning" or "midday" or "evening" or "weekday" => 0,
+            _ when key.StartsWith("care_") || key.StartsWith("needs_") => 0,
+            _ when key.StartsWith("thanks_") || key.StartsWith("content_") => 1,
+            _ => 3
+        };
+        return bird.Speak(line.Text, Math.Max(minimum, SpeechSeconds(line.Text)), minimum > 0, priority, minimum, line.Id);
+    }
+
+    private static double SpeechSeconds(string text) => Math.Clamp(2.3 + text.Length * .09, 2.5, 6);
+
+    private void OnSpeechPresented(BirdSpriteWindow bird, string id)
+    {
+        if (id.StartsWith("weekday/", StringComparison.Ordinal))
+        {
+            data[CompanionCalendar.LastWeekday] = id["weekday/".Length..];
+            Save(report: false);
+            return;
+        }
+        var species = bird.Motion.Species;
+        if (id is "affection-unlock" or "affection-pet")
+        {
+            bird.Heart();
+            affectionAgainAt[species] = activeTime + 300;
+            if (id == "affection-unlock" && bubbleProgress.Celebrate(species)) Save(report: false);
+            return;
+        }
+        if (dialogueHistory.TryGetValue(bird.Motion.Id, out var history))
+        {
+            if (history.Count == 3) history.Dequeue();
+            history.Enqueue(id);
+        }
+        var firstMeeting = id.StartsWith($"{species}/first_meeting/", StringComparison.Ordinal) &&
+            bird.Motion.Profile.Remove("welcomePending");
+        if (id.StartsWith($"{species}/return_visit/", StringComparison.Ordinal)) returnPending = false;
+        var heard = bubbleProgress.Observe(species, id);
+        if (heard && bubblePanel is { Visible: true }) bubblePanel.RefreshProgress();
+        var earnedHeart = heard && bubbleProgress.Pending(species);
+        if (earnedHeart) RefreshBirdhouse();
+        if (firstMeeting || earnedHeart) Save(report: false);
+    }
+
+    private bool SpeakAffection(BirdMotion motion, bool first)
+    {
+        var line = motion.Species switch
+        {
+            "crow" => T("最亮的宝物？是你呀，嘎。", "最亮的寶物？是你呀，嘎。", "My brightest treasure? That’s you. Caw."),
+            "heron" => T("……等等，是你。站我旁边吧。", "……等等，是你。站我旁邊吧。", "…Oh, it’s you. Come stand with me."),
+            "gull" => T("一起去码头整点薯条吧", "一起去碼頭整點薯條吧", "Let’s go get fries at the pier together."),
+            _ => T("以前都是自己咕。现在有人听啦。", "以前都是自己咕。現在有人聽啦。", "I used to coo all by myself. Now someone’s listening.")
+        };
+        return Speak(motion, "affection", line: new(first ? "affection-unlock" : "affection-pet", line));
+    }
+
+    private void ConfigureMotion(BirdMotion motion)
+    {
+        motion.NeedsEnabled = SaveFile.Read(Settings, "needsEnabled", false);
+        motion.Activity = Math.Clamp(SaveFile.Read(Settings, "activity", .6), 0, 1);
+        motion.FallStrength = Math.Clamp(SaveFile.Read(Settings, "fallStrength", .5), 0, 1);
+        motion.FallBounce = Math.Clamp(SaveFile.Read(Settings, "fallBounce", .15), 0, 1);
+    }
+
+    private static bool FreeToSpeak(BirdMotion motion, double time) =>
+        motion.State is "idle" or "blink" or "look_around" or "stare" or "one_leg_stand" &&
+        !motion.UserAction && !motion.TaskDriven && !motion.Airborne && motion.BusyUntil <= time;
+
+    private bool CanSpeakOnDesktop(BirdSpriteWindow bird, string? continuing = null) =>
+        !hidden && bird.Visible && bird != cooBird && !bird.GestureInProgress &&
+        (!bird.Speaking || continuing is not null && bird.InSpeechChannel(continuing)) && FreeToSpeak(bird.Motion, activeTime);
+
+    private bool CompanyAvailable(BirdMotion motion) =>
+        !settingsVisible && !desktopMenu.IsOpen && birdhouse?.Visible != true &&
+        Window(motion) is { } bird && bird != menuBird && CanSpeakOnDesktop(bird);
+
+    private void TickMotion(BirdSpriteWindow bird)
+    {
+        var motion = bird.Motion;
+        if (bird.PausesMotion) return;
+        var old = motion.State;
+        var wasTask = motion.TaskDriven;
+        motion.Tick(FrameStep);
+        if (motion.State != old && !wasTask && !motion.TaskDriven)
+        {
+            var ended = old switch
+            {
+                "pet_happy" => 1, "walk" or "hop" or "neck_hold" or "neck_super_hold" => 2,
+                "land" when !motion.DragLanding => 2, "sleep" or "crouch_hold" => 3, _ => -1
+            };
+            if (ended >= 0) company.Complete(motion, ended);
+            var begins = motion.State switch
+            {
+                "walk" or "hop" or "takeoff" or "neck_extend" or "neck_super_extend" => 2,
+                "sleep" or "crouch_down" => 3, _ => -1
+            };
+            if (begins >= 0) company.Begin(motion, begins, motion.UserAction);
+            EntryDialogue(motion);
+        }
+        if (activeTime >= motion.NextSpeech && motion.State is "idle" or "stare" or "one_leg_stand")
+        {
+            if (CompanyAvailable(motion)) Speak(motion, motion.State == "stare" ? "stare" : "idle");
+            motion.NextSpeech = activeTime + 45 + itemRandom.NextDouble() * 75;
+        }
+    }
+
+    private void EntryDialogue(BirdMotion motion)
+    {
+        var key = motion.State switch
+        {
+            "walk" => "walk", "crouch_down" => "crouch", "sleep" => "sleep", "takeoff" => "takeoff", "fly" => "fly",
+            "one_leg_stand" => "oneleg", "stare" => "stare", "neck_extend" or "neck_super_extend" => "neck",
+            "neck_super_hold" => "super", "neck_retract" or "neck_super_retract" => "retract",
+            "idle" when motion.DragLanding => "drop",
+            "wake_up" => DateTime.Now.Hour is < 7 or >= 19 ? "night_wake" : "wake",
+            _ => null
+        };
+        if (key is not null) Speak(motion, key);
+        if (motion.State == "idle") motion.ClearDragLanding();
+    }
+
+    private void Command(BirdSpriteWindow bird, string action)
+    {
+        bird.FinishGesture(true); Interrupt(bird);
+        bird.Motion.Start(action, user: true);
+        var intent = action is "sleep" or "crouch_down" ? 3 :
+            action is "walk" or "hop" or "fly" or "neck_extend" or "neck_super_extend" ? 2 : -1;
+        if (intent >= 0) company.Begin(bird.Motion, intent, user: true);
+        EntryDialogue(bird.Motion);
+    }
+
+    private void SetPetMode(bool value)
+    {
+        petMode = value;
+        foreach (var bird in birds)
+        {
+            bird.FinishGesture(true); ResetClickBurst(bird.Motion); bird.PetMode = value;
+            bird.Cursor = value ? Cursors.Cross : Cursors.Hand;
+        }
+    }
+
+    private void AdvanceCompany(double elapsed)
+    {
+        if (delayed.Count > 0)
+            foreach (var (id, entry) in delayed.ToArray())
+            {
+                if (entry.At > activeTime) continue;
+                delayed.Remove(id);
+                if (motions.Find(b => b.Id == id) is { } bird) Speak(bird, entry.Event);
+            }
+        var canSchedule = !desktopMenu.IsOpen && items.Lure?.Held != true && activeTime >= userQuietUntil && !birds.Any(b => b.GestureInProgress);
+        var bubbles = SaveFile.Read(Settings, "bubbles", true);
+        AdvanceWelcome(canSchedule && bubbles);
+        var companyQuiet = canSchedule && activeTime >= welcomeQuietUntil;
+        if (companyQuiet && bubbles)
+            foreach (var motion in motions)
+                if (bubbleProgress.Pending(motion.Species) && CompanyAvailable(motion) && SpeakAffection(motion, first: true)) break;
+        company.Advance(elapsed, activeTime, motions, SaveFile.Read(Settings, "needsEnabled", false), bubbles,
+            b => companyQuiet && CompanyAvailable(b), SpeakForCompany, LocalNow, data,
+            (species, key) => ItemCatalog.Shared.HasUnheard(species, key, id => bubbleProgress.Heard(species, id)), () => SaveCheckpoint(),
+            SpeakWeekday);
+        if (activeTime >= nextSave)
+        {
+            nextSave = activeTime + 10; SaveCheckpoint();
+        }
+    }
+
+    private DateTime LocalNow() => diagnostics is null || measurementMode ? DateTime.Now : DateTime.Today.AddHours(14);
+    private DateOnly Today() => DateOnly.FromDateTime(LocalNow());
+
+    private void StampCompanions()
+    {
+        var today = Today();
+        var changed = false;
+        foreach (var profile in Profiles) changed |= CompanionCalendar.EnsureJoined(profile!.AsObject(), today);
+        if (changed) Save(report: false);
+    }
+
+    private void RefreshHouseDay()
+    {
+        if (houseView is not { IsDisposed: false }) return;
+        var today = Today();
+        if (today == lastHouseDay) return;
+        lastHouseDay = today;
+        RefreshBirdhouse();
+    }
+
+    private bool SpeakWeekday(BirdMotion bird, DateOnly day)
+    {
+        if (measurementMode || returnPending || motions.Any(AwaitsFirstMeeting) || birds.Any(b => b.Speaking)) return false;
+        var week = day.DayOfWeek;
+        var dayName = "星期" + "日一二三四五六"[(int)week];
+        var days = CompanionCalendar.Day(bird.Profile, day);
+        var message = CompanionCalendar.Milestone(days)
+            ? T($"{dayName}，是我们一起的第 {days} 天呀。", $"{dayName}，是我們一起的第 {days} 天呀。",
+                $"{week}, and day {days} together.")
+            : bird.Species switch
+            {
+                "crow" => T($"{dayName}！今天也分你一点亮晶晶。", $"{dayName}！今天也分你一點亮晶晶。",
+                    $"Happy {week}! I saved you a little sparkle."),
+                "gull" => T($"{dayName}好呀。给你留了最脆的那根。", $"{dayName}好呀。給你留了最脆的那根。",
+                    $"Happy {week}! I saved you the crispiest fry."),
+                "heron" => T($"{dayName}了。来，在我旁边站一会儿。", $"{dayName}了。來，在我旁邊站一會兒。",
+                    $"It’s {week}. Come stand with me for a bit."),
+                _ => T($"{dayName}呀。今天我们可以慢慢来，咕。", $"{dayName}呀。今天我們可以慢慢來，咕。",
+                    $"It’s {week}. We can take it slow. Coo.")
+            };
+        return Speak(bird, "weekday", line: new("weekday/" + CompanionCalendar.Key(day), message));
+    }
+    private bool SpeakForCompany(BirdMotion bird, string key, double minimum) => Speak(bird, key, minimum);
+    private bool SaveCheckpoint(bool report = false)
+    {
+        foreach (var motion in motions) motion.Remember();
+        return Save(report);
+    }
+
+    private bool returnPending;
+    private double nextWelcomeCheck = 1, welcomeQuietUntil = 6;
+
+    private static bool AwaitsFirstMeeting(BirdMotion motion) => SaveFile.Read(motion.Profile, "welcomePending", false);
+
+    private void AdvanceWelcome(bool canSchedule)
+    {
+        if (!canSchedule || measurementMode || activeTime < nextWelcomeCheck) return;
+        nextWelcomeCheck = activeTime + .5;
+        var introductions = motions.Where(AwaitsFirstMeeting).ToArray();
+        if (!returnPending && introductions.Length == 0) return;
+        if (birds.Any(b => b.Speaking)) return;
+        var key = introductions.Length > 0 ? "first_meeting" : "return_visit";
+        var catalog = ItemCatalog.Shared;
+        var motion = introductions.Length > 0 ? introductions.FirstOrDefault(CompanyAvailable) :
+            motions.Where(CompanyAvailable).OrderByDescending(b => catalog.HasUnheard(b.Species, key, bubbleProgress.Heard))
+                .ThenBy(_ => itemRandom.Next()).FirstOrDefault();
+        if (motion is null) return;
+        var line = catalog.Line(Language, motion.Species, key, itemRandom, heard: bubbleProgress.Heard);
+        if (line is null || !Speak(motion, key, line: line)) return;
+        nextWelcomeCheck = activeTime + SpeechSeconds(line.Text) + .4;
+        welcomeQuietUntil = activeTime + 30;
+    }
+}

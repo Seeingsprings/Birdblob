@@ -1,7 +1,10 @@
-# Bird.exe original synthesized audio
+# Birdblob audio
 
-All 19 WAV files were synthesized from sine harmonics, seeded noise, envelopes and original note patterns in tools/build-game-assets.cjs. No field recordings, sampled species calls or third-party sound packs were used. The four species’ three variants each are fictional, game-like vocalizations and must not be represented as accurate species recordings.
+All 19 WAV files are original offline synthesis. Regenerate them from `tools/build-game-assets.cjs` with `--audio-only`. This version uses no recorded birds or other samples.
 
-PCM WAV: 22,050 Hz, mono, 16 bit. Sounds are low in amplitude. The dove sustain lasts 0.85 seconds; rhythm cues use a short-short-long phrase. Apply the application's default 20% master volume and a voice cooldown.
+- Crow: a short, rounded double caw with a little rasp.
+- Night heron: a short, round quok with a clear onset, playful pitch bends and a soft release.
+- Gull: a light two-note squeak that rises and falls.
+- Dove: the original short and sustained coos remain, including the two short notes and one 0.85-second long note.
 
-These original project sound assets may be redistributed as part of Bird.exe.
+Each bird has three short call variations. The files are mono 16-bit PCM WAV at 22,050 Hz. The default master volume remains 20%; the voice cooldown and shared effects are unchanged.

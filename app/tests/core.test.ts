@@ -40,14 +40,14 @@ test('clicks and petting override sleep and do not pile up bubbles',()=>{
 test('resizing preserves relative positions instead of piling birds at one edge',()=>{
   const e=make();e.resize(350,420);assert.ok(Math.abs(e.birds[0].x-e.birds[1].x)>140);for(const b of e.birds){e.resize(210,200);e.drag(b.id,10,10);assert.ok(b.y<=e.ground)}
 });
-test('treasure deduplication preserves first discovery without growing duplicate counts',()=>{
-  const first=new Date('2026-11-25T01:00:00Z'),second=new Date('2026-11-26T01:00:00Z');let c=collect([],'key',first);c=collect(c,'key',second);assert.equal(c.length,1);assert.equal(c[0].count,1);assert.equal(c[0].discoveredAt,first.toISOString());assert.deepEqual(collect(c,'invalid',second),c);
+test('new treasure entries have no timestamp and duplicates do not change them',()=>{
+  const c=collect([],'key');assert.deepEqual(c,[{kind:'key',count:1}]);assert.equal(collect(c,'key'),c);assert.equal(collect(c,'invalid'),c);
 });
 test('storage recovers from corrupt JSON and sanitizes untrusted persisted settings',()=>{
-  assert.deepEqual(loadSave({getItem:()=>'{broken'}),cleanSave(null));const data=cleanSave({settings:{scale:999,volume:NaN,activity:-2,language:'invalid',birds:['dinosaur'],nicknames:{crow:'x'.repeat(80)}},collection:[{kind:'coin',count:2,discoveredAt:'bad date'}]});assert.equal(data.settings.scale,4);assert.equal(data.settings.volume,.2);assert.equal(data.settings.activity,0);assert.equal(data.settings.language,'zh-CN');assert.equal(data.settings.nicknames.crow.length,16);assert.equal(data.collection.length,0);assert.ok(data.settings.birds.length);
+  assert.deepEqual(loadSave({getItem:()=>'{broken'}),cleanSave(null));const data=cleanSave({settings:{scale:999,volume:NaN,activity:-2,language:'invalid',birds:['dinosaur'],nicknames:{crow:'x'.repeat(80)}},collection:[{kind:'coin',count:2,discoveredAt:'bad date'}]});assert.equal(data.settings.scale,4);assert.equal(data.settings.volume,.2);assert.equal(data.settings.activity,0);assert.equal(data.settings.language,'zh-CN');assert.equal(data.settings.nicknames.crow.length,16);assert.deepEqual(data.collection,[{kind:'coin',count:2}]);assert.ok(data.settings.birds.length);
 });
 test('settings, names, species and treasures round-trip; storage failure is recoverable',()=>{
-  const map=new Map<string,string>(),storage={getItem:(k:string)=>map.get(k)||null,setItem:(k:string,v:string)=>{map.set(k,v)}};const e=make();e.setSettings({muted:true,nicknames:{...e.settings.nicknames,crow:'小煤球',heron:'小夜'}});e.collection=collect([],'star',new Date());const data={version:1 as const,settings:e.settings,collection:e.collection};assert.ok(saveData(storage,data));assert.ok(map.has(STORAGE_KEY));assert.deepEqual(loadSave(storage),cleanSave(data));assert.equal(saveData({setItem:()=>{throw Error('quota')}},data),false);
+  const map=new Map<string,string>(),storage={getItem:(k:string)=>map.get(k)||null,setItem:(k:string,v:string)=>{map.set(k,v)}};const e=make();e.setSettings({muted:true,nicknames:{...e.settings.nicknames,crow:'小煤球',heron:'小夜'}});e.collection=collect([],'star');const data={version:1 as const,settings:e.settings,collection:e.collection};assert.ok(saveData(storage,data));assert.ok(map.has(STORAGE_KEY));assert.deepEqual(loadSave(storage),cleanSave(data));assert.equal(saveData({setItem:()=>{throw Error('quota')}},data),false);
 });
 test('manifest contains valid completion targets, sound triggers and real frame counts',()=>{
   for(const [species,character]of Object.entries(manifest))for(const [state,anim]of Object.entries(character.animations)){

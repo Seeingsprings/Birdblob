@@ -427,7 +427,7 @@
     }
   },
   "heron": {
-    "name": "小夜",
+    "name": "夜师傅",
     "animations": {
       "crouch_down": {
         "file": "/assets/game/heron/crouch_down.png",
@@ -1163,7 +1163,7 @@
     }
   },
   "dove": {
-    "name": "咕咕",
+    "name": "咕咕咕",
     "animations": {
       "crouch_down": {
         "file": "/assets/game/dove/crouch_down.png",

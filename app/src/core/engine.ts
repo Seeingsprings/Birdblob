@@ -252,7 +252,7 @@ export class Engine {
     if(state==='carry_item'){this.enter(b,'showoff');this.say(b,'showoff');return}
     if(state==='showoff'){
       const item=this.items.find(i=>i.id===b.targetItem),duplicate=!!item&&this.collection.some(t=>t.kind===item.kind);
-      if(item){if(this.settings.needsEnabled)this.needs.complete(b,'exploration',item.origin!=='ambient');this.collection=collect(this.collection,item.kind,this.now());this.items=this.items.filter(i=>i.id!==item.id);this.sound('collect');this.effects.push({id:++this.counter,type:'sparkle',x:b.x,y:b.y-30*this.scale,until:this.time+1.5});this.persist()}
+      if(item){if(this.settings.needsEnabled)this.needs.complete(b,'exploration',item.origin!=='ambient');this.collection=collect(this.collection,item.kind);this.items=this.items.filter(i=>i.id!==item.id);this.sound('collect');this.effects.push({id:++this.counter,type:'sparkle',x:b.x,y:b.y-30*this.scale,until:this.time+1.5});this.persist()}
       const gift=!!item&&this.random()<.15&&this.time>=(b.nextGift??0)&&!this.gifts.length;this.cancelTask(b);if(item)this.say(b,duplicate?'duplicate':'acquired');if(gift){b.nextGift=this.time+180;this.gifts.push({id:'gift-'+(++this.counter),owner:b.id,kind:item!.kind,x:limit(b.x+b.direction*45,this.margin,this.width-this.margin),y:b.surfaceY,until:this.time+60});this.enter(b,'gift_item');this.say(b,'gift');return}
     }
     if(state==='eat'){const eaten=this.items.find(i=>i.id===b.targetItem);if(eaten){if(this.settings.needsEnabled)this.needs.complete(b,'food',eaten.origin!=='ambient');this.persist()}const food=eaten?.kind;this.items=this.items.filter(i=>i.id!==b.targetItem);this.cancelTask(b);this.say(b,food==='fish'?'food_fish':'food');this.sound('pet')}

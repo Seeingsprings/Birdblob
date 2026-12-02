@@ -1,0 +1,57 @@
+using System.Security.Cryptography;
+using System.Text;
+
+namespace Birdblob.Windows;
+
+internal static class Program
+{
+    [STAThread]
+    private static int Main(string[] args)
+    {
+        Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
+        Application.EnableVisualStyles();
+        Application.SetCompatibleTextRenderingDefault(false);
+        var diagnostics = args.Select(a => Value(a, "diagnostics-dir")).FirstOrDefault(a => a is not null);
+        try
+        {
+            if (diagnostics is not null) { diagnostics = Path.GetFullPath(diagnostics); Directory.CreateDirectory(diagnostics); }
+            if (args.Contains("--self-test"))
+            {
+                if (diagnostics is null) throw new ArgumentException("--self-test requires --diagnostics-dir.");
+                SelfTests.Run(diagnostics);
+                return 0;
+            }
+            var directory = diagnostics is null
+                ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Birdblob Native")
+                : Path.Combine(diagnostics, "profile");
+            var scope = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(directory.ToUpperInvariant())));
+            using var mutex = new Mutex(true, "Local\\Birdblob.NativePreview." + scope, out var first);
+            if (!first)
+            {
+                if (!args.Contains("--restart-wait")) return 2;
+                try { if (!mutex.WaitOne(TimeSpan.FromSeconds(12))) return 2; }
+                catch (AbandonedMutexException) { /* The previous owner exited as expected. */ }
+            }
+
+            var save = new SaveFile(directory);
+            if (diagnostics is not null)
+                Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
+            using var context = new PreviewContext(save, diagnostics, args);
+            try { Application.Run(context); }
+            finally { mutex.ReleaseMutex(); }
+            return 0;
+        }
+        catch (Exception error)
+        {
+            if (diagnostics is not null) File.WriteAllText(Path.Combine(diagnostics, "error.txt"), error.ToString());
+            else MessageBox.Show(error.Message, "Birdblob Native Preview", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return 1;
+        }
+    }
+
+    internal static string? Value(string arg, string option)
+    {
+        var prefix = "--" + option + "=";
+        return arg.StartsWith(prefix, StringComparison.Ordinal) ? arg[prefix.Length..] : null;
+    }
+}

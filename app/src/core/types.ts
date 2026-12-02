@@ -15,7 +15,7 @@ export interface Settings {
   autoTreasure:boolean; collectionOrder:string[]; careReminders:boolean; needsEnabled:boolean;
   fallStrength:number;fallBounce:number;
 }
-export interface Treasure { kind:string; count:number; discoveredAt:string }
+export interface Treasure { kind:string; count:number; discoveredAt?:string }
 export type IntentionKey='food'|'closeness'|'exploration'|'rest';
 export type Intentions=Record<IntentionKey,number>;
 export interface BirdProfile {id:string;species:Species;intentions:Intentions;roaming:RoamingMode;perch?:Point;anchor?:Point;greetings?:GreetingMarks}

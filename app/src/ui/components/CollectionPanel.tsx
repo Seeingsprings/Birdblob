@@ -47,7 +47,6 @@ export function CollectionPanel({collection,order,language,renderer,crow,onOrder
    <h3>{name(item)}</h3>
    {found.count>1&&<p className="fine-print">{label('历史拾取记录：','歷史拾取紀錄：','Historic finds: ')}{found.count}{label(' 次（保留旧版记录）',' 次（保留舊版紀錄）',' (preserved from earlier versions)')}</p>}
    <p>{label(item.note,item.noteTw,item.noteEn)}</p>
-   <p className="fine-print">{label('第一次发现：','第一次發現：','First found: ')}{new Date(found.discoveredAt).toLocaleDateString(language)}</p>
    <div className="collection-actions"><button type="button" disabled={index<=0} onClick={()=>move(-1)}>{label('向前移动','向前移動','Move earlier')}</button><button type="button" disabled={index>=order.length-1} onClick={()=>move(1)}>{label('向后移动','向後移動','Move later')}</button></div>
   </section>:<p className="fine-print">{label('放一件亮晶晶，或等小黑带回一次小发现。','放一件亮晶晶，或等小黑帶回一次小發現。','Drop a shiny, or wait for crow to discover one.')}</p>}
   <div className="collection-preview" ref={preview}><canvas ref={canvas} width="320" height="200" aria-label={label('独立宝物展示预览','獨立寶物展示預覽','Treasure presentation preview')}/>

@@ -3,7 +3,7 @@ import {Engine} from '../src/core/engine';import {cleanSave,saveData,loadSave,co
 const {DesktopPresence}=createRequire(import.meta.url)('../electron/presence.cjs');
 
 test('removing the last bird preserves an intentional empty save and global data',()=>{
- const e=new Engine(cleanSave(null));e.collection=collect([],'coin',new Date('2026-01-01T00:00:00Z'));e.settings.muted=true;
+ const e=new Engine(cleanSave(null));e.collection=collect([],'coin');e.settings.muted=true;
  const oldIds=e.birds.map(b=>b.id),voices:string[]=[];e.onSound=s=>{if(s.name==='forget_voice')voices.push(s.voice!)};
  e.spawn('food','nut',100);e.effects.push({id:1,type:'heart',x:0,y:0,until:20});
  for(const id of oldIds)e.removeBird(id);
