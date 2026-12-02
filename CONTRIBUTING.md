@@ -1,13 +1,13 @@
 # 参与 Birdblob
 
-本项目的目标是安静、轻量、没有养成压力的陪伴。改动保持 Web 与 Windows 的共享行为一致；原生原型独立，迁移另行讨论。
+本项目的目标是安静、轻量、没有养成压力的陪伴。Windows 正式版位于 `desktop/windows`，Web 版位于 `app`。两边共享图集和部分道具、台词数据。
 
-1. 在 app 运行 npm ci、npm run build、npm test、npm run check。
+1. 改 Web 时在 `app` 运行 `npm ci`、`npm run build`、`npm test`、`npm run check`。改 Windows 时按 [Windows 文档](desktop/windows/README.md) 构建到独立目录，再运行自检。
 2. 改素材时运行 node tools/validate-game-assets.cjs；保持像素网格、色数、透明度和基线。
 3. 新交互覆盖中断、隐藏、移除鸟、旧存档和三种语言；不擅自增加惩罚、每日任务或离线消耗。
 4. 用独立测试存档测试透明穿透与真实点击；渲染器事件不能代替 Windows 原生鼠标测试。
 5. 一个提交处理一个目的，描述玩家能观察到的变化和实际验证结果。新文案同时提供简体、繁体、英文。
 
-报告问题请提供版本、Windows版本、缩放和显示器数量、操作步骤、预期及实际结果。输入诊断仅在 --input-diagnostics 参数下开启，记录本应用鼠标/焦点时序；分享前可先查看日志。不需要提供个人存档或桌面截图。
+报告问题请提供应用和 Windows 版本、缩放和显示器数量、操作步骤、预期及实际结果。不需要提供个人存档或桌面截图。
 
-公开准备脚本只生成新的源码快照，不改写现有 Git 历史，也不创建或推送远程仓库。
+EXE 和临时输出不进 Git；面向玩家的包放在 GitHub Releases，包里保留项目和运行时许可。

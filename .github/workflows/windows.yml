@@ -20,6 +20,8 @@ jobs:
         working-directory: app
       - run: npm run check
         working-directory: app
+      - run: node --import tsx tools/export-native-items.mts --check
+        working-directory: app
       - run: node tools/validate-game-assets.cjs
       - run: node tools/build-offline.mjs
         working-directory: app
@@ -30,5 +32,16 @@ jobs:
           dotnet-version: '10.0.x'
       - run: dotnet build prototypes/windows-native/Birdblob.NativePrototype.csproj -c Release -o output/native-prototype
       - run: dotnet output/native-prototype/Birdblob.NativePrototype.dll --self-test
-      - run: npm run desktop:build
-        working-directory: app
+      - name: Build and self-test Birdblob for Windows
+        shell: pwsh
+        run: |
+          ./desktop/windows/publish-preview.ps1 -OutputDirectory output/native-ci
+          $exe = (Resolve-Path output/native-ci/Birdblob.NativePreview.exe).Path
+          $qa = Join-Path $PWD 'output/native-ci-self-test'
+          $test = Start-Process -FilePath $exe -ArgumentList @('--self-test', ('"--diagnostics-dir=' + $qa + '"')) -Wait -PassThru
+          if (Test-Path (Join-Path $qa 'self-test-results.json')) {
+            Get-Content (Join-Path $qa 'self-test-results.json')
+          }
+          if ($test.ExitCode -ne 0 -or !(Test-Path (Join-Path $qa 'self-test-results.json'))) {
+            throw "Birdblob self-test failed (exit code $($test.ExitCode))."
+          }

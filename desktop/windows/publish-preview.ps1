@@ -9,4 +9,21 @@ if ($LASTEXITCODE -ne 0) { throw "Native preview publish failed ($LASTEXITCODE).
 Copy-Item -LiteralPath (Join-Path $previewRoot 'LICENSE') -Destination (Join-Path $previewOut 'LICENSE.Birdblob.txt')
 Copy-Item -LiteralPath (Join-Path $previewRoot 'THIRD-PARTY-NOTICES.md') -Destination $previewOut
 Copy-Item -LiteralPath (Join-Path $previewRoot 'ASSETS.md') -Destination $previewOut
+$assets = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot 'obj/project.assets.json') | ConvertFrom-Json -AsHashtable
+$downloads = $assets.project.frameworks.Values | ForEach-Object { $_.downloadDependencies }
+foreach ($runtime in @('Microsoft.NETCore.App.Runtime.win-x64', 'Microsoft.WindowsDesktop.App.Runtime.win-x64')) {
+    $dependency = $downloads | Where-Object { $_.name -eq $runtime } | Select-Object -First 1
+    if (!$dependency -or $dependency.version -notmatch '^\[([^,]+),') {
+        throw "Could not find the restored version of $runtime."
+    }
+    $packagePath = Join-Path $runtime.ToLowerInvariant() $Matches[1]
+    $package = $assets.packageFolders.Keys | ForEach-Object { Join-Path $_ $packagePath } |
+        Where-Object { Test-Path -LiteralPath $_ -PathType Container } | Select-Object -First 1
+    if (!$package) { throw "Could not find the restored package $packagePath." }
+    $notices = Get-ChildItem -LiteralPath $package -File | Where-Object Name -match '^(LICENSE(\.TXT)?|THIRD-PARTY-NOTICES\.TXT)$'
+    if (!$notices) { throw "No license files in $packagePath." }
+    $target = Join-Path $previewOut "dotnet-licenses/$runtime"
+    New-Item -ItemType Directory -Path $target -Force | Out-Null
+    Copy-Item -LiteralPath $notices.FullName -Destination $target
+}
 Get-FileHash -LiteralPath (Join-Path $previewOut 'Birdblob.NativePreview.exe') -Algorithm SHA256

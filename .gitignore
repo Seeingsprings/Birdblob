@@ -1,4 +1,4 @@
-# Node / Vite / Electron dependencies and generated output
+# Node / Vite / .NET dependencies and generated output
 node_modules/
 dist/
 build/

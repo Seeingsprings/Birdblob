@@ -139,9 +139,10 @@ internal sealed partial class PreviewContext
             Descendants(guide).OfType<CheckBox>().Single().Checked = false;
             replayIndex = lineList.FindStringExact($"{replayText}. Everyday interactions · Replay");
             check(replayIndex >= 0, "Clearing the filter restores the earned replay row.");
-            lineList.SelectedIndex = replayIndex;
-            ClickRow(lineList, replayIndex);
-            check(context.birds.Count == 0 && Descendants(guide).Any(c => c.Text == "First bring a bird of this species to the desktop."),
+            // Mouse replay is covered above. Removing the last resident can change the
+            // focused window, so check the missing-resident outcome without a synthetic click.
+            check(context.ReplayBubble("crow", heardId) == "First bring a bird of this species to the desktop." &&
+                context.birds.Count == 0,
                 "Replay does not invite a missing species.");
             FindButton(view, "Field notes").PerformClick();
             check(view.CurrentPage == BirdhouseView.Page.Guide && Descendants(view).Any(c => c.Visible && c.Text == "Little blobs by your side.") &&

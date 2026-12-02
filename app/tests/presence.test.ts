@@ -1,6 +1,5 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {createRequire} from 'node:module';
+import test from 'node:test';import assert from 'node:assert/strict';
 import {Engine} from '../src/core/engine';import {cleanSave,saveData,loadSave,collect} from '../src/storage/store';
-const {DesktopPresence}=createRequire(import.meta.url)('../electron/presence.cjs');
 
 test('removing the last bird preserves an intentional empty save and global data',()=>{
  const e=new Engine(cleanSave(null));e.collection=collect([],'coin');e.settings.muted=true;
@@ -13,14 +12,4 @@ test('removing the last bird preserves an intentional empty save and global data
  const loaded=loadSave(storage);assert.deepEqual(loaded.settings.birds,[]);assert.deepEqual(loaded.profiles,[]);assert.equal(loaded.settings.muted,true);assert.deepEqual(loaded.collection,e.collection);
  const restarted=new Engine(loaded);assert.equal(restarted.birds.length,0);const added=restarted.addBird('heron')!;assert.equal(added.species,'heron');assert.deepEqual(added.greetings,{});
  assert.deepEqual(cleanSave(null).settings.birds,['crow','heron']);assert.deepEqual(cleanSave({settings:{birds:['invalid']}}).settings.birds,['crow','heron']);
-});
-
-test('empty desktop starts tray-only, supports explicit panels and never undoes user hiding',()=>{
- let visible=false;const commands:string[]=[];let showCount=0;
- const window={isDestroyed:()=>false,isVisible:()=>visible,showInactive:()=>{visible=true;showCount++},hide:()=>{visible=false}};
- const p=new DesktopPresence(window,(command:string)=>commands.push(command));p.refresh();assert.equal(showCount,0,'no startup flash before renderer ready');
- p.update(0);assert.equal(visible,false);p.show();assert.equal(visible,true);assert.equal(commands.at(-1),'show');p.configure(true);p.update(0);assert.equal(visible,true,'the add panel is usable without birds');
- p.configure(false);assert.equal(visible,false);p.show();p.configure(true);p.update(1);p.configure(false);assert.equal(visible,true);
- p.hide();assert.equal(visible,false);p.update(2);p.configure(false);assert.equal(visible,false,'resource updates do not undo hiding');p.show('settings');assert.equal(visible,true);assert.equal(commands.at(-1),'settings');
- p.update(-1);p.update(7);p.update(NaN);assert.equal(p.count,2);
 });

@@ -4,10 +4,9 @@
 
 | 组成 | 用途 | 许可资料 |
 |---|---|---|
-| Electron / Chromium | Windows 正式版运行时 | Electron MIT；发行目录自带 LICENSE.electron.txt 和 LICENSES.chromium.html，包含 Chromium 及其组件的许可 |
-| React / React DOM | 共享界面 | MIT，app/package-lock.json 锁定版本；React、React DOM 和 Scheduler 的相同许可全文保留在 app/electron/licenses/React-LICENSE.txt |
-| .NET / Windows Forms | 独立原生原型 | 按所安装 .NET 运行时附带的许可；原型当前需要 .NET 10 Desktop Runtime，未重新许可运行时 |
-| Vite / TypeScript / tsx / electron-builder | 开发与打包 | 仅开发工具，具体版本和传递依赖见 app/package-lock.json，各包许可保留 |
+| .NET 10 / Windows Forms | 自包含 Windows 版 | 发行包中的 `dotnet-licenses` 保留 .NET 运行时和 Windows Desktop 运行时附带的许可与声明 |
+| React / React DOM | Web 界面 | MIT，app/package-lock.json 锁定版本；React、React DOM 和 Scheduler 的相同许可全文保留在 app/licenses/React-LICENSE.txt |
+| Vite / TypeScript / tsx | Web 开发和数据生成 | 仅开发工具，具体版本和传递依赖见 app/package-lock.json，各包许可保留 |
 | sharp / libvips 及图像编解码依赖 | 素材开发工具 | sharp Apache-2.0；libvips LGPL-2.1-or-later；预编译包保留其 LICENSE/NOTICE，不随玩家应用作为运行依赖加载 |
 
 当前版本的鸟叫和音效均由项目合成。历史版本 `0.10.0-rc.5` 的乌鸦和夜鹭曾分别使用 Charlie Farrell（iNaturalist 音频 83152）和 Patrascu Lucian-Marius（音频 269475）的 CC0 1.0 录音剪辑；这些片段不包含在当前版本中。

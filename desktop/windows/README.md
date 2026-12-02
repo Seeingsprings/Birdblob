@@ -1,6 +1,10 @@
-# Birdblob Windows 原生候选版
+# Birdblob Windows 原生版
 
 这是从 0.9.0 迁移出的独立 Windows x64 版本。在一个 Windows 进程里为每只鸟打开小型透明窗口，使用现有四鸟像素图集。最多同时六只。零鸟时保留托盘，从鸟舍可以重新邀请。
+
+正式发行版保留已验收的 `0.10.0-rc.15` EXE。归档中的 `Birdblob.NativePreview.exe` 为 117,065,962 字节，SHA-256 为 `667bb88914ab3a7dbf58843d3644ca9f8d696051135fc04e9e781827a48156ee`。其嵌入的 Git 标识来自当时的构建；之后提交了在工作区中用于该构建的源码。
+
+## 开发记录
 
 `0.10.0-rc.1` 包含鸟舍、状态、收藏和设置。右键前三项是喂食、摸摸和叫一声，活动范围、落脚点与其他管理入口放在分组里。鸟舍支持邀请、移除、切换鸟种、按鸟种改昵称、召回和批量设置附近活动。支持拖放和可调下落、四种鸟叫声、斑鸠节奏回声、夜鹭伸脖子、海鸥与乌鸦的薯条互动、乌鸦寻宝与送礼。收藏可以拖动、按按钮或 Alt + 左右方向键排序，还能在面板内看独立展示。意愿和温柔提醒可以分别开启，隐藏和退出时不累计离线时间。
 
@@ -30,16 +34,16 @@
 
 `0.10.0-rc.15` 四种鸟在快速连点的第三下会用摸摸气泡回应，同时冒爱心；第六下躲开时会换成各自的小抗议。气泡图鉴条目和已收集记录保留。
 
-运行自包含 Windows x64 `output/native-click-bubbles/Birdblob.NativePreview.exe`，不用安装 .NET。候选版继续使用 `%LOCALAPPDATA%\Birdblob Native`，与 Electron 版分开。双击托盘图标打开鸟舍。此前的候选版保留在各自的输出目录。Web 和离线 HTML 仍从原源码构建。
+运行自包含 Windows x64 `Birdblob.NativePreview.exe`，不用安装 .NET。存档沿用 `%LOCALAPPDATA%\Birdblob Native`。双击托盘图标打开鸟舍。Web 和离线 HTML 仍可独立构建。
 
 ## 构建和验证
 
 需要 Windows x64、.NET 10 SDK 和 PowerShell 7。从项目根目录执行：
 
 ```powershell
-./desktop/windows/publish-preview.ps1 -OutputDirectory output/native-click-bubbles
-./desktop/windows/measure-preview.ps1 -Run companion-frequent -Executable output/native-companion-polish/Birdblob.NativePreview.exe -BirdCounts 6 -Warmup 20 -Seconds 320 -FrequentDrops
-./desktop/windows/measure-full.ps1 -Run candidate-full -Executable output/native-companion-polish/Birdblob.NativePreview.exe -IncludeBubbleGuide
+./desktop/windows/publish-preview.ps1 -OutputDirectory output/native-local
+./desktop/windows/measure-preview.ps1 -Run companion-frequent -Executable output/native-local/Birdblob.NativePreview.exe -BirdCounts 6 -Warmup 20 -Seconds 320 -FrequentDrops
+./desktop/windows/measure-full.ps1 -Run candidate-full -Executable output/native-local/Birdblob.NativePreview.exe -IncludeBubbleGuide
 ```
 
 正式验收复制并固定一个 EXE，串行完成 14 轮：2 至 6 只鸟各做两次桌面长测，每轮采样 30 分钟；六只鸟分别打开设置、鸟舍、已填满的收藏和气泡图鉴，各测 10 分钟。每轮先预热 60 秒，每 2 秒取样，总计约 5 小时 54 分钟。结果汇总在 `output/qa/native-release/<Run>/summary.json`，内有各轮详细日志路径。整个应用进程树的私有驻留 P95 每轮都必须严格小于 100,000,000 字节，采样覆盖至少 95%，首样和最大间隔不得超过 6 秒。短测只验证运行和测量流程，不能替代长测。
@@ -49,8 +53,8 @@
 诊断状态追加到 `state.ndjson`；采样器只读取最后一个完整记录。诊断暂时无法写入不会关闭预览；超过 6 秒的心跳使本轮无效。`./desktop/windows/test-preview-diagnostics.ps1` 会实际验证这两种情况。
 
 ```powershell
-$qa = Join-Path (Resolve-Path output/qa).Path 'native-preview-self-test'
-$exe = (Resolve-Path output/native-click-bubbles/Birdblob.NativePreview.exe).Path
+$qa = Join-Path $PWD 'output/qa/native-preview-self-test'
+$exe = (Resolve-Path output/native-local/Birdblob.NativePreview.exe).Path
 $test = Start-Process $exe -ArgumentList @('--self-test', ('"--diagnostics-dir=' + $qa + '"')) -Wait -PassThru
 $test.ExitCode
 Get-Content (Join-Path $qa 'self-test-results.json')

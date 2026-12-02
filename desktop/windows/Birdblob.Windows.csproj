@@ -6,7 +6,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <ApplicationIcon>../../app/electron/icon.ico</ApplicationIcon>
+    <ApplicationIcon>../../assets/icons/icon.ico</ApplicationIcon>
     <AssemblyName>Birdblob.NativePreview</AssemblyName>
     <RootNamespace>Birdblob.Windows</RootNamespace>
     <Version>0.10.0-rc.15</Version>
@@ -15,7 +15,7 @@
   <ItemGroup>
     <Compile Remove="ProcessMemory.cs" />
     <Compile Include="../../prototypes/windows-native/LayeredSurface.cs" Link="Win32/LayeredSurface.cs" />
-    <EmbeddedResource Include="../../app/electron/icon.ico" LogicalName="tray.ico" />
+    <EmbeddedResource Include="../../assets/icons/icon.ico" LogicalName="tray.ico" />
     <EmbeddedResource Include="../../assets/game/manifest.json" LogicalName="manifest.json" />
     <EmbeddedResource Include="item-data.json" LogicalName="item-data.json" />
     <EmbeddedResource Include="../../assets/audio/*.wav" LogicalName="audio/%(Filename)%(Extension)" />
