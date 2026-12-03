@@ -79,6 +79,6 @@ npm test
 
 项目代码和自制素材按 [MIT](LICENSE) 提供。[素材来源](ASSETS.md) · [第三方许可](THIRD-PARTY-NOTICES.md)
 
-[windows]: https://github.com/Seeingsprings/Birdblob/releases/download/v0.10.0-rc.15/Birdblob-Windows-x64-v0.10.0-rc.15.zip
-[demo]: https://github.com/Seeingsprings/Birdblob/releases/download/v0.10.0-rc.15/Birdblob-Web-Demo.html
-[release]: https://github.com/Seeingsprings/Birdblob/releases/tag/v0.10.0-rc.15
+[windows]: https://github.com/Seeingsprings/Birdblob/releases/download/v0.10.0-rc.16/Birdblob-Windows-x64-v0.10.0-rc.16.zip
+[demo]: https://github.com/Seeingsprings/Birdblob/releases/download/v0.10.0-rc.16/Birdblob-Web-Demo.html
+[release]: https://github.com/Seeingsprings/Birdblob/releases/tag/v0.10.0-rc.16
