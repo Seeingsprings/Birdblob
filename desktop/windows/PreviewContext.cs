@@ -185,7 +185,7 @@ internal sealed partial class PreviewContext : ApplicationContext
         sparrowReplies.Remove(bird.Motion.Id);
         delayed.Remove(bird.Motion.Id); dialogueHistory.Remove(bird.Motion.Id); clickBursts.Remove(bird.Motion.Id);
         bird.Dispose();
-        if (motions.Count == 0) { items.Reset(); ClearItemWindows(); company = new(); returnPending = false; }
+        if (motions.Count == 0) { CancelWeatherActivity(); items.Reset(); ClearItemWindows(); company = new(); returnPending = false; }
         RefreshBirdhouse();
         UpdateTimer();
         Report();
@@ -241,6 +241,7 @@ internal sealed partial class PreviewContext : ApplicationContext
     private void RebuildWindows(DisplayTarget? previous = null)
     {
         desktopMenu.Close();
+        CancelWeatherActivity();
         rebuilding = true;
         try
         {
@@ -428,6 +429,7 @@ internal sealed partial class PreviewContext : ApplicationContext
     {
         desktopMenu.Close();
         hidden = true;
+        CancelWeatherActivity();
         company.Hide();
         delayed.Clear();
         sparrowReplies.Clear();
@@ -557,6 +559,7 @@ internal sealed partial class PreviewContext : ApplicationContext
         if (exiting) return;
         exiting = true;
         StopUpdateChecks();
+        CancelWeatherActivity(clearCache: true);
         desktopMenu.Dispose();
         timer.Stop();
         if (diagnostics is null) SaveCheckpoint();

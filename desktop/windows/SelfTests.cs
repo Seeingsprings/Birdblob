@@ -4,7 +4,7 @@ namespace Birdblob.Windows;
 
 internal static class SelfTests
 {
-    public static void Run(string output)
+    public static void Run(string output, bool weatherLive = false)
     {
         var checks = 0;
         void Check(bool ok, string label)
@@ -122,6 +122,9 @@ internal static class SelfTests
         PreviewContext.TestSparrow(output, Check);
         PreviewContext.TestCallNotes(output, Check);
         PreviewContext.TestContextGreetings(output, Check);
+        WeatherTests.Run(Check);
+        PreviewContext.TestWeather(output, Check, live: false);
+        if (weatherLive) PreviewContext.TestWeather(output, Check, live: true);
         File.WriteAllText(Path.Combine(output, "self-test-results.json"), JsonSerializer.Serialize(new { passed = true, checks }));
     }
 }

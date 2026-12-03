@@ -35,7 +35,7 @@ internal static class Program
             if (args.Contains("--self-test"))
             {
                 if (diagnostics is null) throw new ArgumentException("--self-test requires --diagnostics-dir.");
-                SelfTests.Run(diagnostics);
+                SelfTests.Run(diagnostics, args.Contains("--weather-live"));
                 return 0;
             }
             if (args.Contains("--sparrow-review"))

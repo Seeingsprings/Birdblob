@@ -11,12 +11,13 @@ internal static class ContextGreetings
     private const string Dates = "contextGreetingDates";
     private const string Prefix = "context/";
 
-    internal enum Kind { Calendar, Night }
+    internal enum Kind { Calendar, Night, Weather }
 
     internal static string Channel(Kind kind) => kind switch
     {
         Kind.Calendar => "calendar",
         Kind.Night => "late-night",
+        Kind.Weather => "weather",
         _ => throw new ArgumentOutOfRangeException(nameof(kind))
     };
 

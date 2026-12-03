@@ -10,9 +10,10 @@ internal sealed partial class PreviewContext
     {
         var calendarEnabled = SaveFile.Read(Settings, ContextGreetings.CalendarEnabled, false);
         var nightEnabled = SaveFile.Read(Settings, ContextGreetings.NightEnabled, false);
-        if (!calendarEnabled && !nightEnabled) return false;
-        if (measurementMode || returnPending || motions.Any(AwaitsFirstMeeting) || birds.Any(b => b.Speaking)) return false;
         var today = DateOnly.FromDateTime(local);
+        var weatherCity = AutomaticWeatherCity(local, today);
+        if (!calendarEnabled && !nightEnabled && weatherCity is null) return false;
+        if (measurementMode || returnPending || motions.Any(AwaitsFirstMeeting) || birds.Any(b => b.Speaking)) return false;
         var speaker = birds.Where(b => CompanyAvailable(b.Motion) && !items.IsBusy(b.Motion))
             .OrderBy(b => (Array.IndexOf(SaveFile.Species, b.Motion.Species) + today.DayNumber) % SaveFile.Species.Length)
             .FirstOrDefault();
@@ -39,7 +40,7 @@ internal sealed partial class PreviewContext
             }
             if (cachedCalendarLine is { } line) return SpeakContextGreeting(speaker, ContextGreetings.Kind.Calendar, today, line);
         }
-        return false;
+        return weatherCity is not null && TryWeatherGreeting(speaker, today, weatherCity);
     }
 
     private DateOnly calendarCheckedDay;

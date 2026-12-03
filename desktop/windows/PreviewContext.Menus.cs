@@ -36,6 +36,10 @@ internal sealed partial class PreviewContext
         new(ResidentName(bird), Icon: PaperIcon.Bird, Heading: true),
         .. ResidentActions.Interaction.Where(s => s.Action != ResidentAction.Gift && s.Includes(bird.Motion.Species))
             .Select(s => ResidentChoice(bird, s)),
+        .. (WeatherQuestionAllowed(bird) && SelectedWeatherCity() is not null ? new MenuChoice[]
+        {
+            new(T("问问天气", "問問天氣", "Ask about the weather"), () => _ = AskWeatherAsync(bird))
+        } : []),
         Split,
         .. ResidentActions.Movement.Select(s => ResidentChoice(bird, s)),
         Split,
