@@ -36,6 +36,37 @@
 
 `0.10.0-rc.16`（First Flight Preview 2）修复了同种小鸟共享昵称的问题。现在可以在鸟舍给每只小鸟单独起名，重新打开后仍会保留各自的昵称。Windows 版和离线网页 Demo 均包含此修复。
 
+### 安装版更新（尚未发布）
+
+Windows x64 正式安装版在「设置 → 更新」显示当前版本，可手动检查或关闭自动检查。发现新版本后，只有选择「更新并重启」才会下载和安装。现有 ZIP 用户需要手动换装一次：先退出旧版，再运行安装程序。新版继续读取 `%LOCALAPPDATA%\Birdblob Native`，无需搬动存档。ZIP 和离线 HTML Demo 仍按原方式分发。
+
+在 Windows PowerShell 7（pwsh）中使用 .NET 10 SDK 和与应用一致的 Velopack CLI 版本。从项目根目录执行本地验收：
+
+```powershell
+dotnet tool install vpk --tool-path output/toolchains/vpk --version 1.2.161
+$vpk = './output/toolchains/vpk/vpk.exe'
+./desktop/windows/pack-update.ps1 -Version 0.10.0 -Vpk $vpk -LocalTest
+./desktop/windows/pack-update.ps1 -Version 0.10.1 -Vpk $vpk -LocalTest
+./desktop/windows/test-update.ps1 -BasePackage output/updates/Birdblob.UpdateQA/0.10.0 -NextPackage output/updates/Birdblob.UpdateQA/0.10.1
+```
+
+测试包是独立应用 `Birdblob.UpdateQA`，只读本地测试源，测试脚本使用临时测试存档，报告保存在 `output/updates`。重新打包同一版本时，请用 `-OutputDirectory` 指定新的输出目录。
+
+仓库公开且可以完成 Windows 代码签名后，从准备发行的同一份干净源码构建网页和正式安装版。将 Velopack 支持的签名配置（如 `VPK_AZURE_TRUSTED_SIGN_FILE`，或使用证书存储的 `VPK_SIGN_PARAMS`）放在发布环境中：
+
+```powershell
+Push-Location app
+try {
+    npm ci
+    npm run build
+    node tools/build-offline.mjs
+    node --experimental-vm-modules tools/check-offline.mjs
+} finally { Pop-Location }
+./desktop/windows/pack-update.ps1 -Version 0.10.0 -Vpk $vpk -WebDemo output/Birdblob-Web-Demo.html
+```
+
+脚本只在本机生成文件。需要发布时，用 GitHub Release 草稿集中上传 `assets` 中的 `Birdblob-win-x64-Setup.exe`、`releases.win-x64.json`、对应的 `*-full.nupkg`、ZIP 和 HTML；检查版本与附件齐全后才发布。正式版不标记为 pre-release。首个正式安装版用 `v0.10.0`、标题 **Birdblob — First Flight**；如果下一版是修复版，可用 `v0.10.1`、标题 **Birdblob — Hotfix**。不要上传 QA 包或替换已经发布的更新包。
+
 运行自包含 Windows x64 `Birdblob.NativePreview.exe`，不用安装 .NET。存档沿用 `%LOCALAPPDATA%\Birdblob Native`。双击托盘图标打开鸟舍。Web 和离线 HTML 仍可独立构建。
 
 ## 构建和验证

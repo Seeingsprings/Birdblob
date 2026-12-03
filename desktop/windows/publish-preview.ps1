@@ -1,15 +1,23 @@
-param([string]$Dotnet = 'dotnet', [string]$OutputDirectory = '', [switch]$SparrowPreview)
+param(
+    [string]$Dotnet = 'dotnet', [string]$OutputDirectory = '', [switch]$SparrowPreview,
+    [string]$Version = '', [switch]$UpdateQa
+)
 $ErrorActionPreference = 'Stop'
 $previewRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
 $previewOut = if ($OutputDirectory) { [IO.Path]::GetFullPath($OutputDirectory) } else { Join-Path $previewRoot 'output/native-preview' }
 $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
 $env:DOTNET_GENERATE_ASPNET_CERTIFICATE = 'false'
 $previewFlag = if ($SparrowPreview) { '-p:SparrowPreview=true' } else { '-p:SparrowPreview=false' }
-& $Dotnet publish (Join-Path $PSScriptRoot 'Birdblob.Windows.csproj') -c Release -r win-x64 --self-contained true -o $previewOut '-p:PublishSingleFile=true' '-p:IncludeNativeLibrariesForSelfExtract=true' '-p:DebugType=None' $previewFlag --nologo
+if ($SparrowPreview -and $UpdateQa) { throw "Update QA is separate from Sparrow Preview." }
+$updateFlag = if ($UpdateQa) { '-p:BirdblobUpdateQa=true' } else { '-p:BirdblobUpdateQa=false' }
+$versionArgs = @()
+if ($Version) { $versionArgs += "-p:Version=$Version" }
+& $Dotnet publish (Join-Path $PSScriptRoot 'Birdblob.Windows.csproj') -c Release -r win-x64 --self-contained true -o $previewOut '-p:PublishSingleFile=true' '-p:IncludeNativeLibrariesForSelfExtract=true' '-p:DebugType=None' $previewFlag $updateFlag @versionArgs --nologo
 if ($LASTEXITCODE -ne 0) { throw "Native preview publish failed ($LASTEXITCODE)." }
 Copy-Item -LiteralPath (Join-Path $previewRoot 'LICENSE') -Destination (Join-Path $previewOut 'LICENSE.Birdblob.txt')
 Copy-Item -LiteralPath (Join-Path $previewRoot 'THIRD-PARTY-NOTICES.md') -Destination $previewOut
 Copy-Item -LiteralPath (Join-Path $previewRoot 'ASSETS.md') -Destination $previewOut
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'licenses/Velopack-LICENSE.txt') -Destination $previewOut
 $assets = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot 'obj/project.assets.json') | ConvertFrom-Json -AsHashtable
 $downloads = $assets.project.frameworks.Values | ForEach-Object { $_.downloadDependencies }
 foreach ($runtime in @('Microsoft.NETCore.App.Runtime.win-x64', 'Microsoft.WindowsDesktop.App.Runtime.win-x64')) {

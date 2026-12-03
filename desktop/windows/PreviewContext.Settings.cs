@@ -4,7 +4,9 @@ namespace Birdblob.Windows;
 
 internal sealed partial class PreviewContext
 {
-    private void ShowSettings()
+    private void ShowSettings() => ShowSettings(visualSettingsSection);
+
+    private void ShowSettings(int section)
     {
         if (settingsVisible || (measurementMode && measurementPanel != "settings")) return;
         var target = birdhouse is { Visible: true } house ? DisplayTarget.From(Screen.FromControl(house)) : display;
@@ -78,6 +80,17 @@ internal sealed partial class PreviewContext
         Span(progressActions);
         Note(T("想从头养鸟，可以重置游戏进度。已保存的设置会保留。", "想從頭養鳥，可以重置遊戲進度。已儲存的設定會保留。",
             "Reset progress to start over with your birds. Your saved preferences stay the same."));
+        Section(T("更新", "更新", "Updates"), T("当前版本：", "目前版本：", "Current version: ") +
+            (updater?.Version ?? WindowsUpdates.BuildVersion));
+        var autoUpdateChecks = Toggle(AutoCheckKey, T("自动检查更新", "自動檢查更新", "Automatically check for updates"), true);
+        if (updater is null)
+            Note(T("安装版支持检查更新。此版本需要手动下载新版。", "安裝版支援檢查更新。此版本須手動下載新版。",
+                "The installer edition checks for updates. This copy is updated by downloading a new version."));
+        else
+        {
+            Span(autoUpdateChecks);
+            Span(BuildUpdateControls(panel));
+        }
         var actions = PreviewContext.Row();
         actions.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         actions.FlowDirection = FlowDirection.RightToLeft;
@@ -90,12 +103,13 @@ internal sealed partial class PreviewContext
         PixelUi.Style(panel);
         accept.BackColor = PixelUi.Sage;
         reset.ForeColor = PixelUi.RemoveInk;
-        deck.OpenSection(Math.Clamp(visualSettingsSection, 0, 4));
+        deck.OpenSection(Math.Clamp(section, 0, UpdateSection));
         if (measurementMode) { settingsVisible = true; ShowMeasurementForm(panel); return; }
         settingsVisible = true;
         DialogResult result;
+        settingsPanel = panel;
         try { result = birdhouse is { Visible: true } owner ? panel.ShowDialog(owner) : panel.ShowDialog(); }
-        finally { settingsVisible = false; }
+        finally { settingsVisible = false; settingsPanel = null; }
         if (result == DialogResult.Retry) { ResetProgress(); return; }
         if (result != DialogResult.OK) return;
         var previous = (JsonObject)Settings.DeepClone();
@@ -122,6 +136,7 @@ internal sealed partial class PreviewContext
         Settings["fallBounce"] = (double)bounce.Value / 100;
         Settings["scale"] = newSize;
         Settings["language"] = newLanguage;
+        if (updater is not null) Settings[AutoCheckKey] = autoUpdateChecks.Checked;
         if (!Save()) { data["settings"] = previous; return; }
         if (needs.Checked != SaveFile.Read(previous, "needsEnabled", false)) company.ResetNeeds();
         if (!bubbles.Checked) company.BubblesOff();

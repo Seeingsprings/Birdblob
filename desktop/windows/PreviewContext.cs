@@ -107,6 +107,7 @@ internal sealed partial class PreviewContext : ApplicationContext
             storage.SparrowPreview ? "Birdblob · 栗栗预览" : "Birdblob", Visible = true };
         tray.MouseUp += (_, e) => { if (e.Button == MouseButtons.Right) ShowTrayMenu(Cursor.Position); };
         tray.MouseDoubleClick += (_, e) => { if (e.Button == MouseButtons.Left && !measurementMode) { ShowBirds(); ShowBirdhouse(); } };
+        StartUpdateChecks();
         SystemEvents.DisplaySettingsChanged += MarkDisplayChanged;
         timer.Tick += (_, _) => Tick();
         RebuildWindows();
@@ -552,6 +553,7 @@ internal sealed partial class PreviewContext : ApplicationContext
     {
         if (exiting) return;
         exiting = true;
+        StopUpdateChecks();
         desktopMenu.Dispose();
         timer.Stop();
         if (diagnostics is null) SaveCheckpoint();

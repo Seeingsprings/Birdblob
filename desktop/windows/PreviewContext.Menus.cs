@@ -63,6 +63,10 @@ internal sealed partial class PreviewContext
                     () => ChangeDisplay(screen), Checked: screen.DeviceName == display.Name)).ToArray()),
             Split,
             new(T("设置…", "設定…", "Settings…"), ShowSettings, Icon: PaperIcon.Settings),
+            .. (availableUpdate is null ? Array.Empty<MenuChoice>() : new MenuChoice[]
+            {
+                new(T("有新版本…", "有新版本…", "Update available…"), OpenUpdateSettings)
+            }),
             new(T("重启 Birdblob", "重新啟動 Birdblob", "Restart Birdblob"), Restart),
             Split,
             new(T("退出 Birdblob", "結束 Birdblob", "Quit Birdblob"), ExitThread)

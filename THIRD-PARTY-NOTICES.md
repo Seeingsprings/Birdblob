@@ -5,6 +5,7 @@
 | 组成 | 用途 | 许可资料 |
 |---|---|---|
 | .NET 10 / Windows Forms | 自包含 Windows 版 | 发行包中的 `dotnet-licenses` 保留 .NET 运行时和 Windows Desktop 运行时附带的许可与声明 |
+| Velopack | Windows 安装与更新 | MIT，发行包中的 `Velopack-LICENSE.txt` 保留许可全文 |
 | React / React DOM | Web 界面 | MIT，app/package-lock.json 锁定版本；React、React DOM 和 Scheduler 的相同许可全文保留在 app/licenses/React-LICENSE.txt |
 | Vite / TypeScript / tsx | Web 开发和数据生成 | 仅开发工具，具体版本和传递依赖见 app/package-lock.json，各包许可保留 |
 | sharp / libvips 及图像编解码依赖 | 素材开发工具 | sharp Apache-2.0；libvips LGPL-2.1-or-later；预编译包保留其 LICENSE/NOTICE，不随玩家应用作为运行依赖加载 |

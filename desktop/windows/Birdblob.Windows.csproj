@@ -15,6 +15,12 @@
   <PropertyGroup Condition="'$(SparrowPreview)' == 'true'">
     <DefineConstants>$(DefineConstants);SPARROW_PREVIEW</DefineConstants>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(BirdblobUpdateQa)' == 'true'">
+    <DefineConstants>$(DefineConstants);BIRDBLOB_UPDATE_QA</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Velopack" Version="1.2.161" />
+  </ItemGroup>
   <ItemGroup>
     <Compile Remove="ProcessMemory.cs" />
     <Compile Include="../../prototypes/windows-native/LayeredSurface.cs" Link="Win32/LayeredSurface.cs" />

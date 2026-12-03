@@ -19,13 +19,19 @@ internal static class Program
     [STAThread]
     private static int Main(string[] args)
     {
-        Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
-        Application.EnableVisualStyles();
-        Application.SetCompatibleTextRenderingDefault(false);
         var diagnostics = args.Select(a => Value(a, "diagnostics-dir")).FirstOrDefault(a => a is not null);
         try
         {
             if (diagnostics is not null) { diagnostics = Path.GetFullPath(diagnostics); Directory.CreateDirectory(diagnostics); }
+            if (diagnostics is null && !SparrowPreview)
+                Velopack.VelopackApp.Build().SetAutoApplyOnStartup(false).Run();
+#if BIRDBLOB_UPDATE_QA
+            if (args.Select(a => Value(a, "update-smoke")).FirstOrDefault(a => a is not null) is { } smoke)
+                return UpdateSmoke.Run(smoke, args);
+#endif
+            Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
             if (args.Contains("--self-test"))
             {
                 if (diagnostics is null) throw new ArgumentException("--self-test requires --diagnostics-dir.");
@@ -39,6 +45,9 @@ internal static class Program
                 return 0;
             }
             var directory = ProfileDirectory(diagnostics);
+#if BIRDBLOB_UPDATE_QA
+            if (diagnostics is null) directory = WindowsUpdates.TestPath("BIRDBLOB_UPDATE_QA_PROFILE");
+#endif
             var scope = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(directory.ToUpperInvariant())));
             using var mutex = new Mutex(true, "Local\\Birdblob.NativePreview." + scope, out var first);
             if (!first)
