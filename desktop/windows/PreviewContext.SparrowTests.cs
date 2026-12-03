@@ -1,3 +1,5 @@
+using System.Text.Json.Nodes;
+
 namespace Birdblob.Windows;
 
 internal sealed partial class PreviewContext
@@ -9,6 +11,13 @@ internal sealed partial class PreviewContext
         var directory = Path.Combine(output, "sparrow-" + Guid.NewGuid().ToString("N"));
         var preview = new SaveFile(Path.Combine(directory, "preview"), sparrowPreview: true);
         var installed = new SaveFile(Path.Combine(directory, "test-profile"));
+        // The release check can supply a copy previously opened by the archived rc.16 executable.
+        var upgradeInput = Path.Combine(output, "rc16-profile", Path.GetFileName(installed.Pathname));
+        if (File.Exists(upgradeInput))
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(installed.Pathname)!);
+            File.Copy(upgradeInput, installed.Pathname);
+        }
         var originals = installed.Load();
         installed.Write(originals);
         check(preview.Load()["settings"]!["birds"]!.AsArray().Select(e => e!.GetValue<string>()).SequenceEqual(["crow", "heron", "sparrow"]) &&
@@ -19,7 +28,9 @@ internal sealed partial class PreviewContext
         try
         {
             context.Settings["muted"] = true;
-            context.Add("sparrow");
+            var invite = context.InviteChoices(context.Add).Single(choice => choice.Text == context.SpeciesName("sparrow"));
+            check(invite.Enabled && invite.Run is not null, "The normal desktop edition offers the sparrow in the invite menu.");
+            invite.Run!();
             context.timer.Stop();
             var sparrow = context.birds[^1];
             var motion = sparrow.Motion;
@@ -34,6 +45,11 @@ internal sealed partial class PreviewContext
                 SaveFile.Read(saved["profiles"]![2], "roaming", "") == "bottom" &&
                 Enumerable.Range(0, 2).All(i => SaveFile.Read(originals["profiles"]![i], "id", "") == SaveFile.Read(saved["profiles"]![i], "id", "")),
                 "Sparrow nickname and roaming survive reload without changing existing companion IDs.");
+            check(Enumerable.Range(0, 2).All(i => SaveFile.Read(originals["profiles"]![i], "nickname", "") ==
+                    SaveFile.Read(saved["profiles"]![i], "nickname", "")) &&
+                JsonNode.DeepEquals(originals["collection"], saved["collection"]) &&
+                JsonNode.DeepEquals(originals["bubbleGuide"], saved["bubbleGuide"]),
+                "Inviting the sparrow preserves existing nicknames, collection, and bubble progress.");
 
             var origin = motion.FitRoaming(new(motion.Area.Left + motion.Area.Width / 2f, motion.Area.Bottom));
             var cursor = origin.X + 10 * motion.Dpi;
@@ -105,6 +121,13 @@ internal sealed partial class PreviewContext
             }
         }
         finally { context.ExitThread(); }
+
+        using (var reopened = new PreviewContext(installed, directory, []))
+        {
+            check(reopened.birds.Count == 3 && reopened.birds[^1].Motion.Species == "sparrow" &&
+                reopened.BirdName(reopened.birds[^1].Motion) == "小栗", "Sparrow returns with its own nickname when the desktop app reopens.");
+            reopened.ExitThread();
+        }
 
         var display = new DisplayTarget("sparrow-edge", new(-720, 0, 720, 480), 1.5f);
         var edge = new BirdMotion(new() { ["species"] = "sparrow", ["roaming"] = "bottom" }, display, 2, new(1, 1), new(44));
