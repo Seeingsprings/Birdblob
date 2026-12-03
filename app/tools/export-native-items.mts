@@ -3,6 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { characters, foods, treasures } from '../src/characters/config';
 import { itemArt } from '../src/animation/items';
 import { nativeBubbles } from './native-bubble-catalog.mts';
+import { sparrowCharacter, sparrowFoodArt, sparrowFoods } from './native-sparrow.mts';
 
 // The renderer reads the optional offline bundle marker at module load.
 Object.defineProperty(globalThis, 'document', { configurable: true, value: { getElementById: () => null } });
@@ -17,7 +18,12 @@ const foodArt = Object.fromEntries(foods.filter(food => !itemArt[food.id]).map(f
   drawItem(ctx as unknown as CanvasRenderingContext2D, food.id, 0, 0, 2);
   return [food.id, layers];
 }));
-const data = { foods, treasures, itemArt, foodArt, characters, bubbles: nativeBubbles() };
+const data = {
+  foods: [...foods.map(food => ['grain','berry','bug'].includes(food.id)
+    ? {...food, edibleBy: [...food.edibleBy, 'sparrow']} : food), ...sparrowFoods],
+  treasures, itemArt: {...itemArt, ...sparrowFoodArt}, foodArt,
+  characters: {...characters, sparrow:sparrowCharacter}, bubbles: nativeBubbles(),
+};
 const output = new URL('../../desktop/windows/item-data.json', import.meta.url);
 const text = '{\n' + Object.entries(data).map(([key, value]) =>
   '  ' + JSON.stringify(key) + ': ' + (Array.isArray(value)

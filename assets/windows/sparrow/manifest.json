@@ -1,0 +1,271 @@
+{
+  "sparrow": {
+    "name": "栗栗",
+    "animations": {
+      "idle": {
+        "file": "sparrow/idle.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 6,
+        "fps": 6,
+        "loop": true,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        }
+      },
+      "blink": {
+        "file": "sparrow/blink.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 4,
+        "fps": 10,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        }
+      },
+      "look_around": {
+        "file": "sparrow/look_around.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 4,
+        "fps": 6,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        }
+      },
+      "walk": {
+        "file": "sparrow/walk.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 6,
+        "fps": 9,
+        "loop": true,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        }
+      },
+      "hop": {
+        "file": "sparrow/hop.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 7,
+        "fps": 16,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        }
+      },
+      "hop_stop": {
+        "file": "sparrow/hop_stop.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 4,
+        "fps": 8,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        }
+      },
+      "sparrow_retreat": {
+        "file": "sparrow/sparrow_retreat.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 5,
+        "fps": 15,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        }
+      },
+      "sparrow_peek": {
+        "file": "sparrow/sparrow_peek.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 4,
+        "fps": 14,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        }
+      },
+      "sparrow_return": {
+        "file": "sparrow/sparrow_return.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 6,
+        "fps": 16,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        }
+      },
+      "takeoff": {
+        "file": "sparrow/takeoff.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 7,
+        "fps": 14,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        }
+      },
+      "fly": {
+        "file": "sparrow/fly.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 12,
+        "fps": 18,
+        "loop": true,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        }
+      },
+      "land": {
+        "file": "sparrow/land.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 6,
+        "fps": 12,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        }
+      },
+      "crouch_down": {
+        "file": "sparrow/crouch_down.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 4,
+        "fps": 8,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        }
+      },
+      "crouch_hold": {
+        "file": "sparrow/crouch_hold.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 1,
+        "fps": 6,
+        "loop": true,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        }
+      },
+      "stand_up": {
+        "file": "sparrow/stand_up.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 4,
+        "fps": 8,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        }
+      },
+      "sleep": {
+        "file": "sparrow/sleep.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 2,
+        "fps": 4,
+        "loop": true,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        }
+      },
+      "wake_up": {
+        "file": "sparrow/wake_up.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 5,
+        "fps": 8,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        }
+      },
+      "preen": {
+        "file": "sparrow/preen.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 5,
+        "fps": 7,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        }
+      },
+      "eat": {
+        "file": "sparrow/eat.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 6,
+        "fps": 8,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        }
+      },
+      "call": {
+        "file": "sparrow/call.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 6,
+        "fps": 8,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        }
+      },
+      "pet_happy": {
+        "file": "sparrow/pet_happy.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 4,
+        "fps": 7,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        }
+      },
+      "dragged": {
+        "file": "sparrow/dragged.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 12,
+        "fps": 16,
+        "loop": true,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        }
+      }
+    }
+  }
+}

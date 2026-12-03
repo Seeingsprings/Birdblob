@@ -1,0 +1,65 @@
+{
+  "date": "2026-12-02",
+  "tool": "built-in image_gen",
+  "source": "source/sparrow-v1.png",
+  "sprite": "sparrow.png",
+  "status": "static character draft",
+  "styleReferences": [
+    "dove@8x.png",
+    "crow@8x.png"
+  ],
+  "prompt": "Use case: stylized-concept. Create one new transparent pixel-art desktop-pet sprite for Birdblob: 栗栗, a Eurasian tree sparrow (Passer montanus). Input image 1 (spotted dove) and image 2 (crow) are game art STYLE references only. Match their deliberate square pixel clusters, subdued flat shades, selective one-logical-pixel warm-charcoal contour, eye scale, and strict side view. Neither reference bird should appear in the output.\n\nOne whole sparrow resting on both tiny feet, facing RIGHT. Compact and softly rounded with an alert head slightly forward, a short folded wing, and a short tapered tail lifted a little. Its own instantly recognizable markings: a rich muted chestnut cap; a pale ivory cheek with ONE small, clearly separate dark comma-shaped cheek spot behind and below the eye; a small dark throat bib tucked directly below the short dark triangular seed beak; a warm pale oatmeal belly. Small dark pixel eye with one tiny glint and an alert, tentative look. Chestnut/taupe brown back, a darker well-shaped folded wing and one narrow buff wing stripe in flat blocks, not a mass of individual feather pixels. Dull rose-brown feet. Make it look like a small, slightly forward-leaning bird, not a hatchling or a fluffy sparrow ball. Muted warm browns rather than saturated orange.\n\nStyle: genuine low-resolution sprite art presented as crisp enlarged square logical pixels. Around 16 flat colors; no microtexture, antialiasing, gradients, diffuse light, painterly brushwork or vector curves. Same pixel density as the game references. On the conceptual 96x96 transparent game grid, the sparrow occupies about 45x39 logical pixels (noticeably smaller than the reference birds). Center it horizontally, feet near logical row 85. Give it enough margin and keep the entire tail, beak and feet. True transparent alpha outside the bird. No checkered background painted into the image, no floor, shadow, objects, scenery, lettering, border or extra birds. Produce one image, one pose.",
+  "export": {
+    "canvas": [
+      96,
+      96
+    ],
+    "facing": "right",
+    "anchor": [
+      48,
+      86
+    ],
+    "baseline": 85,
+    "alpha": [
+      0,
+      255
+    ],
+    "sourceAlphaThreshold": 128,
+    "sourceBounds": [
+      318,
+      620,
+      982,
+      1116
+    ],
+    "sampling": "nearest-neighbor at the center of each target pixel",
+    "targetBounds": [
+      24,
+      51,
+      70,
+      85
+    ],
+    "palette": [
+      "251e22",
+      "392e31",
+      "503d36",
+      "674d43",
+      "785c50",
+      "8b6a5b",
+      "9c7a67",
+      "ae907c",
+      "bda48b",
+      "d1b699",
+      "dbc29e",
+      "ead6c9",
+      "fff7ed",
+      "7b4f46",
+      "9a6256",
+      "a37676"
+    ],
+    "paletteDistanceWeights": [
+      1,
+      1.3,
+      1
+    ]
+  }
+}

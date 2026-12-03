@@ -86,7 +86,10 @@ internal sealed partial class PreviewContext
         dialog.MaximizeBox = false;
         dialog.FormBorderStyle = FormBorderStyle.FixedDialog;
         var scroll = PixelUi.ScrollPage(out var body);
-        var prompt = PixelUi.TextLine(T(
+        var prompt = PixelUi.TextLine(storage.SparrowPreview ? T(
+            "清空此预览的进度，从小黑、夜师傅和栗栗重新开始？语言、声音和显示等设置会保留。此操作无法撤销。",
+            "清空此預覽的進度，從小黑、夜師傅和栗栗重新開始？語言、聲音和顯示等設定會保留。此操作無法復原。",
+            "Clear this preview’s progress and start again with Crow, Master Heron and Chestnut? Your preferences will stay. This can’t be undone.") : T(
             "清空当前的鸟、落脚点、昵称、收藏、气泡图鉴、爱心和见面记录，从小黑和夜师傅重新开始？语言、声音和显示等设置会保留。此操作无法撤销。",
             "清空目前的小鳥、落腳點、暱稱、收藏、氣泡圖鑑、愛心和見面記錄，從小黑和夜師傅重新開始？語言、聲音和顯示等設定會保留。此操作無法復原。",
             "Clear your current birds, perches, nicknames, collection, bubble guide, hearts and greeting history? You’ll start again with Crow and Master Heron. Your preferences will stay. This can’t be undone."));

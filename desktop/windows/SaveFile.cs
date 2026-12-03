@@ -5,22 +5,26 @@ using System.Text.RegularExpressions;
 
 namespace Birdblob.Windows;
 
-internal sealed class SaveFile(string directory)
+internal sealed class SaveFile(string directory, bool sparrowPreview = false)
 {
-    public static readonly string[] Species = ["crow", "heron", "gull", "dove"];
+    internal bool SparrowPreview => sparrowPreview;
+    public static readonly string[] Species = ["crow", "heron", "gull", "dove", "sparrow"];
     public const int NicknameMaxLength = 16;
     private const int MaximumBytes = 1024 * 1024;
     private static readonly JsonSerializerOptions Format = new() { WriteIndented = true };
     public string Pathname => Path.Combine(directory, "birdblob-preview.v2.json");
 
-    public static JsonObject Defaults() => Parse("""
+    public static JsonObject Defaults(bool sparrowPreview = false) => Parse(sparrowPreview ? """
+        {"version":2,"settings":{"birds":["crow","heron","sparrow"],"scale":3,"language":"zh-CN","bubbles":true,"alwaysOnTop":true},
+         "profiles":[{"welcomePending":true},{"welcomePending":true},{"welcomePending":true}],"collection":[]}
+        """ : """
         {"version":2,"settings":{"birds":["crow","heron"],"scale":3,"language":"zh-CN","bubbles":true,"alwaysOnTop":true},
          "profiles":[{"welcomePending":true},{"welcomePending":true}],"collection":[]}
         """);
 
-    public static JsonObject FreshProgress(JsonObject currentSettings)
+    public static JsonObject FreshProgress(JsonObject currentSettings, bool sparrowPreview = false)
     {
-        var fresh = Defaults();
+        var fresh = Defaults(sparrowPreview);
         var preferences = fresh["settings"]!.AsObject();
         foreach (var (key, value) in currentSettings)
             if (key is not ("birds" or "nicknames" or "collectionOrder")) preferences[key] = value?.DeepClone();
@@ -102,7 +106,8 @@ internal sealed class SaveFile(string directory)
         return Parse(reader.ReadToEnd());
     }
 
-    public JsonObject Load() => File.Exists(Pathname) ? ReadFrom(Pathname) : Defaults();
+    public JsonObject Load() => File.Exists(Pathname) ? ReadFrom(Pathname) : Defaults(sparrowPreview);
+    public JsonObject Reset(JsonObject settings) => FreshProgress(settings, sparrowPreview);
 
     private static void AtomicWrite(string destination, string contents)
     {

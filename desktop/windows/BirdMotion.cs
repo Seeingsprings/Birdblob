@@ -10,6 +10,8 @@ internal sealed class BirdMotion
     private BirdFall? fall;
     private (string Action, bool AutomaticCall)? pending;
     private int hops;
+    private PointF sparrowOrigin;
+    private int sparrowFacing;
     private bool relocate, dragLanding;
     private PointF? lurePerch;
     public JsonObject Profile { get; }
@@ -37,7 +39,8 @@ internal sealed class BirdMotion
     public bool NeedsEnabled { get; set; }
     public double[] Intentions { get; }
     public double NextSpeech { get; set; }
-    public bool Airborne => fall is not null || State is "hop" or "fly" or "takeoff" or "land";
+    public bool SparrowStartled => State is "sparrow_retreat" or "sparrow_peek" or "sparrow_return";
+    public bool Airborne => fall is not null || State is "hop" or "fly" or "takeoff" or "land" or "sparrow_retreat" or "sparrow_return";
     public bool DragLanding => dragLanding;
     public void ClearDragLanding() => dragLanding = false;
     public event Action<string>? Sound;
@@ -106,7 +109,8 @@ internal sealed class BirdMotion
 
     public void Remember()
     {
-        var point = lurePerch ?? (Dragging ? Home : fall is not null || State is "fly" or "hop" or "land" ? goal : Position);
+        var point = lurePerch ?? (SparrowStartled ? sparrowOrigin : Dragging ? Home :
+            fall is not null || State is "fly" or "hop" or "land" ? goal : Position);
         SaveFile.SetPoint(Profile, "perch", FromScreen(point));
         SaveFile.SetPoint(Profile, "anchor", FromScreen(Home));
         BirdNeeds.Write(Profile, Intentions);
@@ -142,6 +146,7 @@ internal sealed class BirdMotion
 
     public void Start(string action, bool automaticCall = false, bool user = false)
     {
+        CancelSparrowStartle();
         pending = null; hops = 0; dragLanding = false;
         if (user && State == "sleep" && action is not ("wake_up" or "pet_happy"))
         {
@@ -174,7 +179,12 @@ internal sealed class BirdMotion
             UserAction = user;
             return;
         }
-        if (action == "hop") { BeginHop(user); return; }
+        if (action == "hop")
+        {
+            if (Species == "sparrow") hops = 1;
+            BeginHop(user);
+            return;
+        }
         goal = Roaming switch
         {
             "desktop" => new(Area.Left + (float)random.NextDouble() * Area.Width, Area.Top + (float)random.NextDouble() * Area.Height),
@@ -190,7 +200,8 @@ internal sealed class BirdMotion
         Facing = goal.X < Position.X ? -1 : 1;
         Set(action == "fly" ? "takeoff" : action, action switch
         {
-            "walk" => Math.Max(.05, Distance(start, goal) / (ItemCatalog.Shared.WalkSpeed(Species) * Dpi)), _ => .7
+            "walk" => Math.Max(.05, Distance(start, goal) / (ItemCatalog.Shared.WalkSpeed(Species) * Dpi)),
+            "fly" when Species == "sparrow" => .52, _ => .7
         });
         UserAction = user;
     }
@@ -202,18 +213,18 @@ internal sealed class BirdMotion
         return new(Home.X + (float)(Math.Cos(angle) * length), Home.Y + (float)(Math.Sin(angle) * length));
     }
 
-    private void BeginHop(bool user)
+    private void BeginHop(bool user, bool keepFacing = false)
     {
         start = Position;
         var config = ItemCatalog.Shared.Characters[Species];
         var distance = config.HopStep * Dpi;
         goal = FitRoaming(new(start.X + Facing * distance, start.Y));
-        if (Math.Abs(goal.X - start.X) < distance / 3)
+        if (!keepFacing && Math.Abs(goal.X - start.X) < distance / 3)
         {
             Facing = -Facing;
             goal = FitRoaming(new(start.X + Facing * distance, start.Y));
         }
-        Set("hop", .75); UserAction = user;
+        Set("hop", Species == "sparrow" ? .43 : .75); UserAction = user;
     }
 
     internal bool HopAway(float cursorX)
@@ -228,6 +239,25 @@ internal sealed class BirdMotion
         LookToward(target.X);
         Set("hop", .75); UserAction = true;
         return true;
+    }
+
+    internal void StartSparrowRetreat(float cursorX)
+    {
+        pending = null; hops = 0; fall = null; dragLanding = false; relocate = false;
+        start = Position = sparrowOrigin = FitRoaming(Position);
+        var away = start.X == cursorX ? -Facing : start.X < cursorX ? -1 : 1;
+        goal = FitRoaming(new(start.X + away * 36 * Dpi, start.Y));
+        if ((goal.X - start.X) * away < 5 * Dpi) goal = start;
+        sparrowFacing = -away;
+        Facing = away;
+        Set("sparrow_retreat", .34); UserAction = true;
+    }
+
+    internal void CancelSparrowStartle()
+    {
+        if (!SparrowStartled) return;
+        start = goal = Position = FitRoaming(new(Position.X, sparrowOrigin.Y));
+        Set("idle", 1.5);
     }
 
     public void TaskPose(string state, double seconds) { start = goal = Position; Set(state, seconds); TaskDriven = true; }
@@ -297,14 +327,16 @@ internal sealed class BirdMotion
         if (State == "pet_happy" && previous < 1d / 6 && Elapsed >= 1d / 6) Sound?.Invoke("pet");
         if (State is "fly" or "takeoff" && previous < .15 && Elapsed >= .15) Sound?.Invoke("flap");
         var t = (float)Math.Clamp(Elapsed / duration, 0, 1);
-        if (State is "walk" or "hop" or "fly" or "land" or "run" or "fries_escape" or "shiny_excite")
+        var hopping = State is "hop" or "sparrow_retreat" or "sparrow_return";
+        if (hopping || State is "walk" or "fly" or "land" or "run" or "fries_escape" or "shiny_excite")
         {
             var hopT = Math.Clamp((t - .15f) / .65f, 0, 1);
-            var p = State == "hop" ? hopT : t;
-            var u = State is "hop" or "fly" ? p * p * (3 - 2 * p) : p;
+            var p = hopping ? hopT : t;
+            var u = hopping || State == "fly" ? p * p * (3 - 2 * p) : p;
             var lift = State switch
             {
                 "hop" => Math.Min(ItemCatalog.Shared.Characters[Species].HopLift * Dpi, Math.Max(0, start.Y - Ceiling)),
+                "sparrow_retreat" or "sparrow_return" => Math.Min(10 * Dpi, Math.Max(0, Math.Min(start.Y, goal.Y) - Ceiling)),
                 "fly" => Math.Min(110 * Dpi, Math.Max(0, Math.Min(start.Y, goal.Y) - Ceiling)),
                 "shiny_excite" => 14 * Dpi, _ => 0
             };
@@ -332,10 +364,33 @@ internal sealed class BirdMotion
         }
         if (State == "fly") { var manual = UserAction; LandAt(goal); UserAction = manual; return; }
         if (State == "gift_item" && ReturnToRoaming()) return;
+        if (State == "sparrow_retreat")
+        {
+            Position = goal;
+            if (start.Y > Ceiling) Sound?.Invoke("hop_land");
+            Facing = sparrowFacing;
+            Set("sparrow_peek", .22); UserAction = true; return;
+        }
+        if (State == "sparrow_peek")
+        {
+            start = Position; goal = sparrowOrigin;
+            Set("sparrow_return", .38); UserAction = true; return;
+        }
+        if (State == "sparrow_return")
+        {
+            Position = start = goal = sparrowOrigin;
+            if (Position.Y > Ceiling) Sound?.Invoke("hop_land");
+            Set("idle", 2); return;
+        }
         if (State == "hop")
         {
             if (start.Y > Ceiling) Sound?.Invoke("hop_land");
-            if (hops > 0) { hops--; BeginHop(UserAction); return; }
+            if (hops > 0) { hops--; BeginHop(UserAction, keepFacing: Species == "sparrow"); return; }
+            if (Species == "sparrow")
+            {
+                var manual = UserAction;
+                Set("hop_stop", .52); UserAction = manual; return;
+            }
         }
         if (State is not ("idle" or "stare" or "one_leg_stand") || !autonomous)
         { Set("idle", 1.5 + random.NextDouble() * 3.5); return; }

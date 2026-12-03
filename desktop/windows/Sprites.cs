@@ -23,8 +23,10 @@ internal sealed class Sprites : IDisposable
     {
         using var stream = Open("manifest.json");
         using var manifest = JsonDocument.Parse(stream);
+        using var sparrowStream = Open("sparrow-manifest.json");
+        using var sparrowManifest = JsonDocument.Parse(sparrowStream);
         foreach (var species in SaveFile.Species)
-        foreach (var property in manifest.RootElement.GetProperty(species).GetProperty("animations").EnumerateObject())
+        foreach (var property in (species == "sparrow" ? sparrowManifest : manifest).RootElement.GetProperty(species).GetProperty("animations").EnumerateObject())
         {
             var state = property.Name;
             var definition = property.Value;

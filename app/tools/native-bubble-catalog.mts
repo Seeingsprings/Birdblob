@@ -3,10 +3,12 @@ import {speciesList} from '../src/characters/config';
 import type {Language, Species} from '../src/core/types';
 import {companyBubbles, retiredBubbles, revisedBaseBubbles, welcomes} from './native-companion-speeches.mts';
 import {idleReflections} from './native-idle-speeches.mts';
+import {sparrowBubbles} from './native-sparrow.mts';
 
 const languages: Language[] = ['zh-CN', 'zh-TW', 'en'];
 type Localized = string[];
 type Entry = {id:string; hint:string; text:Localized};
+type NativeSpecies = Species | 'sparrow';
 
 // Ordered by context in the guide. Each mask names the native action that can
 // actually display the line; fallback lines reuse idle IDs and never add entries.
@@ -73,18 +75,24 @@ const hints: Record<string,Localized> = {
  thanks_rest:['开启意愿；等它想休息时请它休息，等它自然醒。','開啟意願；等牠想休息時請牠休息，等牠自然醒。','With intentions enabled, ask it to rest when it wants to and let it wake.'],
  content_exploration:['开启意愿，让它自己完成一次想做的探索。','開啟意願，讓牠自己完成一次想做的探索。','With intentions enabled, let it finish exploring on its own.'],
  content_rest:['开启意愿，让它自己决定休息，并等它醒来。','開啟意願，讓牠自己決定休息，並等牠醒來。','With intentions enabled, let it choose to rest and wake on its own.'],
+ reflection:['等栗栗自由活动、自己停下来想事情。','等栗栗自由活動、自己停下來想事情。','Let Chestnut roam and pause to think.'],
+ hop_stop:['对栗栗选择「蹦一下」，等它连蹦两下停住。','對栗栗選擇「蹦一下」，等牠連蹦兩下停住。','Choose Hop for Chestnut and wait for the pause after two hops.'],
+ peek_return:['快速点栗栗六下，等它退开又蹦回来。','快速點栗栗六下，等牠退開又蹦回來。','Click Chestnut six times quickly and wait for it to hop back.'],
+ sparrow_chirp:['对栗栗选择「叫一声」。','對栗栗選擇「叫一聲」。','Choose Call for Chestnut.'],
 };
 
-const group = (species:Species, event:string) => interactions[species].includes(event) ? 'habits'
+const group = (species:NativeSpecies, event:string) =>
+ (species==='sparrow' ? ['hop_stop','peek_return','sparrow_chirp'] : interactions[species]).includes(event) ? 'habits'
  : ['first_meeting','return_visit','morning','midday','evening'].includes(event) || event.startsWith('care_') ? 'company'
  : /^(needs|thanks|content)_/.test(event) ? 'intentions' : 'everyday';
 
 export function nativeBubbles() {
- const catalogue = Object.fromEntries(speciesList.map(s=>[s,[]])) as unknown as Record<Species,Entry[]>;
+ const nativeSpecies:NativeSpecies[]=[...speciesList,'sparrow'];
+ const catalogue = Object.fromEntries(nativeSpecies.map(s=>[s,[]])) as unknown as Record<NativeSpecies,Entry[]>;
  const banks:Record<string,Record<string,string[]>> = {};
  const seen = new Map<string,string>();
  const revisions = new Map(Object.entries(revisedBaseBubbles));
- const add = (species:Species,event:string,id:string,text:Localized) => {
+ const add = (species:NativeSpecies,event:string,id:string,text:Localized) => {
   const revision = revisions.get(id);
   if (revision) { text = revision; revisions.delete(id); }
   if(!hints[event] || text.length !== languages.length || text.some(value=>!value)) throw new Error('Incomplete bubble '+id);
@@ -128,7 +136,11 @@ export function nativeBubbles() {
   for (const [event, variants] of Object.entries(companyBubbles[species])) append(event, variants);
   append('idle',idleReflections[species]);
  }
+ const sparrow = banks.sparrow = Object.fromEntries(Object.entries(sparrowBubbles()).map(([event, rows])=>
+  [event, rows.map((text,i)=>add('sparrow',event,`sparrow/${event}/${i+1}`,text))]));
+ if(catalogue.sparrow.length!==100) throw new Error('Expected 100 distinct sparrow bubbles');
+ sparrow.sparrow_startle = [...sparrow.repeat, ...sparrow.peek_return];
  if(revisions.size) throw new Error(`Unknown revised bubbles: ${[...revisions.keys()].join(', ')}`);
- const guide = Object.fromEntries(speciesList.map(species=>[species,catalogue[species].map(entry=>({...entry,group:group(species,entry.hint)}))]));
+ const guide = Object.fromEntries(nativeSpecies.map(species=>[species,catalogue[species].map(entry=>({...entry,group:group(species,entry.hint)}))]));
  return {guide, banks, hints};
 }

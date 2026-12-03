@@ -486,6 +486,13 @@ function audioAssets() {
 }
 
 (async () => {
+  if (process.argv.includes('--windows-sparrow')) {
+    await require('./windows-sparrow-assets.cjs')({
+      root, sharp, W, H, blank, clone, hex, pixel, set, blit, upperWarp, line,
+      polygon, png, sheetPixels, validateFrames, validation, RATE, wav, synth,
+    });
+    return;
+  }
   if (audioOnly) {
     audioAssets();
     const file = path.join(gameRoot, 'validation.json');

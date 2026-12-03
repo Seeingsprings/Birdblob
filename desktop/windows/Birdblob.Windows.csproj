@@ -12,6 +12,9 @@
     <Version>0.10.0-rc.16</Version>
     <PublishTrimmed>false</PublishTrimmed>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(SparrowPreview)' == 'true'">
+    <DefineConstants>$(DefineConstants);SPARROW_PREVIEW</DefineConstants>
+  </PropertyGroup>
   <ItemGroup>
     <Compile Remove="ProcessMemory.cs" />
     <Compile Include="../../prototypes/windows-native/LayeredSurface.cs" Link="Win32/LayeredSurface.cs" />
@@ -20,5 +23,8 @@
     <EmbeddedResource Include="item-data.json" LogicalName="item-data.json" />
     <EmbeddedResource Include="../../assets/audio/*.wav" LogicalName="audio/%(Filename)%(Extension)" />
     <EmbeddedResource Include="../../assets/game/**/*.png" LogicalName="sheet/%(RecursiveDir)%(Filename)%(Extension)" Exclude="../../assets/game/*.png;../../assets/game/**/*preview*.png" />
+    <EmbeddedResource Include="../../assets/windows/sparrow/manifest.json" LogicalName="sparrow-manifest.json" />
+    <EmbeddedResource Include="../../assets/windows/sparrow/sheet/*.png" LogicalName="sheet/sparrow/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../assets/windows/sparrow/audio/*.wav" LogicalName="audio/%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

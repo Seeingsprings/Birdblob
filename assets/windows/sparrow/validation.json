@@ -1,0 +1,241 @@
+{
+  "sprites": [
+    {
+      "species": "sparrow",
+      "state": "idle",
+      "frames": 6,
+      "uniqueFrames": 2,
+      "colors": 17,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "sparrow",
+      "state": "blink",
+      "frames": 4,
+      "uniqueFrames": 2,
+      "colors": 17,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "sparrow",
+      "state": "look_around",
+      "frames": 4,
+      "uniqueFrames": 3,
+      "colors": 17,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "sparrow",
+      "state": "walk",
+      "frames": 6,
+      "uniqueFrames": 4,
+      "colors": 17,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "sparrow",
+      "state": "hop",
+      "frames": 7,
+      "uniqueFrames": 4,
+      "colors": 17,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "sparrow",
+      "state": "hop_stop",
+      "frames": 4,
+      "uniqueFrames": 3,
+      "colors": 17,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "sparrow",
+      "state": "sparrow_retreat",
+      "frames": 5,
+      "uniqueFrames": 3,
+      "colors": 17,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "sparrow",
+      "state": "sparrow_peek",
+      "frames": 4,
+      "uniqueFrames": 3,
+      "colors": 17,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "sparrow",
+      "state": "sparrow_return",
+      "frames": 6,
+      "uniqueFrames": 4,
+      "colors": 17,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "sparrow",
+      "state": "takeoff",
+      "frames": 7,
+      "uniqueFrames": 7,
+      "colors": 17,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "sparrow",
+      "state": "fly",
+      "frames": 12,
+      "uniqueFrames": 12,
+      "colors": 17,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "sparrow",
+      "state": "land",
+      "frames": 6,
+      "uniqueFrames": 5,
+      "colors": 17,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "sparrow",
+      "state": "crouch_down",
+      "frames": 4,
+      "uniqueFrames": 4,
+      "colors": 17,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "sparrow",
+      "state": "crouch_hold",
+      "frames": 1,
+      "uniqueFrames": 1,
+      "colors": 17,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "sparrow",
+      "state": "stand_up",
+      "frames": 4,
+      "uniqueFrames": 4,
+      "colors": 17,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "sparrow",
+      "state": "sleep",
+      "frames": 2,
+      "uniqueFrames": 2,
+      "colors": 16,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "sparrow",
+      "state": "wake_up",
+      "frames": 5,
+      "uniqueFrames": 4,
+      "colors": 17,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "sparrow",
+      "state": "preen",
+      "frames": 5,
+      "uniqueFrames": 3,
+      "colors": 17,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "sparrow",
+      "state": "eat",
+      "frames": 6,
+      "uniqueFrames": 3,
+      "colors": 17,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "sparrow",
+      "state": "call",
+      "frames": 6,
+      "uniqueFrames": 2,
+      "colors": 17,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "sparrow",
+      "state": "pet_happy",
+      "frames": 4,
+      "uniqueFrames": 3,
+      "colors": 17,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    },
+    {
+      "species": "sparrow",
+      "state": "dragged",
+      "frames": 12,
+      "uniqueFrames": 12,
+      "colors": 17,
+      "partialAlpha": 0,
+      "edgePixels": 0,
+      "fixedBase": false
+    }
+  ],
+  "audio": [
+    {
+      "name": "sparrow-call-1.wav",
+      "duration": 0.23002267573696145,
+      "peak": 0.16977806775051707
+    },
+    {
+      "name": "sparrow-call-2.wav",
+      "duration": 0.13401360544217686,
+      "peak": 0.1702460211575455
+    },
+    {
+      "name": "sparrow-call-3.wav",
+      "duration": 0.2980045351473923,
+      "peak": 0.17070023203070675
+    }
+  ]
+}

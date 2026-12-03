@@ -43,7 +43,22 @@ internal static class ItemTests
         check(meal.Items.Drops.Count == 0 && fed.SequenceEqual(new[] { "heron" }) && meal.Collection.Count == 0,
             "Fish is eaten exactly once without touching collection");
         var grain = meal.Items.SpawnNear(meal.Birds[1], "grain", meal.Birds, meal.Time)!;
-        check(grain.Handler == meal.Birds[1], "Only the dove eats grain");
+        check(grain.Handler == meal.Birds[1], "The dove can claim grain when other nearby birds cannot eat it");
+
+        var tasting = new Scene(["sparrow", "crow"], [520, 540]).Init();
+        var snackReplies = 0;
+        tasting.Items.Dialogue += (bird, key, _, _) => { if (bird.Species == "sparrow" && key == "food") snackReplies++; };
+        string[] sparrowSnacks = ["grain", "berry", "bug", "oat-flakes", "sunflower-kernels"];
+        foreach (var kind in sparrowSnacks)
+        {
+            check(tasting.Items.SpawnNear(tasting.Birds[0], kind, tasting.Birds, tasting.Time)?.Handler == tasting.Birds[0],
+                $"Sparrow can claim its own serving of {kind}.");
+            tasting.Advance(5);
+        }
+        check(snackReplies == sparrowSnacks.Length && tasting.Items.Drops.Count == 0 &&
+            tasting.Items.SpawnNear(tasting.Birds[0], "fries", tasting.Birds, tasting.Time) is null &&
+            tasting.Items.SpawnNear(tasting.Birds[1], "sunflower-kernels", tasting.Birds, tasting.Time) is null,
+            "Sparrow finishes all five snacks, and food compatibility remains specific to each bird.");
 
         foreach (var test in new[] { (Gull: 430f, Crow: 525f, Winner: "crow"), (Gull: 500f, Crow: 500f, Winner: "gull") })
         {

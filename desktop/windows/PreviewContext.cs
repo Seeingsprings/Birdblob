@@ -103,7 +103,8 @@ internal sealed partial class PreviewContext : ApplicationContext
         }
         StampCompanions();
         icon = new Icon(iconStream);
-        tray = new NotifyIcon { Icon = icon, Text = measurementMode ? "Birdblob · 内存测试 / Memory test" : "Birdblob", Visible = true };
+        tray = new NotifyIcon { Icon = icon, Text = measurementMode ? "Birdblob · 内存测试 / Memory test" :
+            storage.SparrowPreview ? "Birdblob · 栗栗预览" : "Birdblob", Visible = true };
         tray.MouseUp += (_, e) => { if (e.Button == MouseButtons.Right) ShowTrayMenu(Cursor.Position); };
         tray.MouseDoubleClick += (_, e) => { if (e.Button == MouseButtons.Left && !measurementMode) { ShowBirds(); ShowBirdhouse(); } };
         SystemEvents.DisplaySettingsChanged += MarkDisplayChanged;
@@ -180,6 +181,7 @@ internal sealed partial class PreviewContext : ApplicationContext
         StopVoice(bird);
         ambient.Forget(bird.Motion.Id);
         company.Forget(bird.Motion.Id);
+        sparrowReplies.Remove(bird.Motion.Id);
         delayed.Remove(bird.Motion.Id); dialogueHistory.Remove(bird.Motion.Id); clickBursts.Remove(bird.Motion.Id);
         bird.Dispose();
         if (motions.Count == 0) { items.Reset(); ClearItemWindows(); company = new(); returnPending = false; }
@@ -202,7 +204,7 @@ internal sealed partial class PreviewContext : ApplicationContext
 
     private bool ResetProgress(bool report = true)
     {
-        var fresh = SaveFile.FreshProgress(Settings);
+        var fresh = storage.Reset(Settings);
         foreach (var profile in fresh["profiles"]!.AsArray())
             CompanionCalendar.EnsureJoined(profile!.AsObject(), Today());
         try { storage.Write(fresh); }
@@ -226,7 +228,7 @@ internal sealed partial class PreviewContext : ApplicationContext
         items.Reset();
         ambient.Clear();
         company = new();
-        dialogueHistory.Clear(); clickBursts.Clear(); delayed.Clear();
+        dialogueHistory.Clear(); clickBursts.Clear(); delayed.Clear(); sparrowReplies.Clear();
         returnPending = false;
         userQuietUntil = activeTime;
         nextWelcomeCheck = activeTime + 1;
@@ -242,6 +244,7 @@ internal sealed partial class PreviewContext : ApplicationContext
         try
         {
             StopAllVoices();
+            sparrowReplies.Clear();
             foreach (var motion in motions)
             {
                 company.Cancel(motion.Id);
@@ -307,10 +310,15 @@ internal sealed partial class PreviewContext : ApplicationContext
 
     private void ClickBird(BirdSpriteWindow bird) => InteractClick(bird, realClick: true);
 
-    private void InteractClick(BirdSpriteWindow bird, bool realClick)
+    private void InteractClick(BirdSpriteWindow bird, bool realClick, float? pointerX = null)
     {
         userQuietUntil = activeTime + 3;
         var motion = bird.Motion;
+        if (motion.SparrowStartled)
+        {
+            if (realClick) return;
+            Interrupt(bird);
+        }
         var sleeping = motion.State == "sleep";
         if (sleeping || !realClick) ResetClickBurst(motion);
         if (realClick)
@@ -331,7 +339,9 @@ internal sealed partial class PreviewContext : ApplicationContext
                 case ClickReaction.Dodge:
                     Interrupt(bird, clearClicks: false);
                     bird.ClearHeart();
-                    if (!motion.HopAway(Cursor.Position.X)) motion.Start("look_around", user: true);
+                    var x = pointerX ?? Cursor.Position.X;
+                    if (motion.Species == "sparrow") { StartSparrowReaction(motion, x); return; }
+                    if (!motion.HopAway(x)) motion.Start("look_around", user: true);
                     Speak(motion, "repeat");
                     return;
             }
@@ -348,7 +358,7 @@ internal sealed partial class PreviewContext : ApplicationContext
             coo = CooPhrase.Tap(activeTime, previous);
         }
         else { StopVoice(bird); Play(bird, "call"); }
-        motion.LookToward(Cursor.Position.X);
+        motion.LookToward(pointerX ?? Cursor.Position.X);
         motion.Start(sleeping ? "wake_up" : motion.Species == "heron" && random.NextDouble() < .5 ? "neck_extend" : "look_around", user: true);
         if (motion.State == "neck_extend") company.Begin(motion, 2, true);
         var key = sleeping ? (DateTime.Now.Hour is < 7 or >= 19 ? "night_wake" : "wake") : "click";
@@ -381,7 +391,12 @@ internal sealed partial class PreviewContext : ApplicationContext
         bird.FinishGesture(true);
         if (!automatic) Interrupt(bird);
         else StopVoice(bird);
-        if (bird.Motion.Species != "dove") { bird.Motion.Start("call", automatic, user: !automatic); return; }
+        if (bird.Motion.Species != "dove")
+        {
+            bird.Motion.Start("call", automatic, user: !automatic);
+            if (!automatic && bird.Motion.State == "call") EntryDialogue(bird.Motion);
+            return;
+        }
         if (cooBird is { } other) StopVoice(other);
         cooBird = bird;
         coo = CooPhrase.Call(activeTime, automatic);
@@ -411,11 +426,12 @@ internal sealed partial class PreviewContext : ApplicationContext
         hidden = true;
         company.Hide();
         delayed.Clear();
+        sparrowReplies.Clear();
         birdhouse?.Close();
         StopAllVoices();
         items.Hide();
         ClearItemWindows();
-        foreach (var bird in birds) { ResetClickBurst(bird.Motion); bird.Hide(); }
+        foreach (var bird in birds) { ResetClickBurst(bird.Motion); bird.Motion.CancelSparrowStartle(); bird.Hide(); }
         UpdateTimer();
         Report();
     }

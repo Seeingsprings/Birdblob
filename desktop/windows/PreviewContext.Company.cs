@@ -8,6 +8,7 @@ internal sealed partial class PreviewContext
     private readonly Dictionary<string, Queue<string>> dialogueHistory = [];
     private readonly Dictionary<string, (double At, string Event)> delayed = [];
     private readonly Dictionary<string, BirdClicks> clickBursts = [];
+    private readonly Dictionary<string, ItemCatalog.DialogueLine> sparrowReplies = [];
     private double nextSave = 10, userQuietUntil;
     private bool petMode, settingsVisible;
     private const double FrameStep = 1d / 30;
@@ -26,7 +27,7 @@ internal sealed partial class PreviewContext
         if (line is null) return false;
         var priority = key switch
         {
-            "idle" or "stare" => 0, "neck" or "retract" => 1,
+            "idle" or "reflection" or "stare" => 0, "neck" or "retract" => 1,
             "first_meeting" or "return_visit" or "affection" => 2,
             "morning" or "midday" or "evening" or "weekday" => 0,
             _ when key.StartsWith("care_") || key.StartsWith("needs_") => 0,
@@ -76,6 +77,7 @@ internal sealed partial class PreviewContext
             "crow" => T("最亮的宝物？是你呀，嘎。", "最亮的寶物？是你呀，嘎。", "My brightest treasure? That’s you. Caw."),
             "heron" => T("……等等，是你。站我旁边吧。", "……等等，是你。站我旁邊吧。", "…Oh, it’s you. Come stand with me."),
             "gull" => T("一起去码头整点薯条吧", "一起去碼頭整點薯條吧", "Let’s go get fries at the pier together."),
+            "sparrow" => T("现在你转过头，我也不躲啦。", "現在你轉過頭，我也不躲啦。", "You can turn around now. I won’t hop away."),
             _ => T("以前都是自己咕。现在有人听啦。", "以前都是自己咕。現在有人聽啦。", "I used to coo all by myself. Now someone’s listening.")
         };
         return Speak(motion, "affection", line: new(first ? "affection-unlock" : "affection-pet", line));
@@ -108,6 +110,8 @@ internal sealed partial class PreviewContext
         var old = motion.State;
         var wasTask = motion.TaskDriven;
         motion.Tick(FrameStep);
+        if (old == "sparrow_return" && motion.State == "idle" && sparrowReplies.Remove(motion.Id, out var reply))
+            Speak(motion, "peek_return", line: reply);
         if (motion.State != old && !wasTask && !motion.TaskDriven)
         {
             var ended = old switch
@@ -126,7 +130,12 @@ internal sealed partial class PreviewContext
         }
         if (activeTime >= motion.NextSpeech && motion.State is "idle" or "stare" or "one_leg_stand")
         {
-            if (CompanyAvailable(motion)) Speak(motion, motion.State == "stare" ? "stare" : "idle");
+            if (CompanyAvailable(motion))
+            {
+                var key = motion.State == "stare" ? "stare" :
+                    motion.Species == "sparrow" && itemRandom.Next(4) == 0 ? "reflection" : "idle";
+                Speak(motion, key);
+            }
             motion.NextSpeech = activeTime + 45 + itemRandom.NextDouble() * 75;
         }
     }
@@ -139,11 +148,36 @@ internal sealed partial class PreviewContext
             "one_leg_stand" => "oneleg", "stare" => "stare", "neck_extend" or "neck_super_extend" => "neck",
             "neck_super_hold" => "super", "neck_retract" or "neck_super_retract" => "retract",
             "idle" when motion.DragLanding => "drop",
+            "hop_stop" when motion.Species == "sparrow" => "hop_stop",
+            "call" when motion.Species == "sparrow" && motion.UserAction => "sparrow_chirp",
             "wake_up" => DateTime.Now.Hour is < 7 or >= 19 ? "night_wake" : "wake",
             _ => null
         };
-        if (key is not null) Speak(motion, key);
+        if (motion.Species == "sparrow" && key is ("walk" or "crouch" or "sleep" or "takeoff" or "fly" or "hop_stop"))
+        {
+            if (!motion.UserAction && (activeTime < motion.NextSpeech || AwaitsFirstMeeting(motion) ||
+                activeTime < userQuietUntil || Window(motion) is { Speaking: true })) return;
+            // Let a flight have one thought, said either just before takeoff or in the air.
+            if (key == "takeoff" && itemRandom.Next(2) == 0 || key == "fly" && Window(motion) is { Speaking: true }) return;
+            if (Speak(motion, key) && !motion.UserAction)
+                motion.NextSpeech = activeTime + 45 + itemRandom.NextDouble() * 75;
+        }
+        else if (key is not null) Speak(motion, key);
         if (motion.State == "idle") motion.ClearDragLanding();
+    }
+
+    private void StartSparrowReaction(BirdMotion motion, float cursorX)
+    {
+        motion.StartSparrowRetreat(cursorX);
+        const string firstReply = "sparrow/peek_return/3";
+        var catalog = ItemCatalog.Shared;
+        var reply = !bubbleProgress.Heard("sparrow", firstReply)
+            ? catalog.ReplayLine(Language, "sparrow", firstReply)
+            : catalog.Line(Language, "sparrow", "sparrow_startle", itemRandom,
+                dialogueHistory.GetValueOrDefault(motion.Id), bubbleProgress.Heard);
+        if (reply is null) return;
+        if (reply.Id.StartsWith("sparrow/repeat/", StringComparison.Ordinal)) Speak(motion, "repeat", line: reply);
+        else sparrowReplies[motion.Id] = reply;
     }
 
     private void Command(BirdSpriteWindow bird, string action)
@@ -229,6 +263,8 @@ internal sealed partial class PreviewContext
                     $"Happy {week}! I saved you the crispiest fry."),
                 "heron" => T($"{dayName}了。来，在我旁边站一会儿。", $"{dayName}了。來，在我旁邊站一會兒。",
                     $"It’s {week}. Come stand with me for a bit."),
+                "sparrow" => T($"{dayName}好呀！先蹦两下，剩下的慢慢来。", $"{dayName}好呀！先蹦兩下，剩下的慢慢來。",
+                    $"Happy {week}! Two little hops to start. The rest can wait."),
                 _ => T($"{dayName}呀。今天我们可以慢慢来，咕。", $"{dayName}呀。今天我們可以慢慢來，咕。",
                     $"It’s {week}. We can take it slow. Coo.")
             };

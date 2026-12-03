@@ -9,7 +9,8 @@ internal static class BirdNeeds
     private static readonly Dictionary<string, double[]> Baselines = new()
     {
         ["crow"] = [.45, .4, .75, .25], ["heron"] = [.5, .3, .4, .6],
-        ["gull"] = [.65, .35, .7, .3], ["dove"] = [.4, .45, .35, .45]
+        ["gull"] = [.65, .35, .7, .3], ["dove"] = [.4, .45, .35, .45],
+        ["sparrow"] = [.48, .42, .72, .30]
     };
     public static double[] Base(string species) => [.. Baselines[species]];
     public static double[] Read(JsonObject profile, string species)

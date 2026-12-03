@@ -29,6 +29,14 @@ internal static class BubbleTests
             }
         }
 
+        var sparrow = catalog.BubbleEntries("sparrow");
+        const string backwardsHello = "sparrow/peek_return/3";
+        check(sparrow.Count == 100 && sparrow.Count(e => e.Hint == "reflection") == 16 &&
+            catalog.ReplayLine("zh-CN", "sparrow", backwardsHello)?.Text == "刚才那下是倒着打招呼。" &&
+            catalog.ReplayLine("zh-TW", "sparrow", backwardsHello)?.Text == "剛才那下是倒著打招呼。" &&
+            catalog.Line("en", "sparrow", "sparrow_startle", random, heard: id => id != backwardsHello)?.Id == backwardsHello,
+            "The sparrow guide has 100 translated lines, with reflections and a replayable returning joke.");
+
         foreach (var (species, trigger, id) in new[] {
             ("crow", "morning", "crow/morning/4"), ("gull", "midday", "gull/midday/3"),
             ("dove", "evening", "dove/evening/4"), ("crow", "return_visit", "crow/return_visit/3"),

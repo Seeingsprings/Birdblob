@@ -51,7 +51,8 @@ internal sealed partial class PreviewContext
             var menu = context.BirdMenu(second);
             check(first.Motion.Species == second.Motion.Species &&
                 menu[0].Heading && menu[0].Text == "Inky · 2" && menu[0].Run is null &&
-                FindItem(menu, "Add a bird").Children?.Count == 4 &&
+                FindItem(menu, "Add a bird").Children?.Count == SaveFile.Species.Length &&
+                FindItem(FindItem(menu, "Add a bird").Children!, context.SpeciesName("sparrow")).Enabled &&
                 !menu.Any(x => x.Text is "More actions" or "Movement and perching") &&
                 menu.Skip(1).Take(3).Select(x => x.Text).SequenceEqual(["Feed", "Pet", "Call"]) &&
                 menu.Any(x => x.Text == "Walk" && x.Run is not null && x.Children is null),

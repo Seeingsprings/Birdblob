@@ -32,6 +32,8 @@ internal sealed partial class PreviewContext
         items.Interrupt(bird.Motion, activeTime);
         company.Cancel(bird.Motion.Id);
         delayed.Remove(bird.Motion.Id);
+        sparrowReplies.Remove(bird.Motion.Id);
+        bird.Motion.CancelSparrowStartle();
         bird.ClearSpeech();
         StopVoice(bird);
     }

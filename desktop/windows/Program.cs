@@ -5,6 +5,17 @@ namespace Birdblob.Windows;
 
 internal static class Program
 {
+#if SPARROW_PREVIEW
+    internal const bool SparrowPreview = true;
+#else
+    internal const bool SparrowPreview = false;
+#endif
+
+    internal static string ProfileDirectory(string? diagnostics) => diagnostics is not null
+        ? Path.Combine(diagnostics, "profile")
+        : SparrowPreview ? Path.Combine(AppContext.BaseDirectory, "profile")
+        : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Birdblob Native");
+
     [STAThread]
     private static int Main(string[] args)
     {
@@ -21,9 +32,13 @@ internal static class Program
                 SelfTests.Run(diagnostics);
                 return 0;
             }
-            var directory = diagnostics is null
-                ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Birdblob Native")
-                : Path.Combine(diagnostics, "profile");
+            if (args.Contains("--sparrow-review"))
+            {
+                if (diagnostics is null) throw new ArgumentException("--sparrow-review requires --diagnostics-dir.");
+                SparrowReview.Render(Path.Combine(diagnostics, "frames"));
+                return 0;
+            }
+            var directory = ProfileDirectory(diagnostics);
             var scope = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(directory.ToUpperInvariant())));
             using var mutex = new Mutex(true, "Local\\Birdblob.NativePreview." + scope, out var first);
             if (!first)
@@ -33,7 +48,7 @@ internal static class Program
                 catch (AbandonedMutexException) { /* The previous owner exited as expected. */ }
             }
 
-            var save = new SaveFile(directory);
+            var save = new SaveFile(directory, SparrowPreview && diagnostics is null);
             if (diagnostics is not null)
                 Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
             using var context = new PreviewContext(save, diagnostics, args);
