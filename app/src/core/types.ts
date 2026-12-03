@@ -10,7 +10,7 @@ export type BirdState = 'crouch_down'|'crouch_hold'|'stand_up'|'idle'|'blink'|'w
 export interface Settings {
   volume:number; muted:boolean; autoCalls:boolean; bubbles:boolean; scale:number;
   activity:number; language:Language; background:'sage'|'sand'|'night';
-  alwaysOnTop:boolean; nicknames:Record<Species,string>; birds:Species[];
+  alwaysOnTop:boolean; birds:Species[];
   uiSize:'standard'|'large'; habitat:'simple'|'wetland'|'woodland';
   autoTreasure:boolean; collectionOrder:string[]; careReminders:boolean; needsEnabled:boolean;
   fallStrength:number;fallBounce:number;
@@ -18,11 +18,11 @@ export interface Settings {
 export interface Treasure { kind:string; count:number; discoveredAt?:string }
 export type IntentionKey='food'|'closeness'|'exploration'|'rest';
 export type Intentions=Record<IntentionKey,number>;
-export interface BirdProfile {id:string;species:Species;intentions:Intentions;roaming:RoamingMode;perch?:Point;anchor?:Point;greetings?:GreetingMarks}
+export interface BirdProfile {id:string;species:Species;nickname?:string;intentions:Intentions;roaming:RoamingMode;perch?:Point;anchor?:Point;greetings?:GreetingMarks}
 export interface SaveData { version:1|2; settings:Settings; collection:Treasure[]; profiles?:BirdProfile[] }
 export interface Bubble { key:string; text:string; until:number; minimumUntil?:number }
 export interface Bird {
-  id:string; species:Species; x:number; y:number; direction:1|-1;
+  id:string; species:Species; nickname?:string; x:number; y:number; direction:1|-1;
   state:BirdState; elapsed:number; duration:number; targetX:number;
   /** y is the shared rendered foot position: surfaceY - altitude. */
   surfaceY:number;altitude:number;targetY:number;roaming:RoamingMode;perch:Point;anchor:Point;

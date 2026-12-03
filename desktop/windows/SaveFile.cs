@@ -8,6 +8,7 @@ namespace Birdblob.Windows;
 internal sealed class SaveFile(string directory)
 {
     public static readonly string[] Species = ["crow", "heron", "gull", "dove"];
+    public const int NicknameMaxLength = 16;
     private const int MaximumBytes = 1024 * 1024;
     private static readonly JsonSerializerOptions Format = new() { WriteIndented = true };
     public string Pathname => Path.Combine(directory, "birdblob-preview.v2.json");
@@ -52,7 +53,12 @@ internal sealed class SaveFile(string directory)
                 while (!ids.Add(id)) id += "-copy";
             }
             profile["id"] = id;
-            profile["species"] = birds[i]!.GetValue<string>();
+            var species = birds[i]!.GetValue<string>();
+            profile["species"] = species;
+            var nickname = CleanNickname(profile.ContainsKey("nickname")
+                ? Read(profile, "nickname", "") : Read(settings["nicknames"], species, ""));
+            if (nickname.Length == 0) profile.Remove("nickname");
+            else profile["nickname"] = nickname;
             var roaming = Read(profile, "roaming", "nearby");
             profile["roaming"] = roaming is "bottom" or "nearby" or "desktop" ? roaming : "nearby";
             foreach (var key in new[] { "perch", "anchor" })
@@ -64,7 +70,14 @@ internal sealed class SaveFile(string directory)
             profiles.Add(profile);
         }
         value["profiles"] = profiles;
+        settings.Remove("nicknames");
         return value;
+    }
+
+    public static string CleanNickname(string value)
+    {
+        value = value.Trim();
+        return value[..Math.Min(value.Length, NicknameMaxLength)];
     }
 
     public static T Read<T>(JsonNode? parent, string key, T fallback) =>

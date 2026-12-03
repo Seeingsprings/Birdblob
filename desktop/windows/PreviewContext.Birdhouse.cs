@@ -109,9 +109,9 @@ internal sealed partial class PreviewContext
 
     private string ResidentName(BirdSpriteWindow bird)
     {
-        var name = Name(bird.Motion.Species);
-        var sameSpecies = birds.Where(b => b.Motion.Species == bird.Motion.Species).ToList();
-        return sameSpecies.Count > 1 ? $"{name} · {sameSpecies.IndexOf(bird) + 1}" : name;
+        var name = BirdName(bird.Motion);
+        var sameName = birds.Where(b => b.Motion.Species == bird.Motion.Species && BirdName(b.Motion) == name).ToList();
+        return sameName.Count > 1 ? $"{name} · {sameName.IndexOf(bird) + 1}" : name;
     }
 
     private void InviteToHouse(string species)
@@ -175,8 +175,10 @@ internal sealed partial class PreviewContext
         dialog.FormBorderStyle = FormBorderStyle.FixedDialog;
         dialog.StartPosition = FormStartPosition.CenterParent;
         var body = new TableLayoutPanel { ColumnCount = 1, Padding = new(14), Dock = DockStyle.Fill };
-        PixelUi.Stack(body, PixelUi.TextLine(T("同一种鸟会使用这个昵称。", "同一種鳥會使用這個暱稱。", "Birds of this species share this nickname.")));
-        var name = new TextBox { MaxLength = 16, Text = SaveFile.Read(Settings["nicknames"], bird.Motion.Species, ""),
+        PixelUi.Stack(body, PixelUi.TextLine(T("只修改这只小鸟的昵称。留空恢复默认名。", "只修改這隻小鳥的暱稱。留空恢復預設名稱。",
+            "This changes only this bird’s nickname. Leave it blank to use the default.")));
+        var name = new TextBox { MaxLength = SaveFile.NicknameMaxLength, Text = SaveFile.Read(bird.Motion.Profile, "nickname", ""),
+            PlaceholderText = DefaultBirdName(bird.Motion.Species),
             AccessibleName = T("昵称", "暱稱", "Nickname") };
         PixelUi.Stack(body, name);
         var actions = Row();
@@ -186,6 +188,6 @@ internal sealed partial class PreviewContext
         dialog.Controls.Add(body);
         PixelUi.Style(dialog);
         dialog.Shown += (_, _) => name.Focus();
-        if (dialog.ShowDialog(birdhouse) == DialogResult.OK) Rename(bird.Motion.Species, name.Text);
+        if (dialog.ShowDialog(birdhouse) == DialogResult.OK) Rename(bird, name.Text);
     }
 }

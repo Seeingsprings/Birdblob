@@ -162,18 +162,18 @@ internal sealed partial class PreviewContext
         RebuildWindows();
     }
 
-    private void Rename(string species, string value)
+    private void Rename(BirdSpriteWindow bird, string value)
     {
-        if (Settings["nicknames"] is not JsonObject nicknames) Settings["nicknames"] = nicknames = new();
-        var old = nicknames[species]?.DeepClone();
-        value = value.Trim();
-        if (value.Length == 0) nicknames.Remove(species); else nicknames[species] = value;
-        if (!Save()) { if (old is null) nicknames.Remove(species); else nicknames[species] = old; return; }
-        foreach (var bird in birds.Where(b => b.Motion.Species == species))
-        {
-            bird.AccessibleName = Name(species);
-            bird.Text = "Birdblob Preview · " + bird.AccessibleName;
-        }
+        if (!birds.Contains(bird)) return;
+        var profile = bird.Motion.Profile;
+        value = SaveFile.CleanNickname(value);
+        if (value == SaveFile.Read(profile, "nickname", "")) return;
+        var old = profile["nickname"]?.DeepClone();
+        if (value.Length == 0) profile.Remove("nickname"); else profile["nickname"] = value;
+        if (!Save()) { if (old is null) profile.Remove("nickname"); else profile["nickname"] = old; return; }
+        var name = BirdName(bird.Motion);
+        bird.AccessibleName = name;
+        bird.Text = "Birdblob Preview · " + name;
         RefreshBirdhouse();
     }
 

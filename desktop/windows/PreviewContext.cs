@@ -120,13 +120,14 @@ internal sealed partial class PreviewContext : ApplicationContext
     private string T(string zh, string tw, string en) => Language switch { "en" => en, "zh-TW" => tw, _ => zh };
     private static string? Argument(string[] args, string option) => args.Select(a => Program.Value(a, option)).FirstOrDefault(a => a is not null);
 
-    private string Name(string species)
+    private string DefaultBirdName(string species)
     {
         var name = ItemCatalog.Shared.Characters[species].Name;
-        var standard = T(name[0], name[1], name[2]);
-        var candidate = SaveFile.Read(Settings["nicknames"], species, "");
-        return string.IsNullOrWhiteSpace(candidate) ? standard : candidate[..Math.Min(candidate.Length, 16)];
+        return T(name[0], name[1], name[2]);
     }
+    private string BirdName(BirdMotion motion) => SaveFile.Read(motion.Profile, "nickname", "") is { Length: > 0 } name
+        ? name : DefaultBirdName(motion.Species);
+
     private string SpeciesName(string species)
     {
         var c = ItemCatalog.Shared.Characters[species];
@@ -266,7 +267,7 @@ internal sealed partial class PreviewContext : ApplicationContext
         var motion = new BirdMotion(profile, display, scale, new((index + 1f) / (Profiles.Count + 1), 1), random);
         ConfigureMotion(motion);
         motion.NextSpeech += activeTime;
-        var bird = new BirdSpriteWindow(motion, sprites, Name(motion.Species),
+        var bird = new BirdSpriteWindow(motion, sprites, BirdName(motion),
             SaveFile.Read(Settings, "bubbles", true), SaveFile.Read(Settings, "alwaysOnTop", true), measurementMode,
             SaveFile.Read(Settings, "uiSize", "standard") == "large") { PetMode = petMode, Cursor = petMode ? Cursors.Cross : Cursors.Hand };
         bird.ActivatedBird += ClickBird;

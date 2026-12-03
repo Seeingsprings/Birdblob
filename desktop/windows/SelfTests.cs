@@ -94,15 +94,18 @@ internal static class SelfTests
 
         var storage = new SaveFile(Path.Combine(output, "self-test-profile-" + Guid.NewGuid().ToString("N")));
         var sample = SaveFile.Parse("""
-            {"version":2,"settings":{"birds":["dove","gull"],"language":"en","nicknames":{"dove":"Dot"},"scale":4},
+            {"version":2,"settings":{"birds":["dove","gull","dove","dove"],"language":"en","nicknames":{"dove":"Dot"},"scale":4},
              "collection":[{"kind":"button","count":7,"discoveredAt":"2026-01-01T00:00:00.000Z"}],
-             "profiles":[{"id":"old-dove","species":"dove","perch":{"x":0.2,"y":0.5},"anchor":{"x":0.24,"y":0.52},"roaming":"nearby"}]}
+             "profiles":[{"id":"old-dove","species":"dove","perch":{"x":0.2,"y":0.5},"anchor":{"x":0.24,"y":0.52},"roaming":"nearby"},
+             null, {"nickname":"Speck"}]}
             """);
         storage.Write(sample);
         var loaded = storage.Load();
         Check(loaded["profiles"]![0]!["id"]!.GetValue<string>() == "old-dove", "ID survives round trip.");
         Check(Math.Abs(SaveFile.Point(loaded["profiles"]![0]!.AsObject(), "perch")!.Value.X - .2f) < .001f, "Perch survives round trip.");
-        Check(loaded["settings"]!["nicknames"]!["dove"]!.GetValue<string>() == "Dot", "Nickname survives round trip.");
+        Check(loaded["settings"]!["nicknames"] is null &&
+            loaded["profiles"]!.AsArray().Select(p => SaveFile.Read(p, "nickname", "")).SequenceEqual(["Dot", "", "Speck", "Dot"]),
+            "Legacy nicknames move to each existing profile without overwriting an individual nickname.");
         Check(loaded["collection"]![0]!["count"]!.GetValue<int>() == 7, "Collection survives round trip.");
         Check(loaded["settings"]!["language"]!.GetValue<string>() == "en", "Settings survive round trip.");
         var empty = SaveFile.Parse("""{"version":2,"settings":{"birds":[]},"collection":[]}""");

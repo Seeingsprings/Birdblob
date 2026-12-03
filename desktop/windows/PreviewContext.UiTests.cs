@@ -11,7 +11,7 @@ internal sealed partial class PreviewContext
     {
         var store = new SaveFile(Path.Combine(output, "ui-profile-" + Guid.NewGuid().ToString("N")));
         store.Write(SaveFile.Parse("""
-            {"version":2,"settings":{"birds":[],"language":"en","volume":0.35,"muted":true,"nicknames":{"crow":"Pip"},"collectionOrder":["ring"]},
+            {"version":2,"settings":{"birds":[],"language":"en","volume":0.35,"muted":true,"collectionOrder":["ring"]},
              "collection":[{"kind":"ring","count":7,"discoveredAt":"2025-02-03T00:00:00.000Z"}],
              "bubbleGuide":{"crow":{"heard":[],"affection":true,"celebrated":true}}}
             """));
@@ -27,14 +27,14 @@ internal sealed partial class PreviewContext
                 "An empty Birdhouse opens with a direct Add a bird button");
             FindItem(context.InviteChoices(context.InviteToHouse), context.SpeciesName("crow")).Run!();
             check(context.birds.Count == 1 && view.Selected?.Id == context.birds[0].Motion.Id &&
-                view.Selected.Name == "Pip" && Descendants(view).Any(x => x.Visible && x.Text == view.Selected.Intro) &&
+                view.Selected.Name == "Inky" && Descendants(view).Any(x => x.Visible && x.Text == view.Selected.Intro) &&
                 Descendants(view).Any(x => x.Visible && x.Text == "Day 1 together"),
-                "Inviting selects the new resident, preserves a custom nickname and shows the introduction");
+                "Inviting selects the new resident, shows its default name and displays the introduction");
             FindItem(FindItem(context.TrayMenu(), "Add a bird").Children!, context.SpeciesName("crow")).Run!();
             var first = context.birds[0];
             var second = context.birds[1];
             context.birdhouse.ClientSize = new Size(PixelUi.Px(context.birdhouse, 420), PixelUi.Px(context.birdhouse, 445));
-            context.OpenBirdhouse(birdId: second.Motion.Id);
+            FindItem(context.BirdMenu(second), "Birdhouse…").Run!();
             check(view.Selected?.Id == second.Motion.Id && view.Selected.Name != context.ResidentName(first) &&
                 Descendants(view).OfType<ComboBox>().Any(x => x.Visible && x.SelectedIndex == 1),
                 "The narrow picker and the bird context shortcut select the exact resident");
@@ -50,18 +50,37 @@ internal sealed partial class PreviewContext
             Capture(context.birdhouse, "birdhouse-actions.png");
             var menu = context.BirdMenu(second);
             check(first.Motion.Species == second.Motion.Species &&
-                menu[0].Heading && menu[0].Text == "Pip · 2" && menu[0].Run is null &&
+                menu[0].Heading && menu[0].Text == "Inky · 2" && menu[0].Run is null &&
                 FindItem(menu, "Add a bird").Children?.Count == 4 &&
                 !menu.Any(x => x.Text is "More actions" or "Movement and perching") &&
                 menu.Skip(1).Take(3).Select(x => x.Text).SequenceEqual(["Feed", "Pet", "Call"]) &&
                 menu.Any(x => x.Text == "Walk" && x.Run is not null && x.Children is null),
                 "Right-click identifies the exact resident and exposes actions at the top level.");
+            InDialog(() => FindButton(view, "Rename…").PerformClick(), "Rename", dialog =>
+            {
+                var input = Descendants(dialog).OfType<TextBox>().Single();
+                check(input.Text == "" && input.PlaceholderText == "Inky", "The rename dialog offers this bird’s localized default.");
+                input.Text = "Moss";
+                dialog.AcceptButton!.PerformClick();
+            });
+            check(context.ResidentName(first) == "Inky" && first.AccessibleName == "Inky" &&
+                view.Selected?.Name == "Moss" && second.AccessibleName == "Moss" && context.BirdMenu(second)[0].Text == "Moss",
+                "Renaming in Birdhouse updates only the targeted resident across the UI.");
+            context.Rename(first, "  Pip  ");
+            var savedBirds = store.Load()["profiles"]!.AsArray();
+            check(SaveFile.Read(savedBirds[0], "id", "") == first.Motion.Id && SaveFile.Read(savedBirds[0], "nickname", "") == "Pip" &&
+                SaveFile.Read(savedBirds[1], "id", "") == second.Motion.Id && SaveFile.Read(savedBirds[1], "nickname", "") == "Moss",
+                "Both independent nicknames survive loading from disk with their own IDs.");
+            context.Rename(second, "  ");
+            check(context.BirdMenu(second)[0].Text == "Inky" && context.BirdMenu(first)[0].Text == "Pip" &&
+                store.Load()["profiles"]![1]!["nickname"] is null, "Clearing a nickname restores the default for only that bird.");
+            context.Rename(second, "Moss");
             check(menu.Any(x => x.Text == "Say hello" && x.Run is not null) && FindButton(view, "Say hello").Enabled &&
                 !menu.Any(x => x.Text == "Chat with a nearby bird") && !Descendants(view).Any(x => x.Text == "Chat with a nearby bird"),
                 "The bird menu and Birdhouse keep player greetings without an action for bird-to-bird chat.");
             var foodMenu = FindItem(menu, "Feed").Children!;
-            check(foodMenu.Any(x => x.Text == "Drop fries") && foodMenu.Any(x => x.Text == "Pick up a fry") && context.Name("heron") == "Master Heron",
-                "Both fry actions are accessible and a bird without a nickname uses its localized default");
+            check(foodMenu.Any(x => x.Text == "Drop fries") && foodMenu.Any(x => x.Text == "Pick up a fry"),
+                "Both fry actions are accessible");
             FindItem(foodMenu, "Pick up a fry").Run!();
             check(context.lureWindow is { Visible: true } && context.items.Drops.Count == 0, "The feed menu spawns a small, separate fry window.");
             var fry = context.lureWindow!;
@@ -131,6 +150,12 @@ internal sealed partial class PreviewContext
             FindItem(menu, "Remove this bird").Run!();
             check(context.birds.SequenceEqual([first]) && store.Load()["profiles"]!.AsArray().Single()!["id"]!.GetValue<string>() == first.Motion.Id,
                 "One menu choice immediately removes the exact same-species resident.");
+            var firstId = first.Motion.Id;
+            context.ChangeSpecies(first, "dove");
+            check(context.birds.Single().Motion.Id == firstId && context.birds[0].Motion.Species == "dove" &&
+                context.ResidentName(context.birds[0]) == "Pip", "Switching species preserves the resident’s custom nickname.");
+            context.Add("crow");
+            check(context.ResidentName(context.birds[^1]) == "Inky", "A new bird does not inherit a removed bird’s nickname.");
             for (var i = context.birds.Count; i < 6; i++) context.Add("crow");
             check(!FindItem(context.TrayMenu(), "Add a bird (6 of 6)").Enabled && !FindButton(view, "Add a bird ▾").Enabled,
                 "A full flock disables both invitation entry points with the capacity visible");
@@ -202,7 +227,7 @@ internal sealed partial class PreviewContext
             var fresh = store.Load();
             check(context.motions.Select(b => b.Species).SequenceEqual(["crow", "heron"]) && context.motions.All(AwaitsFirstMeeting) &&
                 fresh["collection"]!.AsArray().Count == 0 && fresh["bubbleGuide"] is null && !context.bubbleProgress.Affection("crow") &&
-                fresh["settings"]!["nicknames"] is null && fresh["settings"]!["collectionOrder"] is null && !File.Exists(store.Pathname + ".previous"),
+                context.motions.All(b => b.Profile["nickname"] is null) && fresh["settings"]!["collectionOrder"] is null && !File.Exists(store.Pathname + ".previous"),
                 "Confirmed reset restores the two introductory residents and wipes progress without creating a copy.");
             check(SaveFile.Read(fresh["settings"], "language", "") == "en" && SaveFile.Read(fresh["settings"], "volume", 0d) == .35 &&
                 !SaveFile.Read(fresh["settings"], "bubbles", true), "Reset retains the saved language, volume and display preferences.");
