@@ -34,6 +34,8 @@
 
 `0.10.0-rc.15` 四种鸟在快速连点的第三下会用摸摸气泡回应，同时冒爱心；第六下躲开时会换成各自的小抗议。气泡图鉴条目和已收集记录保留。
 
+`0.10.0-rc.16`（First Flight Preview 2）修复了同种小鸟共享昵称的问题。现在可以在鸟舍给每只小鸟单独起名，重新打开后仍会保留各自的昵称。Windows 版和离线网页 Demo 均包含此修复。
+
 运行自包含 Windows x64 `Birdblob.NativePreview.exe`，不用安装 .NET。存档沿用 `%LOCALAPPDATA%\Birdblob Native`。双击托盘图标打开鸟舍。Web 和离线 HTML 仍可独立构建。
 
 ## 构建和验证
