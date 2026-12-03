@@ -14,13 +14,15 @@ internal sealed class BirdSpriteWindow : Form
     private readonly bool mousePassThrough;
     private readonly bool largeSpeech;
     private readonly int offsetY, offsetX;
-    private (string, int, int, bool, bool, string?)? painted;
+    private (string, int, int, bool, string?)? painted;
+    private CallNoteWindow? callNote;
+    private double? noteStarted;
     private SpeechBubble? bubble;
     private string? presentedSpeech;
     private Point presentedAt, mouseOrigin;
     private PointF grabOffset;
     private bool grabbed, displaced, disposed, pettingGesture;
-    private double speechUntil, speechProtectedUntil, heartUntil, noteUntil, lastPet, now;
+    private double speechUntil, speechProtectedUntil, heartUntil, lastPet, now;
     private int speechPriority;
     private string? speech, pendingSpeechId, speechChannel;
     public BirdMotion Motion { get; }
@@ -36,6 +38,7 @@ internal sealed class BirdSpriteWindow : Form
     public bool PausesMotion => grabbed && !pettingGesture;
     public bool Speaking => speech is not null && speechUntil > now;
     internal bool HeartVisible => now < heartUntil;
+    internal bool CallNoteVisible => callNote?.Visible == true;
     internal int SpeechPriority => speechPriority;
     internal string? CurrentSpeech => Speaking ? speech : null;
     internal bool InSpeechChannel(string channel) => Speaking && speechChannel == channel;
@@ -94,7 +97,7 @@ internal sealed class BirdSpriteWindow : Form
         VisibleChanged += (_, _) =>
         {
             painted = null;
-            if (!Visible) { FinishGesture(true); ClearSpeech(); }
+            if (!Visible) { FinishGesture(true); ClearSpeech(); ClearCallNote(); }
         };
     }
 
@@ -166,7 +169,13 @@ internal sealed class BirdSpriteWindow : Form
     }
     public void Heart() => heartUntil = now + 1.5;
     internal void ClearHeart() => heartUntil = 0;
-    public void Note() => noteUntil = now + .6;
+    internal void Note(double time) => noteStarted = time;
+
+    internal void ClearCallNote()
+    {
+        noteStarted = null;
+        callNote?.Hide();
+    }
 
     private Point SpriteLocation() => new((int)Math.Round(Motion.Position.X) - offsetX, (int)Math.Round(Motion.Position.Y) - offsetY);
 
@@ -174,12 +183,16 @@ internal sealed class BirdSpriteWindow : Form
     {
         if (!Visible) return;
         now = time;
+        if (noteStarted is { } started)
+        {
+            if (time - started >= CallNoteWindow.Duration) ClearCallNote();
+            else (callNote ??= new(Motion.Scale, TopMost)).Present(Motion, time - started);
+        }
         if (speech is not null && speechUntil <= time) speech = pendingSpeechId = speechChannel = null;
         var clip = sprites.Definition(Motion.Species, Motion.State);
         var frame = clip.Key == "coo" ? CooPhrase.Frame(Motion.Elapsed, Motion.LongCoo) : Sprites.Frame(clip, Motion.Elapsed);
         var heart = HeartVisible;
-        var note = time < noteUntil;
-        var key = (clip.Key, frame, Motion.Facing, heart, note, Carried);
+        var key = (clip.Key, frame, Motion.Facing, heart, Carried);
         var location = SpriteLocation();
         var dirty = painted != key;
         if (!dirty && presentedAt == location) return;
@@ -200,15 +213,6 @@ internal sealed class BirdSpriteWindow : Form
                 graphics.FillRectangle(rose, x, y + unit, 5 * unit, unit);
                 graphics.FillRectangle(rose, x + unit, y + 2 * unit, 3 * unit, unit);
                 graphics.FillRectangle(rose, x + 2 * unit, y + 3 * unit, unit, unit);
-            }
-            if (note)
-            {
-                using var ink = new SolidBrush(Color.FromArgb(139, 129, 124));
-                var unit = Math.Max(1, Motion.Scale / 2);
-                var x = offsetX + 9 * Motion.Scale; var y = offsetY - 49 * Motion.Scale;
-                graphics.FillRectangle(ink, x + 2 * unit, y, unit, 4 * unit);
-                graphics.FillRectangle(ink, x + 3 * unit, y + unit, unit, unit);
-                graphics.FillRectangle(ink, x, y + 3 * unit, 2 * unit, 2 * unit);
             }
         }
         surface.Present(Handle, canvas, location, dirty);
@@ -258,6 +262,7 @@ internal sealed class BirdSpriteWindow : Form
             graphics.Dispose();
             canvas.Dispose();
             CloseBubble();
+            callNote?.Dispose(); callNote = null;
         }
         base.Dispose(disposing);
     }

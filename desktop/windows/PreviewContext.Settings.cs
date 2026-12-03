@@ -20,6 +20,7 @@ internal sealed partial class PreviewContext
         var volume = Percent("volume", .2, T("音量", "音量", "Volume"));
         var mute = Toggle("muted", T("静音", "靜音", "Mute"), false);
         var autoCalls = Toggle("autoCalls", T("允许小鸟自行叫声", "允許小鳥自行鳴叫", "Allow automatic calls"), true);
+        var callNotes = Toggle("callNotes", T("显示鸟鸣音符", "顯示鳥鳴音符", "Show notes when birds call"), true);
         var foodFrequency = Frequency(shiny: false);
         var shinyFrequency = Frequency(shiny: true);
         var bubbles = Toggle("bubbles", T("显示气泡", "顯示氣泡", "Show speech bubbles"), true);
@@ -52,7 +53,7 @@ internal sealed partial class PreviewContext
         Section(T("声音", "聲音", "Sound"), T("轻一点，或安静地陪你。", "輕一點，或安靜地陪你。", "A little birdsong, or a little quiet."));
         Row(T("音量", "音量", "Volume"), volume);
         Row(T("试听", "試聽", "Sound preview"), BuildVoicePreview(panel, volume, mute));
-        foreach (var option in new[] { mute, autoCalls }) Span(option);
+        foreach (var option in new[] { mute, autoCalls, callNotes }) Span(option);
         Section(T("陪伴", "陪伴", "Company"), T("按自己喜欢的方式相处。", "按自己喜歡的方式相處。", "Keep company your way."));
         Row(T("自动出现食物", "自動出現食物", "Automatic food"), foodFrequency);
         Row(T("自动出现亮晶晶", "自動出現亮晶晶", "Automatic shinies"), shinyFrequency);
@@ -121,6 +122,7 @@ internal sealed partial class PreviewContext
         Settings["volume"] = (double)volume.Value / 100;
         Settings["muted"] = mute.Checked;
         Settings["autoCalls"] = autoCalls.Checked;
+        Settings["callNotes"] = callNotes.Checked;
         var food = (DropFrequency)foodFrequency.SelectedIndex;
         var shiny = (DropFrequency)shinyFrequency.SelectedIndex;
         Settings["foodDropFrequency"] = AmbientDrops.Key(food);
@@ -143,6 +145,7 @@ internal sealed partial class PreviewContext
         else if (redraw) company.ClearFeedback();
         foreach (var motion in motions) ConfigureMotion(motion);
         if (mute.Checked || volume.Value == 0) audio.Stop();
+        if (!callNotes.Checked) foreach (var bird in birds) bird.ClearCallNote();
         if (!autoCalls.Checked)
         {
             ambient.Clear();

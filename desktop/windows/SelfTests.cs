@@ -120,6 +120,7 @@ internal static class SelfTests
         PreviewContext.TestPanels(output, Check);
         PreviewContext.TestCompanion(output, Check);
         PreviewContext.TestSparrow(output, Check);
+        PreviewContext.TestCallNotes(output, Check);
         File.WriteAllText(Path.Combine(output, "self-test-results.json"), JsonSerializer.Serialize(new { passed = true, checks }));
     }
 }

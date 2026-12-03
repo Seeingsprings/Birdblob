@@ -291,12 +291,15 @@ internal sealed partial class PreviewContext : ApplicationContext
     private void Play(BirdSpriteWindow bird, string name)
     {
         if (hidden) return;
+        if ((name is "call" or "dove-call-1" or "dove-coo-long") && SaveFile.Read(Settings, "callNotes", true))
+            bird.Note(clock.Elapsed.TotalSeconds);
         audio.Play(name == "hop_land" ? "step" : name, bird.Motion.Species, bird.Motion.Id, activeTime,
             SaveFile.Read(Settings, "muted", false) ? 0 : SaveFile.Read(Settings, "volume", .2), voiceRandom);
     }
 
     private void StopVoice(BirdSpriteWindow bird)
     {
+        bird.ClearCallNote();
         audio.Cancel(bird.Motion.Id);
         if (cooBird != bird) return;
         coo = null; cooBird = null;
@@ -408,7 +411,7 @@ internal sealed partial class PreviewContext : ApplicationContext
         audio.Reap();
         if (cooBird is { } bird && coo is { } phrase && !bird.GestureInProgress &&
             phrase.Advance(activeTime, echo => Speak(bird.Motion, echo ? "echo" : "coo"),
-                longNote => { bird.Motion.Coo(longNote); bird.Note(); Play(bird, longNote ? "dove-coo-long" : "dove-call-1"); }))
+                longNote => { bird.Motion.Coo(longNote); Play(bird, longNote ? "dove-coo-long" : "dove-call-1"); }))
         {
             // Let the final sound finish naturally.
             cooBird = null; coo = null;
