@@ -20,6 +20,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Velopack" Version="1.2.161" />
+    <PackageReference Include="lunar-csharp" Version="1.6.9" />
   </ItemGroup>
   <ItemGroup>
     <Compile Remove="ProcessMemory.cs" />

@@ -121,6 +121,7 @@ internal static class SelfTests
         PreviewContext.TestCompanion(output, Check);
         PreviewContext.TestSparrow(output, Check);
         PreviewContext.TestCallNotes(output, Check);
+        PreviewContext.TestContextGreetings(output, Check);
         File.WriteAllText(Path.Combine(output, "self-test-results.json"), JsonSerializer.Serialize(new { passed = true, checks }));
     }
 }

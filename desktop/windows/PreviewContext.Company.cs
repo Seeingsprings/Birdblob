@@ -41,6 +41,11 @@ internal sealed partial class PreviewContext
 
     private void OnSpeechPresented(BirdSpriteWindow bird, string id)
     {
+        if (ContextGreetings.RecordPresented(data, id))
+        {
+            Save(report: false);
+            return;
+        }
         if (id.StartsWith("weekday/", StringComparison.Ordinal))
         {
             data[CompanionCalendar.LastWeekday] = id["weekday/".Length..];
@@ -219,14 +224,14 @@ internal sealed partial class PreviewContext
         company.Advance(elapsed, activeTime, motions, SaveFile.Read(Settings, "needsEnabled", false), bubbles,
             b => companyQuiet && CompanyAvailable(b), SpeakForCompany, LocalNow, data,
             (species, key) => ItemCatalog.Shared.HasUnheard(species, key, id => bubbleProgress.Heard(species, id)), () => SaveCheckpoint(),
-            SpeakWeekday);
+            SpeakWeekday, companyQuiet ? TryContextGreeting : null);
         if (activeTime >= nextSave)
         {
             nextSave = activeTime + 10; SaveCheckpoint();
         }
     }
 
-    private DateTime LocalNow() => diagnostics is null || measurementMode ? DateTime.Now : DateTime.Today.AddHours(14);
+    private DateTime LocalNow() => localClock?.Invoke() ?? (diagnostics is null || measurementMode ? DateTime.Now : DateTime.Today.AddHours(14));
     private DateOnly Today() => DateOnly.FromDateTime(LocalNow());
 
     private void StampCompanions()

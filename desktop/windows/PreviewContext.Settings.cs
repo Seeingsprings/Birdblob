@@ -26,6 +26,8 @@ internal sealed partial class PreviewContext
         var bubbles = Toggle("bubbles", T("显示气泡", "顯示氣泡", "Show speech bubbles"), true);
         var top = Toggle("alwaysOnTop", T("小鸟保持置顶", "小鳥保持置頂", "Keep birds on top"), true);
         var needs = Toggle("needsEnabled", T("开启小鸟意愿（可选）", "開啟小鳥意願（選用）", "Enable bird intentions (optional)"), false);
+        var calendar = Toggle(ContextGreetings.CalendarEnabled, T("节日和节气问候", "節日和節氣問候", "Holiday greetings"), false);
+        var lateNight = Toggle(ContextGreetings.NightEnabled, T("深夜关心", "深夜關心", "Late-night company"), false);
         var large = Toggle("largeUi", T("放大界面和气泡文字", "放大介面和氣泡文字", "Larger interface and bubble text"),
             SaveFile.Read(Settings, "uiSize", "standard") == "large");
         var size = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 100 };
@@ -67,6 +69,14 @@ internal sealed partial class PreviewContext
         Note(T("小鸟在桌面陪伴你时，大约每半小时会轮流提醒你喝水、起来走走或放松眼睛。关闭气泡时不会提醒。",
             "小鳥在桌面陪伴你時，大約每半小時會輪流提醒你喝水、起來走走或放鬆眼睛。關閉氣泡時不會提醒。",
             "About every half hour together, a bird may suggest water, a stretch or resting your eyes. Turning off bubbles silences these reminders."));
+        Span(calendar);
+        Note(T("只看电脑日期，不联网。简体和繁体也会问候中国节日和节气。",
+            "只看電腦日期，不連網。簡體和繁體也會問候中國節日和節氣。",
+            "Uses your computer’s date offline. Chinese interfaces also greet Chinese holidays and solar terms."));
+        Span(lateNight);
+        Note(T("23:00 到次日 05:00，电脑最近有人操作时才会问候，每晚最多一次。不读取输入内容。",
+            "23:00 到次日 05:00，電腦最近有人操作時才會問候，每晚最多一次。不讀取輸入內容。",
+            "At most once from 11 p.m. to 5 a.m., if the computer was used recently. Does not read what you type or click."));
         Section(T("移动与下落", "移動與下落", "Movement and landing"), T("调整活动和落地手感。", "調整活動和落地手感。", "Find a pace and landing that feel right."));
         Row(T("活动程度 (%)", "活動程度 (%)", "Activity (%)"), activity);
         Row(T("下落力度 (%)", "下落力道 (%)", "Fall strength (%)"), strength);
@@ -131,6 +141,8 @@ internal sealed partial class PreviewContext
         Settings["bubbles"] = bubbles.Checked;
         Settings["alwaysOnTop"] = top.Checked;
         Settings["needsEnabled"] = needs.Checked;
+        Settings[ContextGreetings.CalendarEnabled] = calendar.Checked;
+        Settings[ContextGreetings.NightEnabled] = lateNight.Checked;
         Settings.Remove("careReminders");
         Settings["uiSize"] = large.Checked ? "large" : "standard";
         Settings["activity"] = (double)activity.Value / 100;
@@ -140,6 +152,8 @@ internal sealed partial class PreviewContext
         Settings["language"] = newLanguage;
         if (updater is not null) Settings[AutoCheckKey] = autoUpdateChecks.Checked;
         if (!Save()) { data["settings"] = previous; return; }
+        if (!calendar.Checked) ClearContextGreeting(ContextGreetings.Kind.Calendar);
+        if (!lateNight.Checked) ClearContextGreeting(ContextGreetings.Kind.Night);
         if (needs.Checked != SaveFile.Read(previous, "needsEnabled", false)) company.ResetNeeds();
         if (!bubbles.Checked) company.BubblesOff();
         else if (redraw) company.ClearFeedback();

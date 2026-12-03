@@ -18,6 +18,7 @@ Copy-Item -LiteralPath (Join-Path $previewRoot 'LICENSE') -Destination (Join-Pat
 Copy-Item -LiteralPath (Join-Path $previewRoot 'THIRD-PARTY-NOTICES.md') -Destination $previewOut
 Copy-Item -LiteralPath (Join-Path $previewRoot 'ASSETS.md') -Destination $previewOut
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'licenses/Velopack-LICENSE.txt') -Destination $previewOut
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'licenses/lunar-csharp-LICENSE.txt') -Destination $previewOut
 $assets = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot 'obj/project.assets.json') | ConvertFrom-Json -AsHashtable
 $downloads = $assets.project.frameworks.Values | ForEach-Object { $_.downloadDependencies }
 foreach ($runtime in @('Microsoft.NETCore.App.Runtime.win-x64', 'Microsoft.WindowsDesktop.App.Runtime.win-x64')) {

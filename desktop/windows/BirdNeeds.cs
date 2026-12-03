@@ -98,7 +98,7 @@ internal sealed class Companionship
     public void Advance(double elapsed, double now, IReadOnlyList<BirdMotion> birds, bool needs, bool bubbles,
         Func<BirdMotion, bool> available, Func<BirdMotion, string, double, bool> say, Func<DateTime> date,
         JsonObject save, Func<string, string, bool> hasUnheard, Action checkpoint,
-        Func<BirdMotion, DateOnly, bool>? weekday = null)
+        Func<BirdMotion, DateOnly, bool>? weekday = null, Func<DateTime, bool>? contextual = null)
     {
         if (!bubbles) BubblesOff();
         else
@@ -123,7 +123,8 @@ internal sealed class Companionship
         {
             nextGreetingCheck = now + 1;
             var local = date();
-            if (Window(local) is { } greeting)
+            if (contextual?.Invoke(local) == true) nextScheduledAt = now + 30;
+            if (now >= nextScheduledAt && Window(local) is { } greeting)
             {
                 var prior = SaveFile.Read(save["greetings"], greeting.Kind, "");
                 var alreadyGreeted = string.CompareOrdinal(prior, greeting.Key) >= 0 || birds.Any(bird =>
