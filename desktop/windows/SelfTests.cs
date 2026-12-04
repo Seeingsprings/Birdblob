@@ -44,6 +44,9 @@ internal static class SelfTests
             Check(variations.All(samples => samples.First() == 0 && samples.Last() == 0 &&
                 samples.Max(s => Math.Abs((int)s)) is > 500 and < 12_000) && variations.Select(samples => samples.Length).Distinct().Count() == 3,
                 "Three soft, unclipped, distinct call variations are bundled for " + species);
+            var hum = BirdAudio.CreatePetHum(species);
+            Check(hum.Length is > 4410 and < 11_025 && hum[0] == 0 && hum[^1] == 0 &&
+                hum.Max(s => Math.Abs((int)s)) is > 1000 and < 7500, "Petting has a short, soft hum for " + species);
             var voice = new BirdMotion(new() { ["species"] = species }, monitor, 3, new(.5f, .7f), new(55));
             var sounds = new List<string>();
             voice.Sound += sounds.Add;
@@ -121,7 +124,10 @@ internal static class SelfTests
         PreviewContext.TestCompanion(output, Check);
         PreviewContext.TestSparrow(output, Check);
         PreviewContext.TestCallNotes(output, Check);
+        PreviewContext.TestPlayfulActions(output, Check);
+        PreviewContext.TestShineStory(output, Check);
         PreviewContext.TestContextGreetings(output, Check);
+        PreviewContext.TestNightmareMorning(output, Check);
         WeatherTests.Run(Check);
         PreviewContext.TestWeather(output, Check, live: false);
         if (weatherLive) PreviewContext.TestWeather(output, Check, live: true);

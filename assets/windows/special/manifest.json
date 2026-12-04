@@ -1,0 +1,118 @@
+{
+  "crow": {
+    "animations": {
+      "special_67": {
+        "file": "crow-special_67.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 16,
+        "fps": 12,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        }
+      }
+    }
+  },
+  "heron": {
+    "animations": {
+      "special_67": {
+        "file": "heron-special_67.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 16,
+        "fps": 12,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        }
+      },
+      "special_roach": {
+        "file": "heron-special_roach.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 8,
+        "fps": 21,
+        "loop": true,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "visibleBounds": {
+          "left": 29,
+          "top": 21,
+          "right": 80,
+          "bottom": 86
+        }
+      },
+      "special_roach_down": {
+        "file": "heron-special_roach_down.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 8,
+        "fps": 21,
+        "loop": true,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "visibleBounds": {
+          "left": 29,
+          "top": 21,
+          "right": 80,
+          "bottom": 86
+        }
+      }
+    }
+  },
+  "gull": {
+    "animations": {
+      "special_67": {
+        "file": "gull-special_67.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 16,
+        "fps": 12,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        }
+      }
+    }
+  },
+  "dove": {
+    "animations": {
+      "special_67": {
+        "file": "dove-special_67.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 16,
+        "fps": 12,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        }
+      }
+    }
+  },
+  "sparrow": {
+    "animations": {
+      "special_67": {
+        "file": "sparrow-special_67.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 16,
+        "fps": 12,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        }
+      }
+    }
+  }
+}

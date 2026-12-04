@@ -6,7 +6,7 @@ using System.Globalization;
 
 namespace Birdblob.Windows;
 
-internal sealed class SpeechBubble(string text, float dpi, bool large, bool top) : Form
+internal sealed class SpeechBubble(string text, float dpi, bool large, bool top, bool wrapped = false) : Form
 {
     private readonly Font font = new("Microsoft YaHei UI", (large ? 14.5f : 13) * dpi, GraphicsUnit.Pixel);
     private Bitmap? bitmap;
@@ -28,7 +28,34 @@ internal sealed class SpeechBubble(string text, float dpi, bool large, bool top)
         get { var p = base.CreateParams; p.ExStyle |= 0x080800a0; return p; }
     }
 
-    private BubbleLine Preferred(Rectangle area) => FitLine(text, font, area.Size, Pad, Tail, dpi);
+    private BubbleLine Preferred(Rectangle area) => wrapped
+        ? FitWrapped(text, font, area.Size, Pad, Tail, dpi) : FitLine(text, font, area.Size, Pad, Tail, dpi);
+
+    internal static BubbleLine FitWrapped(string text, Font font, Size area, int pad, int tail, float dpi)
+    {
+        var width = Math.Max(1, Math.Min(area.Width - 2 * Edge, (int)Math.Round(420 * dpi)));
+        var padding = (int)Math.Ceiling(13 * dpi) + tail + 5;
+        var available = Math.Max(1, area.Height - 2 * Edge);
+        using var scratch = new Bitmap(1, 1);
+        using var g = Graphics.FromImage(scratch);
+        g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+        using var format = WrappedFormat();
+        // Use the same width in measurement and paint, including the bubble border.
+        var room = new SizeF(Math.Max(1, width - 4 - 2 * pad), available);
+        var measured = g.MeasureString(text, font, room, format, out var fit, out _);
+        var height = Math.Min(available, (int)Math.Ceiling(measured.Height) + padding);
+        if (fit < text.Length || measured.Height + padding > available)
+        {
+            // Only exceptionally short desktop work areas need an ellipsis.
+            room.Height = Math.Max(1, available - padding);
+            g.MeasureString(text, font, room, format, out fit, out _);
+            var end = StringInfo.ParseCombiningCharacters(text).LastOrDefault(offset => offset < fit);
+            text = text[..end].TrimEnd() + "…";
+        }
+        return new(text, new Size(width, height));
+    }
+
+    private static StringFormat WrappedFormat() => new(StringFormat.GenericDefault) { Trimming = StringTrimming.None };
 
     internal static BubbleLine FitLine(string value, Font font, Size area, int pad, int tail, float dpi)
     {
@@ -108,7 +135,7 @@ internal sealed class SpeechBubble(string text, float dpi, bool large, bool top)
             using var border = new Pen(PixelUi.Ink, Math.Max(1, 1.5f * dpi));
             g.FillPath(cream, path); g.DrawPath(border, path);
             using var ink = new SolidBrush(PixelUi.Ink);
-            using var format = SingleLineFormat();
+            using var format = wrapped ? WrappedFormat() : SingleLineFormat();
             format.Alignment = StringAlignment.Center; format.LineAlignment = StringAlignment.Center;
             if (line.Text.Length > 0) g.DrawString(line.Text, font, ink, RectangleF.Inflate(body, -Pad, -1), format);
             void AddTail(float y)

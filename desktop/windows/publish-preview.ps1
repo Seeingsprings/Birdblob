@@ -1,6 +1,6 @@
 param(
     [string]$Dotnet = 'dotnet', [string]$OutputDirectory = '', [switch]$SparrowPreview,
-    [string]$Version = '', [switch]$UpdateQa
+    [string]$Version = '', [switch]$UpdateQa, [switch]$LocalTest
 )
 $ErrorActionPreference = 'Stop'
 $previewRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
@@ -10,9 +10,16 @@ $env:DOTNET_GENERATE_ASPNET_CERTIFICATE = 'false'
 $previewFlag = if ($SparrowPreview) { '-p:SparrowPreview=true' } else { '-p:SparrowPreview=false' }
 if ($SparrowPreview -and $UpdateQa) { throw "Update QA is separate from Sparrow Preview." }
 $updateFlag = if ($UpdateQa) { '-p:BirdblobUpdateQa=true' } else { '-p:BirdblobUpdateQa=false' }
+if ($LocalTest -and ($SparrowPreview -or $UpdateQa -or !$OutputDirectory -or $Version -notmatch '^\d+\.\d+\.\d+-dev\..+$')) {
+    throw 'Use -LocalTest with a separate -OutputDirectory and a dev version (such as 0.10.0-dev.feather-talk).'
+}
+if ($LocalTest -and (Test-Path -LiteralPath (Join-Path $previewOut 'Birdblob.NativePreview.exe'))) {
+    throw 'Choose a new directory for the local test; an executable already exists at this destination.'
+}
+$testFlags = if ($LocalTest) { @('-p:BirdblobLocalPreview=true', '-p:EnableCompressionInSingleFile=true') } else { @('-p:BirdblobLocalPreview=false') }
 $versionArgs = @()
 if ($Version) { $versionArgs += "-p:Version=$Version" }
-& $Dotnet publish (Join-Path $PSScriptRoot 'Birdblob.Windows.csproj') -c Release -r win-x64 --self-contained true -o $previewOut '-p:PublishSingleFile=true' '-p:IncludeNativeLibrariesForSelfExtract=true' '-p:DebugType=None' $previewFlag $updateFlag @versionArgs --nologo
+& $Dotnet publish (Join-Path $PSScriptRoot 'Birdblob.Windows.csproj') -c Release -r win-x64 --self-contained true -o $previewOut '-p:PublishSingleFile=true' '-p:IncludeNativeLibrariesForSelfExtract=true' '-p:DebugType=None' $previewFlag $updateFlag @testFlags @versionArgs --nologo
 if ($LASTEXITCODE -ne 0) { throw "Native preview publish failed ($LASTEXITCODE)." }
 Copy-Item -LiteralPath (Join-Path $previewRoot 'LICENSE') -Destination (Join-Path $previewOut 'LICENSE.Birdblob.txt')
 Copy-Item -LiteralPath (Join-Path $previewRoot 'THIRD-PARTY-NOTICES.md') -Destination $previewOut

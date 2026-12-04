@@ -90,6 +90,7 @@ internal sealed partial class PreviewContext
             var (left, right) = (new PointF(area.Left + area.Width / 2f - 60 * dpi, area.Bottom - 30 * dpi),
                 new PointF(area.Left + area.Width / 2f + 60 * dpi, area.Bottom - 30 * dpi));
             reopened.TestClickBursts(left, right, check);
+            reopened.Settings[AmbientBubbles.Setting] = "off";
             foreach (var species in new[] { "heron", "crow" })
             {
                 reopened.ChangeSpecies(reopened.birds[1], species);
@@ -104,7 +105,7 @@ internal sealed partial class PreviewContext
                 reopened.activeTime += 1;
                 reopened.AdvanceCompany(1);
                 check(reopened.birds.All(bird => !bird.Speaking),
-                    $"Idle, nearby crow/{species} do not start a chat after the old trigger interval.");
+                    $"Nearby crow/{species} never start the retired pair chat, even after its old trigger interval.");
             }
         }
         finally { reopened.ExitThread(); }

@@ -35,7 +35,13 @@ internal sealed record WeatherCity(string Name, string Region, string Country, d
 }
 
 internal enum WeatherCondition { Clear, Cloudy, Fog, Rain, Snow, Thunder }
-internal sealed record WeatherReading(WeatherCondition Condition, double Celsius, bool IsDay);
+internal sealed record WeatherDay(DateOnly Date, WeatherCondition Condition, double Low, double High, double? RainChance, double? Uv,
+    TimeZoneInfo? Zone, TimeSpan Offset)
+{
+    internal bool IsToday(DateTimeOffset utc) =>
+        DateOnly.FromDateTime((Zone is null ? utc.ToOffset(Offset) : TimeZoneInfo.ConvertTime(utc, Zone)).DateTime) == Date;
+}
+internal sealed record WeatherReading(WeatherCondition Condition, double Celsius, bool IsDay, WeatherDay? Today = null);
 
 internal sealed class OpenMeteoWeather(HttpClient? transport = null, TimeSpan? timeout = null)
 {
@@ -67,7 +73,9 @@ internal sealed class OpenMeteoWeather(HttpClient? transport = null, TimeSpan? t
     internal async Task<WeatherReading?> CurrentAsync(WeatherCity city, CancellationToken cancellation)
     {
         var coordinates = FormattableString.Invariant($"latitude={city.Latitude:F2}&longitude={city.Longitude:F2}");
-        var url = $"https://api.open-meteo.com/v1/forecast?{coordinates}&current=temperature_2m,weather_code,is_day&temperature_unit=celsius&timezone=UTC&forecast_days=1";
+        var url = $"https://api.open-meteo.com/v1/forecast?{coordinates}&current=temperature_2m,weather_code,is_day" +
+            "&daily=weather_code,temperature_2m_min,temperature_2m_max,precipitation_probability_max,uv_index_max" +
+            "&temperature_unit=celsius&timezone=auto&forecast_days=1";
         try
         {
             using var json = await GetJsonAsync(url, cancellation).ConfigureAwait(false);
@@ -76,9 +84,31 @@ internal sealed class OpenMeteoWeather(HttpClient? transport = null, TimeSpan? t
             var celsius = Number(current, "temperature_2m");
             var day = Number(current, "is_day");
             if (celsius is not (>= -100 and <= 100) || day is not (0 or 1) || Map(weatherCode) is not { } condition) return null;
-            return new(condition, celsius, day == 1);
+            return new(condition, celsius, day == 1, ReadDay(json.RootElement));
         }
         catch (Exception error) when (IsUnavailable(error)) { return null; }
+    }
+
+    private static WeatherDay? ReadDay(JsonElement root)
+    {
+        if (!root.TryGetProperty("daily", out var daily) ||
+            First(daily, "time") is not { ValueKind: JsonValueKind.String } time ||
+            !DateOnly.TryParseExact(time.GetString(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date) ||
+            Map(DailyNumber("weather_code")) is not { } condition) return null;
+        var low = DailyNumber("temperature_2m_min");
+        var high = DailyNumber("temperature_2m_max");
+        if (low is not (>= -100 and <= 100) || high is not (>= -100 and <= 100) || low > high) return null;
+        var zoneId = Text(root, "timezone");
+        TimeZoneInfo? zone = null;
+        if (zoneId.Length is > 0 and <= 128) TimeZoneInfo.TryFindSystemTimeZoneById(zoneId, out zone);
+        var offset = Number(root, "utc_offset_seconds");
+        if (zone is null && offset is not (>= -50400 and <= 50400)) return null;
+        var rain = DailyNumber("precipitation_probability_max");
+        var uv = DailyNumber("uv_index_max");
+        return new(date, condition, low, high, rain is >= 0 and <= 100 ? rain : null, uv is >= 0 and <= 30 ? uv : null,
+            zone, TimeSpan.FromMinutes(offset is >= -50400 and <= 50400 ? Math.Round(offset / 60) : 0));
+
+        double DailyNumber(string key) => NumericValue(First(daily, key));
     }
 
     internal static bool IsUnavailable(Exception error) => error is HttpRequestException or IOException or JsonException or OperationCanceledException;
@@ -97,7 +127,13 @@ internal sealed class OpenMeteoWeather(HttpClient? transport = null, TimeSpan? t
         parent.TryGetProperty(field, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() ?? "" : "";
 
     private static double Number(JsonElement parent, string field) => parent.ValueKind == JsonValueKind.Object &&
-        parent.TryGetProperty(field, out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetDouble(out var amount) ? amount : double.NaN;
+        parent.TryGetProperty(field, out var value) ? NumericValue(value) : double.NaN;
+
+    private static JsonElement First(JsonElement parent, string field) => parent.ValueKind == JsonValueKind.Object &&
+        parent.TryGetProperty(field, out var list) && list.ValueKind == JsonValueKind.Array && list.GetArrayLength() > 0 ? list[0] : default;
+
+    private static double NumericValue(JsonElement value) =>
+        value.ValueKind == JsonValueKind.Number && value.TryGetDouble(out var amount) ? amount : double.NaN;
 
     private static WeatherCondition? Map(double code) => code switch
     {
@@ -112,7 +148,7 @@ internal sealed class OpenMeteoWeather(HttpClient? transport = null, TimeSpan? t
 }
 
 // The desktop thread owns the cache; only the HTTP task works in the background.
-internal sealed class WeatherCache(Func<WeatherCity, CancellationToken, Task<WeatherReading?>> fetch)
+internal sealed class WeatherCache(Func<WeatherCity, CancellationToken, Task<WeatherReading?>> fetch, Func<DateTimeOffset>? utcNow = null)
 {
     private WeatherCity? city;
     private WeatherReading? snapshot;
@@ -139,7 +175,7 @@ internal sealed class WeatherCache(Func<WeatherCity, CancellationToken, Task<Wea
         {
             snapshot = finished.IsCompletedSuccessfully ? finished.GetAwaiter().GetResult() : null;
             _ = finished.Exception;
-            freshUntil = started + 1800;
+            freshUntil = started + (snapshot?.Today is null ? 60 : 1800);
             if (snapshot is null)
             {
                 nextAutomatic = started + 1800;
@@ -148,6 +184,7 @@ internal sealed class WeatherCache(Func<WeatherCity, CancellationToken, Task<Wea
             pending = null;
             cancellation?.Dispose(); cancellation = null;
         }
+        if (snapshot?.Today is { } day && !day.IsToday(utcNow?.Invoke() ?? DateTimeOffset.UtcNow)) snapshot = null;
         return now < freshUntil ? snapshot : null;
     }
 

@@ -75,8 +75,12 @@ internal sealed class SaveFile(string directory, bool sparrowPreview = false)
         }
         value["profiles"] = profiles;
         settings.Remove("nicknames");
+        settings["language"] = NormalizeLanguage(Read(settings, "language", "zh-CN"));
+        ContextGreetings.MigrateSettings(settings);
         return value;
     }
+
+    internal static string NormalizeLanguage(string language) => language == "en" ? "en" : "zh-CN";
 
     public static string CleanNickname(string value)
     {

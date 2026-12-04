@@ -57,12 +57,19 @@ internal sealed partial class PreviewContext : ApplicationContext
         data = storage.Load();
         bubbleProgress = new(data);
         items = new(itemRandom, () => Collection);
-        items.ExternalBusy = motion => birds.Any(b => b.Motion == motion && (b.GestureInProgress || b == cooBird));
+        items.ExternalBusy = motion => birds.Any(b => b.Motion == motion && (b.GestureInProgress || b == cooBird ||
+            motion.TrickInProgress || b.InSpeechChannel(ContextGreetings.Channel(ContextGreetings.Kind.Nightmare))));
+        items.StartShineJoke = StartShineJoke;
+        items.FinishShineJoke = FinishShineJoke;
         items.Sound += (motion, sound) => { if (Window(motion) is { } bird) Play(bird, sound); };
-        items.Dialogue += (motion, key, seconds, sticky) =>
+        items.Dialogue += (motion, key, seconds, sticky, automatic) =>
         {
             if (Window(motion) is not { } bird) return;
-            if (key.Length == 0) bird.ClearSpeech();
+            if (key.Length == 0)
+            {
+                if (bird != weatherSpeaker && !bird.InSpeechChannel(TrickSpeech)) bird.ClearSpeech();
+            }
+            else if (automatic) TryAmbientSpeech(motion, key);
             else Speak(motion, key, sticky || key == "fries_notice" ? seconds : 0);
         };
         items.Claimed += motion => company.Cancel(motion.Id);
@@ -72,7 +79,7 @@ internal sealed partial class PreviewContext : ApplicationContext
             if (!Save()) Collection.RemoveAt(Collection.Count - 1);
             treasurePanel?.RefreshShelf();
         };
-        exitAfter = diagnostics is not null && int.TryParse(Argument(args, "exit-after"), out var limit) ? limit : 0;
+        exitAfter = (diagnostics is not null || Program.LocalPreview) && int.TryParse(Argument(args, "exit-after"), out var limit) ? limit : 0;
         measurementMode = diagnostics is not null && args.Contains("--measure-memory");
         visualCheck = measurementMode && args.Contains("--visual-check");
         narrowVisual = visualCheck && args.Contains("--narrow-ui");
@@ -94,7 +101,7 @@ internal sealed partial class PreviewContext : ApplicationContext
         {
             if (args.Contains("--large-ui")) Settings["uiSize"] = "large";
             var lang = Argument(args, "language");
-            if (lang is "en" or "zh-CN" or "zh-TW") Settings["language"] = lang;
+            if (lang is not null) Settings["language"] = SaveFile.NormalizeLanguage(lang);
         }
         if (measurementMode && args.Contains("--measure-frequent-drops"))
         {
@@ -118,8 +125,10 @@ internal sealed partial class PreviewContext : ApplicationContext
     private JsonArray Profiles => data["profiles"]!.AsArray();
     private JsonArray Collection => data["collection"]!.AsArray();
     private BirdSpriteWindow? Window(BirdMotion motion) => birds.Find(b => b.Motion == motion);
-    private string Language => SaveFile.Read(Settings, "language", "zh-CN");
-    private string T(string zh, string tw, string en) => Language switch { "en" => en, "zh-TW" => tw, _ => zh };
+    private string Language => SaveFile.NormalizeLanguage(SaveFile.Read(Settings, "language", "zh-CN"));
+    private string T(string zh, string en) => Language == "en" ? en : zh;
+    // Older authored labels have a Traditional Chinese slot. It is never displayed.
+    private string T(string zh, string _, string en) => T(zh, en);
     private static string? Argument(string[] args, string option) => args.Select(a => Program.Value(a, option)).FirstOrDefault(a => a is not null);
 
     private string DefaultBirdName(string species)
@@ -178,6 +187,8 @@ internal sealed partial class PreviewContext : ApplicationContext
         Profiles.RemoveAt(i); species.RemoveAt(i);
         if (!Save()) { Profiles.Insert(i, oldProfile); species.Insert(i, oldSpecies); RebuildWindows(); return; }
         items.Forget(bird.Motion, activeTime);
+        if (weatherSpeaker == bird) CancelWeatherReply();
+        StopPetChase(bird);
         birds.RemoveAt(i); motions.RemoveAt(i);
         StopVoice(bird);
         ambient.Forget(bird.Motion.Id);
@@ -230,6 +241,7 @@ internal sealed partial class PreviewContext : ApplicationContext
         ambient.Clear();
         company = new();
         dialogueHistory.Clear(); clickBursts.Clear(); delayed.Clear(); sparrowReplies.Clear();
+        motionDialogue.Clear(); lastAmbientSpeaker = null; previousBubbleFrequency = null; nextRoachAt = 0;
         returnPending = false;
         userQuietUntil = activeTime;
         nextWelcomeCheck = activeTime + 1;
@@ -241,12 +253,18 @@ internal sealed partial class PreviewContext : ApplicationContext
     private void RebuildWindows(DisplayTarget? previous = null)
     {
         desktopMenu.Close();
+        StopPetChase();
         CancelWeatherActivity();
+        pendingCalendar = null;
         rebuilding = true;
         try
         {
             StopAllVoices();
             sparrowReplies.Clear();
+            motionDialogue.Clear();
+            Dictionary<JsonObject, BirdMotion> parked = previous is null
+                ? motions.Where(m => m.RoachBottomParked).ToDictionary(m => m.Profile)
+                : [];
             foreach (var motion in motions)
             {
                 company.Cancel(motion.Id);
@@ -256,7 +274,8 @@ internal sealed partial class PreviewContext : ApplicationContext
             ClearItemWindows();
             foreach (var bird in birds) bird.Dispose();
             birds.Clear(); motions.Clear();
-            for (var i = 0; i < Profiles.Count; i++) AddWindow(i);
+            for (var i = 0; i < Profiles.Count; i++)
+                AddWindow(i, parked.GetValueOrDefault(Profiles[i]!.AsObject()));
             items.Rebind(motions, previous, display);
         }
         finally { rebuilding = false; }
@@ -265,19 +284,20 @@ internal sealed partial class PreviewContext : ApplicationContext
         Report();
     }
 
-    private void AddWindow(int index)
+    private void AddWindow(int index, BirdMotion? previouslyParked = null)
     {
         var profile = Profiles[index]!.AsObject();
         var scale = Math.Clamp(SaveFile.Read(Settings, "scale", 3), 2, 4);
-        var motion = new BirdMotion(profile, display, scale, new((index + 1f) / (Profiles.Count + 1), 1), random);
+        var motion = new BirdMotion(profile, display, scale, new((index + 1f) / (Profiles.Count + 1), 1), random,
+            sprites.RoachFootprints);
+        if (previouslyParked is not null) motion.RestoreRoachParking(previouslyParked);
         ConfigureMotion(motion);
-        motion.NextSpeech += activeTime;
         var bird = new BirdSpriteWindow(motion, sprites, BirdName(motion),
             SaveFile.Read(Settings, "bubbles", true), SaveFile.Read(Settings, "alwaysOnTop", true), measurementMode,
-            SaveFile.Read(Settings, "uiSize", "standard") == "large") { PetMode = petMode, Cursor = petMode ? Cursors.Cross : Cursors.Hand };
+            SaveFile.Read(Settings, "uiSize", "standard") == "large") { PetMode = petMode };
         bird.ActivatedBird += ClickBird;
         bird.DragStarted += b => { Interrupt(b); Speak(b.Motion, "drag"); Play(b, "flap"); };
-        bird.PettedBird += b => PetBird(b, fromGesture: true);
+        bird.PettedBird += PetInMode;
         bird.Motion.Sound += sound => Play(bird, sound);
         bird.Repositioned += b => { if (!rebuilding && !exiting) { Play(b, "flap"); Save(); } };
         bird.ContextRequested += ShowBirdMenu;
@@ -292,7 +312,8 @@ internal sealed partial class PreviewContext : ApplicationContext
     private void Play(BirdSpriteWindow bird, string name)
     {
         if (hidden) return;
-        if ((name is "call" or "dove-call-1" or "dove-coo-long") && SaveFile.Read(Settings, "callNotes", true))
+        if ((name is "call" or "dove-call-1" or "dove-coo-long") &&
+            SaveFile.Read(Settings, "callNotes", true))
             bird.Note(clock.Elapsed.TotalSeconds);
         audio.Play(name == "hop_land" ? "step" : name, bird.Motion.Species, bird.Motion.Id, activeTime,
             SaveFile.Read(Settings, "muted", false) ? 0 : SaveFile.Read(Settings, "volume", .2), voiceRandom);
@@ -317,6 +338,9 @@ internal sealed partial class PreviewContext : ApplicationContext
 
     private void InteractClick(BirdSpriteWindow bird, bool realClick, float? pointerX = null)
     {
+        CancelStories();
+        CancelWeatherReply();
+        CancelTrick(bird);
         userQuietUntil = activeTime + 3;
         var motion = bird.Motion;
         if (motion.SparrowStartled)
@@ -371,9 +395,9 @@ internal sealed partial class PreviewContext : ApplicationContext
         else Speak(motion, key);
     }
 
-    private void PetBird(BirdSpriteWindow bird, bool fromGesture = false, bool fromClickBurst = false)
+    private void PetBird(BirdSpriteWindow bird, bool fromClickBurst = false)
     {
-        if (!fromGesture) bird.FinishGesture(true);
+        bird.FinishGesture(true);
         if (!fromClickBurst) ResetClickBurst(bird.Motion);
         var repeat = bird.Motion.State == "pet_happy";
         if (repeat && !fromClickBurst) StopVoice(bird); else Interrupt(bird, clearClicks: false);
@@ -388,6 +412,15 @@ internal sealed partial class PreviewContext : ApplicationContext
             if (!bubbleProgress.Affection(species) || (!first && (activeTime < affectionAgainAt.GetValueOrDefault(species) || itemRandom.NextDouble() >= .25)) ||
                 !SpeakAffection(bird.Motion, first)) Speak(bird.Motion, "pet");
         }
+    }
+
+    private void PetInMode(BirdSpriteWindow bird, bool started)
+    {
+        if (started) Interrupt(bird);
+        if (started || bird.Motion.State != "pet_happy") company.Begin(bird.Motion, 1, true);
+        bird.Motion.Scritches();
+        bird.Heart();
+        if (started) Speak(bird.Motion, "scritches");
     }
 
     private void CallBird(BirdSpriteWindow bird, bool automatic = false)
@@ -411,7 +444,12 @@ internal sealed partial class PreviewContext : ApplicationContext
     {
         audio.Reap();
         if (cooBird is { } bird && coo is { } phrase && !bird.GestureInProgress &&
-            phrase.Advance(activeTime, echo => Speak(bird.Motion, echo ? "echo" : "coo"),
+            phrase.Advance(activeTime, echo =>
+                {
+                    var key = echo ? "echo" : "coo";
+                    if (phrase.Automatic) TryAmbientSpeech(bird.Motion, key, cooing: bird);
+                    else Speak(bird.Motion, key);
+                },
                 longNote => { bird.Motion.Coo(longNote); Play(bird, longNote ? "dove-coo-long" : "dove-call-1"); }))
         {
             // Let the final sound finish naturally.
@@ -419,7 +457,7 @@ internal sealed partial class PreviewContext : ApplicationContext
         }
         if (activeTime < nextAmbient) return;
         nextAmbient = activeTime + .25;
-        if (!SaveFile.Read(Settings, "autoCalls", true)) return;
+        if (!SaveFile.Read(Settings, "autoCalls", true) || birds.Any(b => b.Motion.TrickInProgress)) return;
         var id = ambient.Advance(activeTime, birds.Select(b => b.Motion.Id), id =>
             coo is null && motions.Any(b => b.Id == id && CompanyAvailable(b)));
         if (id is not null) CallBird(birds.First(b => b.Motion.Id == id), automatic: true);
@@ -430,6 +468,7 @@ internal sealed partial class PreviewContext : ApplicationContext
         desktopMenu.Close();
         hidden = true;
         CancelWeatherActivity();
+        if (petMode) SetPetMode(false);
         company.Hide();
         delayed.Clear();
         sparrowReplies.Clear();
@@ -437,7 +476,7 @@ internal sealed partial class PreviewContext : ApplicationContext
         StopAllVoices();
         items.Hide();
         ClearItemWindows();
-        foreach (var bird in birds) { ResetClickBurst(bird.Motion); bird.Motion.CancelSparrowStartle(); bird.Hide(); }
+        foreach (var bird in birds) { ResetClickBurst(bird.Motion); bird.Motion.CancelSparrowStartle(); CancelTrick(bird); bird.Hide(); }
         UpdateTimer();
         Report();
     }
@@ -487,15 +526,19 @@ internal sealed partial class PreviewContext : ApplicationContext
             carry -= steps / 30d;
             var food = AmbientDrops.Read(Settings, shiny: false);
             var shiny = AmbientDrops.Read(Settings, shiny: true);
+            // Outside the bird, only read the pointer; never take capture for a chase.
+            var hand = steps > 0 && petMode && Control.MouseButtons == MouseButtons.None ? Cursor.Position : (Point?)null;
             for (var i = 0; i < steps; i++)
             {
                 activeTime += FrameStep;
                 foreach (var bird in birds) TickMotion(bird);
                 items.Advance(activeTime, FrameStep, motions, food, shiny);
+                if (petMode) AdvancePetChase(hand, FrameStep);
             }
             if (steps > 0) { AdvanceVoices(); AdvanceCompany(steps * FrameStep); RenderItems(now); }
             foreach (var bird in birds)
                 if (steps > 0 || bird.Motion.Dragging) bird.Render(now);
+            if (steps > 0) AdvanceWeatherReply(now);
             if (steps > 0 && birds.Any(b => b.Speaking))
             {
                 occupiedSpeech.Clear();

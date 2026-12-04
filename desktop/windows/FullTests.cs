@@ -29,14 +29,14 @@ internal static class FullTests
             var area = new Rectangle(0, 0, 1280 * scale, 720 * scale);
             using var font = new Font("Microsoft YaHei UI", 13 * scale, GraphicsUnit.Pixel);
             var single = SpeechBubble.FitLine("Hi!", font, area.Size, 15 * scale, 9 * scale, scale);
-            foreach (var language in new[] { "zh-CN", "zh-TW", "en" })
+            foreach (var language in new[] { "zh-CN", "en" })
             foreach (var (species, id) in new[] { ("heron", "heron/evening/3"), ("crow", "crow/idle/5"), ("heron", "heron/idle/13") })
             {
                 var text = ItemCatalog.Shared.ReplayLine(language, species, id)!.Text;
                 var line = SpeechBubble.FitLine(text, font, area.Size, 15 * scale, 9 * scale, scale);
                 check(line.Text == text && line.Size.Height == single.Size.Height && line.Size.Width > single.Size.Width,
                     $"A long {language} companionship line fits in one row at {scale * 100}%.");
-                if (species != "heron" || language == "zh-TW") continue;
+                if (species != "heron") continue;
                 using var bubble = new SpeechBubble(text, scale, large: false, top: false);
                 bubble.Present(new Point(540, 220), area, []);
                 var sample = id == "heron/idle/13" ? "reflection" : "company";

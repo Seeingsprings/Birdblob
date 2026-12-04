@@ -10,9 +10,15 @@ internal static class Program
 #else
     internal const bool SparrowPreview = false;
 #endif
+#if BIRDBLOB_LOCAL_PREVIEW
+    internal static bool LocalPreview => true;
+#else
+    internal static bool LocalPreview => false;
+#endif
 
     internal static string ProfileDirectory(string? diagnostics) => diagnostics is not null
         ? Path.Combine(diagnostics, "profile")
+        : LocalPreview ? Path.Combine(AppContext.BaseDirectory, "Birdblob-Test-Data", "profile")
         : SparrowPreview ? Path.Combine(AppContext.BaseDirectory, "profile")
         : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Birdblob Native");
 
@@ -23,7 +29,7 @@ internal static class Program
         try
         {
             if (diagnostics is not null) { diagnostics = Path.GetFullPath(diagnostics); Directory.CreateDirectory(diagnostics); }
-            if (diagnostics is null && !SparrowPreview)
+            if (diagnostics is null && !SparrowPreview && !LocalPreview)
                 Velopack.VelopackApp.Build().SetAutoApplyOnStartup(false).Run();
 #if BIRDBLOB_UPDATE_QA
             if (args.Select(a => Value(a, "update-smoke")).FirstOrDefault(a => a is not null) is { } smoke)

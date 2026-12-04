@@ -6,14 +6,16 @@ internal sealed partial class PreviewContext
 {
     internal static void TestContextGreetings(string output, Action<bool, string> check)
     {
-        const string zh = "zh-CN", tw = "zh-TW", en = "en";
+        const string zh = "zh-CN", en = "en";
         const ContextGreetings.Kind calendar = ContextGreetings.Kind.Calendar, night = ContextGreetings.Kind.Night;
+        const CalendarGreetingCategories terms = CalendarGreetingCategories.SolarTerms, mainland = CalendarGreetingCategories.MainlandHolidays,
+            western = CalendarGreetingCategories.WesternHolidays, all = CalendarGreetingCategories.All;
         static DateTime At(int year, int month, int day, int hour = 14, int minute = 0) => new(year, month, day, hour, minute, 0);
         var termDay = At(2026, 4, 5);
         var termKey = DateOnly.FromDateTime(termDay);
         var spring = At(2026, 2, 17);
         check(ContextGreetings.CalendarLine(spring.AddDays(-1), zh)?.Contains("除夕") == true &&
-            ContextGreetings.CalendarLine(spring, tw)?.Contains("春節") == true &&
+            ContextGreetings.CalendarLine(spring, zh)?.Contains("春节") == true &&
             ContextGreetings.CalendarLine(spring, en) is null, "Short lunar year end and new year are two correct days and only greet Chinese locales.");
         check(ContextGreetings.CalendarLine(At(2009, 5, 28), zh)?.Contains("端午") == true &&
             ContextGreetings.CalendarLine(At(2009, 6, 27), zh)?.Contains("端午") != true, "The same lunar date in a leap month does not repeat Dragon Boat Festival.");
@@ -23,14 +25,44 @@ internal sealed partial class PreviewContext
         var october = ContextGreetings.CalendarLine(At(2020, 10, 1), zh);
         check(october?.Contains("国庆节、中秋节") == true, "Two festivals on the same day share one line.");
         check(ContextGreetings.CalendarLine(At(2026, 12, 25), zh)?.Contains("圣诞节") == true &&
-            ContextGreetings.CalendarLine(At(2026, 12, 25), tw)?.Contains("聖誕節") == true &&
             ContextGreetings.CalendarLine(At(2026, 12, 25), en)?.Contains("Christmas") == true &&
             ContextGreetings.CalendarLine(At(2026, 12, 25, 23), en) is null, "Western holidays are localized and only presented during the day.");
         var expectedTerms = "小寒 大寒 立春 雨水 惊蛰 春分 清明 谷雨 立夏 小满 芒种 夏至 小暑 大暑 立秋 处暑 白露 秋分 寒露 霜降 立冬 小雪 大雪 冬至".Split(' ');
+        var guide = ContextGreetings.Guide(zh).ToArray();
+        check(guide.Length == 37 && guide.Count(entry => entry.Term) == 24 &&
+            guide.Count(entry => entry.Zh == "清明") == 1 && guide.Select(entry => entry.Id).Distinct().Count() == 37 &&
+            ContextGreetings.Guide(en).Count() == 4 && guide.Any(entry => entry.Id == "labour-day"),
+            "The guide adds Labour Day, keeps all 24 terms, and has one Qingming entry and four English entries.");
         var yearLines = Enumerable.Range(0, 365).Select(n => ContextGreetings.CalendarLine(At(2026, 1, 1).AddDays(n), zh)).OfType<string>().ToArray();
         check(expectedTerms.All(term => yearLines.Count(line => line.Contains(term, StringComparison.Ordinal)) == 1),
             "All 24 terms greet exactly once in a complete standard Chinese calendar year.");
         check(ContextGreetings.CalendarLine(At(2026, 12, 22), zh)?.Contains("冬至") == true, "Winter Solstice matches the reference date.");
+        string[] On(DateTime time, CalendarGreetingCategories selected, string locale = zh) =>
+            ContextGreetings.Calendar(time, locale, selected)?.Entries.Select(entry => entry.Id).ToArray() ?? [];
+        foreach (var choice in new[] { terms, mainland, terms | mainland, all })
+            check(On(termDay, choice).SequenceEqual(["qingming"]), "Either Chinese category enables one Qingming entry.");
+        foreach (var choice in new[] { mainland, western, mainland | western, all })
+            check(On(At(2026, 1, 1), choice).SequenceEqual(["new-year"]), "Either holiday category enables one New Year entry.");
+        check(On(spring, western | terms).Length == 0 && On(spring, mainland).SequenceEqual(["spring-festival"]) &&
+            On(spring, all, en).Length == 0 && On(At(2026, 12, 25), terms | mainland).Length == 0 &&
+            On(At(2026, 12, 25), western, en).SequenceEqual(["christmas"]) && On(At(2026, 5, 1), mainland).SequenceEqual(["labour-day"]) &&
+            On(At(2026, 5, 1), terms | western).Length == 0 && On(At(2026, 5, 2), mainland).Length == 0,
+            "Options filter actual days independently, preserve the English range and match Labour Day itself.");
+        foreach (var oldValue in new[] { true, false })
+        {
+            var legacy = SaveFile.Defaults();
+            var settings = legacy["settings"]!.AsObject();
+            settings["calendarGreetings"] = oldValue;
+            settings["lateNightGreetings"] = false;
+            var migrated = SaveFile.Parse(legacy.ToJsonString())["settings"]!.AsObject();
+            check(!migrated.ContainsKey("calendarGreetings") && !migrated.ContainsKey("lateNightGreetings") &&
+                ContextGreetings.ReadCategories(migrated) == (oldValue ? all : CalendarGreetingCategories.None),
+                "The old calendar preference migrates, and the old late-night switch is retired.");
+        }
+        var explicitNone = new JsonObject { ["calendarGreetingCategories"] = new JsonArray(), ["calendarGreetings"] = true };
+        ContextGreetings.MigrateSettings(explicitNone);
+        check(ContextGreetings.ReadCategories(explicitNone) == CalendarGreetingCategories.None,
+            "An explicit empty selection overrides a leftover opt-in.");
 
         var nightStart = At(2026, 4, 5, 23);
         check(ContextGreetings.NightOf(nightStart.AddMinutes(-1)) is null && ContextGreetings.NightOf(nightStart) == termKey &&
@@ -44,10 +76,14 @@ internal sealed partial class PreviewContext
         Directory.CreateDirectory(suite);
         var storage = new SaveFile(Path.Combine(suite, "profile"));
         var save = SaveFile.Defaults();
+        save["settings"]![AmbientBubbles.Setting] = "off";
+        save["settings"]!["lateNightGreetings"] = false;
         foreach (var p in save["profiles"]!.AsArray()) p!.AsObject().Remove("welcomePending");
         save[CompanionCalendar.LastWeekday] = "2030-01-01";
         save["greetings"] = new JsonObject { ["evening"] = "2030-01-01" };
         save["profiles"]![0]!["nickname"] = "Dot";
+        save["bubbleGuide"] = new JsonObject { ["crow"] = new JsonObject {
+            ["heard"] = new JsonArray("crow/click/1"), ["affection"] = true, ["celebrated"] = true } };
         save["collection"]!.AsArray().Add(new JsonObject { ["kind"] = "button", ["count"] = 2 });
         storage.Write(save);
         using (var context = new PreviewContext(storage, suite, []))
@@ -63,26 +99,62 @@ internal sealed partial class PreviewContext
                 context.recentDesktopActivity = () => { probes++; return wasRecentlyActive; };
                 foreach (var bird in context.birds) Place(bird, bird.Motion.Position);
                 Step(10);
-                check(!context.birds.Any(b => b.Speaking) && probes == 0, "Unchanged save has neither feature opted in.");
-                context.Settings[ContextGreetings.CalendarEnabled] = true;
+                check(!context.birds.Any(b => b.Speaking) && probes == 0, "The calendar is opt-in and daytime never probes for late-night activity.");
+                ContextGreetings.WriteCategories(context.Settings, mainland);
                 context.Settings["bubbles"] = false;
                 Step(2);
                 check(!context.birds.Any(b => b.Speaking), "Opted-in calendar also respects the master bubble switch.");
                 context.Settings["bubbles"] = true;
+                local = At(2020, 10, 1);
+                var doubleDay = DateOnly.FromDateTime(local);
                 Step(2);
                 var speaker = context.birds.Single(b => b.Speaking);
-                check(speaker.CurrentSpeech?.Contains("清明") == true && !ContextGreetings.Seen(storage.Load(), calendar, termKey),
-                    "Only the chosen bird starts the holiday line and queuing it does not write greeting history.");
+                var combined = new[] { "national-day", "mid-autumn" };
+                check(speaker.CurrentSpeech?.Contains("国庆节、中秋节") == true &&
+                    !ContextGreetings.Seen(storage.Load(), calendar, doubleDay) && combined.All(id => !ContextGreetings.Heard(context.data, id)),
+                    "Queuing the combined line does not unlock either entry or write the day's greeting.");
                 speaker.ClearSpeech();
                 Step(31);
                 Present(calendar);
-                check(ContextGreetings.Seen(storage.Load(), calendar, termKey) && storage.Load()["bubbleGuide"] is null,
-                    "Presentation saves the single date without collecting the line in the bubble guide.");
+                var seen = storage.Load();
+                check(ContextGreetings.Seen(seen, calendar, doubleDay) && combined.All(id => ContextGreetings.Heard(seen, id)) &&
+                    JsonNode.DeepEquals(seen["bubbleGuide"], save["bubbleGuide"]) && context.bubbleProgress.Affection("crow"),
+                    "One presentation saves both holiday entries and doesn't touch a bird's existing guide or affection.");
+                context.OpenBirdhouse(bubbles: true);
+                var panel = context.bubblePanel!;
+                var category = panel.Controls.OfType<ComboBox>().Single();
+                category.SelectedIndex = category.Items.IndexOf("节气与节日");
+                var entries = panel.Controls.OfType<Panel>().SelectMany(p => p.Controls.OfType<ListBox>()).Single();
+                check(entries.Items.Count == 37 && entries.Items.Cast<object>().Count(row => row.ToString()!.Contains("点按重放")) == 2,
+                    "The seasonal category shows all its entries and offers replay on just the two unlocked holidays.");
+                check(context.ReplayBubble(ContextGreetings.GuideKey, "national-day") is null &&
+                    context.birds.Single(b => b.Speaking).CurrentSpeech?.Contains("国庆节") == true,
+                    "An available bird can replay an unlocked entry on the desktop.");
+                var replay = context.birds.Single(b => b.Speaking);
+                replay.PresentSpeech(context.clock.Elapsed.TotalSeconds, []);
+                replay.ClearSpeech();
+                context.birdhouse?.Close();
+                check(JsonNode.DeepEquals(storage.Load()["contextGreetingDates"], seen["contextGreetingDates"]),
+                    "Replay does not touch the once-per-day greeting date.");
 
-                local = nightStart;
+                local = termDay;
+                ContextGreetings.WriteCategories(context.Settings, western);
                 Step(31);
-                check(probes == 0, "A disabled late-night preference never asks Windows about input.");
-                context.Settings[ContextGreetings.NightEnabled] = true;
+                check(!context.birds.Any(b => b.Speaking), "A Qingming greeting is absent when only Western holidays are enabled.");
+                ContextGreetings.WriteCategories(context.Settings, terms | mainland);
+                Step(31);
+                Present(calendar);
+                check(ContextGreetings.Seen(storage.Load(), calendar, termKey) && ContextGreetings.Heard(storage.Load(), "qingming"),
+                    "Qingming unlocks a single entry.");
+
+                local = nightStart.AddMinutes(-1);
+                Step(31);
+                check(probes == 0, "Late-night greetings never sample activity before 23:00.");
+                local = nightStart;
+                context.Settings["bubbles"] = false;
+                Step(2);
+                check(probes == 0 && !context.birds.Any(b => b.Speaking), "The master bubble switch suppresses default late-night greetings.");
+                context.Settings["bubbles"] = true;
                 Step(2);
                 check(probes == 1 && !context.birds.Any(b => b.Speaking), "The bird stays quiet when the user is inactive or the desktop is locked.");
                 wasRecentlyActive = true;
@@ -92,7 +164,7 @@ internal sealed partial class PreviewContext
                 foreach (var bird in context.birds) Place(bird, bird.Motion.Position);
                 Step(2);
                 check(probes == 2 && context.birds.Single(b => b.Speaking).CurrentSpeech?.Contains("我陪你") == true,
-                    "A recently active desktop can receive one gentle check-in.");
+                    "A recently active desktop receives the short check-in, even if the legacy setting was off.");
                 Present(night);
                 local = nightStart.AddHours(2);
                 Step(31);
@@ -112,7 +184,8 @@ internal sealed partial class PreviewContext
         var reloaded = storage.Load();
         check(ContextGreetings.Seen(reloaded, night, DateOnly.FromDateTime(nightStart)) &&
             !ContextGreetings.Seen(reloaded, night, DateOnly.FromDateTime(nightStart.AddDays(1))) &&
-            SaveFile.Read(reloaded["profiles"]![0], "nickname", "") == "Dot" && reloaded["collection"]!.AsArray().Count == 1,
+            SaveFile.Read(reloaded["profiles"]![0], "nickname", "") == "Dot" && reloaded["collection"]!.AsArray().Count == 1 &&
+            new BubbleProgress(reloaded).Heard("crow", "crow/click/1") && ContextGreetings.Heard(reloaded, "mid-autumn"),
             "Restart retains consent, greeting history, individual nicknames and prior progress.");
         using var restart = new PreviewContext(storage, suite, []);
         try
@@ -127,5 +200,7 @@ internal sealed partial class PreviewContext
             check(!restart.birds.Any(b => b.Speaking), "Restarting within the same night does not show a second bubble.");
         }
         finally { restart.ExitThread(); }
+
+        TestGreetingPreviews(output, check);
     }
 }

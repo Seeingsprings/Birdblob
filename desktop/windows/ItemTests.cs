@@ -38,7 +38,7 @@ internal static class ItemTests
         var fish = meal.Items.SpawnNear(meal.Birds[0], "fish", meal.Birds, 0)!;
         check(fish.Handler == meal.Birds[0], "Compatible selected bird claims food first");
         var fed = new List<string>();
-        meal.Items.Dialogue += (b, key, _, _) => { if (key.StartsWith("food")) fed.Add(b.Species); };
+        meal.Items.Dialogue += (b, key, _, _, _) => { if (key.StartsWith("food")) fed.Add(b.Species); };
         meal.Advance(5);
         check(meal.Items.Drops.Count == 0 && fed.SequenceEqual(new[] { "heron" }) && meal.Collection.Count == 0,
             "Fish is eaten exactly once without touching collection");
@@ -47,7 +47,7 @@ internal static class ItemTests
 
         var tasting = new Scene(["sparrow", "crow"], [520, 540]).Init();
         var snackReplies = 0;
-        tasting.Items.Dialogue += (bird, key, _, _) => { if (bird.Species == "sparrow" && key == "food") snackReplies++; };
+        tasting.Items.Dialogue += (bird, key, _, _, _) => { if (bird.Species == "sparrow" && key == "food") snackReplies++; };
         string[] sparrowSnacks = ["grain", "berry", "bug", "oat-flakes", "sunflower-kernels"];
         foreach (var kind in sparrowSnacks)
         {
@@ -66,7 +66,7 @@ internal static class ItemTests
             var fries = race.Items.Add("fries", new(test.Gull == test.Crow ? 500 : 510, 685), false)!;
             var phases = new HashSet<string>();
             var heard = new List<(string Species, string Key)>();
-            race.Items.Dialogue += (b, key, _, _) => heard.Add((b.Species, key));
+            race.Items.Dialogue += (b, key, _, _, _) => heard.Add((b.Species, key));
             race.Advance(.04);
             check(fries.Contest?.Runners.Length == 2 && race.Birds[2].State != "run", "Only the nearest participant of each species races");
             race.Advance(6, observe: () => { if (fries.Contest?.Winner is { } winner) phases.Add(winner.State); });
@@ -97,7 +97,7 @@ internal static class ItemTests
         lure.Advance(1);
         var homes = lure.Birds.Select(b => b.Home).ToArray();
         var notices = new List<(string Species, string Key)>();
-        lure.Items.Dialogue += (b, key, _, _) => notices.Add((b.Species, key));
+        lure.Items.Dialogue += (b, key, _, _, _) => notices.Add((b.Species, key));
         check(lure.Items.PrepareLure(crow) && !lure.Items.PrepareLure(gull), "Only one fry can wait to be grabbed.");
         lure.Advance(1);
         check(lure.Items.Drops.Count == 0 && lure.Items.Lure?.Followers.Count == 0, "A waiting fry is neither food nor a lure until grabbed.");
@@ -132,7 +132,7 @@ internal static class ItemTests
         shinies.Collection.Add(new JsonObject { ["kind"] = "ring", ["count"] = 7, ["discoveredAt"] = "2025-02-03T00:00:00.000Z" });
         var initial = shinies.Collection.ToJsonString();
         var shown = new List<string>();
-        shinies.Items.Dialogue += (_, key, _, _) => shown.Add(key);
+        shinies.Items.Dialogue += (_, key, _, _, _) => shown.Add(key);
         shinies.Items.SpawnNear(shinies.Birds[0], "ring", shinies.Birds, 0);
         shinies.Advance(8);
         check(shinies.Collection.ToJsonString() == initial && shown.Contains("showoff") && shown.Contains("duplicate"),

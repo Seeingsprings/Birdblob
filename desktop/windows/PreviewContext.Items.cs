@@ -7,6 +7,29 @@ internal sealed partial class PreviewContext
     private ItemWindow? lureWindow;
     private PointF lureOffset;
     private Rectangle lureScreen;
+    private const string ShineStory = "shiny-story";
+
+    private bool StartShineJoke(BirdMotion motion, BirdItems.Drop item)
+    {
+        if (motion.Species != "crow" ||
+            (bubbleProgress.Heard("crow", "crow/shiny_delight/1") && itemRandom.Next(4) != 0)) return false;
+        return item.Ambient ? TryAmbientSpeech(motion, "shiny_drama", channel: ShineStory)
+            : Speak(motion, "shiny_drama", channel: ShineStory);
+    }
+
+    private void FinishShineJoke(BirdMotion motion, BirdItems.Drop item)
+    {
+        if (Window(motion) is not { } bird || !bird.HasPresented(ShineStory) ||
+            item.Ambient && AmbientBubbles.Read(Settings) == BubbleFrequency.Off) return;
+        Speak(motion, "shiny_delight", priorityOverride: bird.SpeechPriority, channel: ShineStory);
+    }
+
+    private void CancelStories()
+    {
+        ClearContextGreeting(ContextGreetings.Kind.Nightmare);
+        foreach (var bird in birds)
+            if (bird.InSpeechChannel(ShineStory) || bird.InSpeechChannel(GreetingPreviewChannel)) bird.ClearSpeech();
+    }
 
     private bool SaveCollectionOrder(string[] order)
     {
@@ -19,6 +42,10 @@ internal sealed partial class PreviewContext
 
     private void DropNear(BirdSpriteWindow bird, string kind)
     {
+        StopPetChase();
+        CancelStories();
+        CancelWeatherReply();
+        CancelTrick(bird);
         userQuietUntil = activeTime + 3;
         bird.FinishGesture(true);
         if (items.SpawnNear(bird.Motion, kind, motions, activeTime) is not null)
@@ -27,11 +54,16 @@ internal sealed partial class PreviewContext
 
     private void Interrupt(BirdSpriteWindow bird, bool clearClicks = true)
     {
+        StopPetChase(bird);
+        CancelStories();
+        CancelWeatherReply();
+        bird.Motion.CancelTrick();
         if (clearClicks) ResetClickBurst(bird.Motion);
         userQuietUntil = activeTime + 3;
         items.Interrupt(bird.Motion, activeTime);
         company.Cancel(bird.Motion.Id);
         delayed.Remove(bird.Motion.Id);
+        motionDialogue.Remove(bird.Motion);
         sparrowReplies.Remove(bird.Motion.Id);
         bird.Motion.CancelSparrowStartle();
         bird.ClearSpeech();
@@ -81,6 +113,10 @@ internal sealed partial class PreviewContext
     private void PrepareFries(BirdSpriteWindow near)
     {
         if (!birds.Contains(near) || !items.PrepareLure(near.Motion)) return;
+        StopPetChase();
+        CancelStories();
+        CancelWeatherReply();
+        CancelTrick(near);
         lureScreen = Screen.AllScreens.FirstOrDefault(screen => screen.DeviceName == display.Name)?.Bounds ?? display.Area;
         userQuietUntil = activeTime + 3;
         if (hidden) ShowBirds(); else RenderLure(clock.Elapsed.TotalSeconds);

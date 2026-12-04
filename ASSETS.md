@@ -14,6 +14,8 @@ Birdblob 的项目代码、自制角色像素图、动作图集、图标、背�
 
 Windows 麻雀素材由透明站姿 `assets/birds/sparrow.png` 和同一画布上的像素分件制作，三段叫声为离线合成。运行 `node tools/build-game-assets.cjs --windows-sparrow` 可重建原生专用的 `assets/windows/sparrow`；这个选项只生成 Windows 素材。
 
+Windows 的黄色手掌指针、无声「67」和夜鹭的「蟑螂」背影由 `node tools/windows-special-assets.cjs` 生成到 `assets/windows/special`。向下冲的每一帧都是向上帧的上下镜像，保留相同的可见范围；向左冲时再做左右镜像。
+
 Birdblob 0.9.0 更新两张原创角色源稿：assets/birds/source/gull-smug-v1.png 为半眯眼的长身海鸥，dove-blank-stare-v1.png 为放空眼神的珠颈斑鸠。均为项目 AI 辅助源稿，经 tools/export-new-birds.cjs 处理为有限色、透明的逻辑像素图。现实鸟类照片仅用作设计参考，不进入项目素材。
 
 像素修订在同一导出脚本中完成：在逻辑画布上直接绘制眼睛和成片的羽色，用连贯的像素簇表现叠羽、胸腹的明暗和尾羽。海鸥和斑鸠站姿各用 14 色；保留两鸟的原透明轮廓和脚底基线，角色源稿不改动。

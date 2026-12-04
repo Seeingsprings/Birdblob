@@ -88,11 +88,17 @@ internal sealed partial class PreviewContext
             var pixel = Math.Max(1, (int)Math.Round(3 * context.display.Dpi));
             var unit = Math.Max(1, (int)Math.Round(context.display.Dpi));
             var ink = new Point(fry.ClientSize.Width / 2 + 2 * pixel, fry.ClientSize.Height - 4 * unit - 8 * pixel + 1);
-            // Isolate the hit-test from other pet windows near the taskbar and wait for the layered update.
-            fry.Present(new(context.display.Area.Left + 110 * unit, context.display.Area.Top + 145 * unit), context.clock.Elapsed.TotalSeconds);
-            DwmFlush();
-            var opaqueHit = WindowFromPoint(fry.PointToScreen(ink));
-            var clearHit = WindowFromPoint(fry.PointToScreen(new(1, 1)));
+            // Try two rows away from pet windows at the taskbar, as a live desktop may contain always-on-top apps.
+            var area = context.display.Area;
+            nint opaqueHit = 0, clearHit = 0;
+            foreach (var (x, y) in new[] { (.2f, .25f), (.5f, .25f), (.8f, .25f), (.2f, .55f), (.5f, .55f), (.8f, .55f) })
+            {
+                fry.Present(new(area.Left + area.Width * x, area.Top + area.Height * y), context.clock.Elapsed.TotalSeconds);
+                DwmFlush();
+                opaqueHit = WindowFromPoint(fry.PointToScreen(ink));
+                clearHit = WindowFromPoint(fry.PointToScreen(new(1, 1)));
+                if (opaqueHit == fry.Handle) break;
+            }
             var coveredByLockScreen = new StringBuilder(128);
             GetClassNameW(opaqueHit, coveredByLockScreen, coveredByLockScreen.Capacity);
             if (opaqueHit == clearHit && coveredByLockScreen.ToString() == "LockScreenBackstopFrame")
@@ -100,7 +106,7 @@ internal sealed partial class PreviewContext
                     "The desktop is locked. Skipped only the global WindowFromPoint check; direct mouse messages still test the isolated windows.");
             else
                 check(opaqueHit == fry.Handle && clearHit != fry.Handle,
-                    $"Native hit testing reaches the opaque fry and passes through transparent pixels (fry {fry.Handle:X}; ink {opaqueHit:X}; clear {clearHit:X}).");
+                    $"Native hit testing reaches the opaque fry and passes through transparent pixels (fry {fry.Handle:X}; ink {opaqueHit:X}; clear {clearHit:X}; hit class {coveredByLockScreen}).");
             SendMouse(fry, 0x201, 1, ink); // Target the test HWND without moving or pressing the physical mouse.
             check(context.items.Lure?.Held == true, "The fry window routes a left press to the game.");
             SendMouse(fry, 0x202, 0, fry.PointToClient(new(context.lureScreen.Left - 25, context.lureScreen.Top + 25)));
@@ -202,7 +208,21 @@ internal sealed partial class PreviewContext
             InDialog(context.ShowSettings, "Birdblob settings", dialog =>
             {
                 Descendants(dialog).OfType<CheckBox>().Single(x => x.Text == "Show speech bubbles").Checked = false;
+                Descendants(dialog).OfType<SettingsDeck>().Single().OpenSection(2);
+                var options = Descendants(dialog).OfType<CheckBox>().ToArray();
+                var solar = options.Single(x => x.Text == "Chinese solar terms");
+                var mainland = options.Single(x => x.Text == "Mainland Chinese holidays");
+                var western = options.Single(x => x.Text == "Western holidays");
+                check(!solar.Visible && !mainland.Visible && western.Visible && !western.Checked &&
+                    options.All(x => x.Text != "Late-night company"), "English settings offer Western holidays and no late-night switch.");
                 var frequencies = Descendants(dialog).OfType<ComboBox>().ToArray();
+                var locale = frequencies.Single(x => x.Items.Contains("简体中文"));
+                locale.SelectedIndex = 0;
+                check(solar.Visible && mainland.Visible && western.Visible && !solar.Checked && !mainland.Checked,
+                    "Chinese settings show three independent opt-in checkboxes.");
+                solar.Checked = western.Checked = true;
+                locale.SelectedIndex = 1;
+                check(!solar.Visible && solar.Checked && western.Checked, "Switching back to English retains checked Chinese preferences.");
                 var food = frequencies.Single(x => x.AccessibleName == "Automatic food");
                 var shiny = frequencies.Single(x => x.AccessibleName == "Automatic shinies");
                 check(food.SelectedIndex == 0 && shiny.SelectedIndex == 2, "Frequency controls show the defaults for an existing save.");
@@ -210,6 +230,9 @@ internal sealed partial class PreviewContext
                 shiny.SelectedIndex = 0;
                 dialog.AcceptButton!.PerformClick();
             });
+            check(ContextGreetings.ReadCategories(store.Load()["settings"]!.AsObject()) ==
+                (CalendarGreetingCategories.SolarTerms | CalendarGreetingCategories.WesternHolidays),
+                "The two chosen greeting categories persist when the dialog is saved in English.");
             var savedPreferences = store.Load()["settings"]!.AsObject();
             check(!SaveFile.Read(savedPreferences, "bubbles", true) && AmbientDrops.Read(savedPreferences, false) == DropFrequency.Frequent &&
                 AmbientDrops.Read(savedPreferences, true) == DropFrequency.Off, "Settings persist the two independent frequencies.");

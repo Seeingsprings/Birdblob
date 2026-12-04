@@ -9,6 +9,7 @@ internal sealed partial class PreviewContext
     private void ShowSettings(int section)
     {
         if (settingsVisible || (measurementMode && measurementPanel != "settings")) return;
+        CancelWeatherReply();
         var target = birdhouse is { Visible: true } house ? DisplayTarget.From(Screen.FromControl(house)) : display;
         var sizeHint = narrowVisual ? new Size(420, 465) : new Size(656, 467);
         var panel = PixelUi.Window(T("Birdblob 设置", "Birdblob 設定", "Birdblob settings"), sizeHint, target, LargeUi);
@@ -23,11 +24,18 @@ internal sealed partial class PreviewContext
         var callNotes = Toggle("callNotes", T("显示鸟鸣音符", "顯示鳥鳴音符", "Show notes when birds call"), true);
         var foodFrequency = Frequency(shiny: false);
         var shinyFrequency = Frequency(shiny: true);
+        var bubbleFrequencyLabel = T("气泡频率", "Bubble frequency");
+        var bubbleFrequency = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, AccessibleName = bubbleFrequencyLabel };
+        bubbleFrequency.Items.AddRange([T("关闭", "Off"), T("偶尔", "Occasional"), T("正常", "Normal"), T("经常", "Frequent")]);
+        bubbleFrequency.SelectedIndex = (int)AmbientBubbles.Read(Settings);
+        PixelUi.SizePicker(bubbleFrequency, 148);
         var bubbles = Toggle("bubbles", T("显示气泡", "顯示氣泡", "Show speech bubbles"), true);
         var top = Toggle("alwaysOnTop", T("小鸟保持置顶", "小鳥保持置頂", "Keep birds on top"), true);
         var needs = Toggle("needsEnabled", T("开启小鸟意愿（可选）", "開啟小鳥意願（選用）", "Enable bird intentions (optional)"), false);
-        var calendar = Toggle(ContextGreetings.CalendarEnabled, T("节日和节气问候", "節日和節氣問候", "Holiday greetings"), false);
-        var lateNight = Toggle(ContextGreetings.NightEnabled, T("深夜关心", "深夜關心", "Late-night company"), false);
+        var greetingCategories = ContextGreetings.ReadCategories(Settings);
+        var solarTerms = CalendarOption(CalendarGreetingCategories.SolarTerms, T("中国节气", "Chinese solar terms"));
+        var mainlandHolidays = CalendarOption(CalendarGreetingCategories.MainlandHolidays, T("中国大陆假日", "Mainland Chinese holidays"));
+        var westernHolidays = CalendarOption(CalendarGreetingCategories.WesternHolidays, T("西方节日", "Western holidays"));
         var weather = Toggle(WeatherEnabled, T("天气气泡", "天氣氣泡", "Weather bubbles"), false);
         var large = Toggle("largeUi", T("放大界面和气泡文字", "放大介面和氣泡文字", "Larger interface and bubble text"),
             SaveFile.Read(Settings, "uiSize", "standard") == "large");
@@ -43,10 +51,12 @@ internal sealed partial class PreviewContext
         monitor.Items.AddRange(screens.Select((_, i) => (object)T($"显示器 {i + 1}", $"顯示器 {i + 1}", $"Display {i + 1}")).ToArray());
         monitor.SelectedIndex = Math.Max(0, Array.FindIndex(screens, screen => screen.DeviceName == display.Name));
         PixelUi.SizePicker(monitor, 148);
-        string[] languages = ["zh-CN", "zh-TW", "en"];
+        string[] languages = ["zh-CN", "en"];
         var language = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 160 };
-        language.Items.AddRange(["简体中文", "繁體中文", "English"]);
+        language.Items.AddRange(["简体中文", "English"]);
         language.SelectedIndex = Math.Max(0, Array.IndexOf(languages, Language));
+        language.SelectedIndexChanged += (_, _) => UpdateCalendarOptions();
+        UpdateCalendarOptions();
         PixelUi.SizePicker(language, 148);
         Section(T("外观与显示", "外觀與顯示", "Appearance and display"), T("给小鸟留一个舒服的角落。", "給小鳥留一個舒服的角落。", "Set aside a little corner for the birds."));
         foreach (var option in new[] { bubbles, top, large }) Span(option);
@@ -58,6 +68,9 @@ internal sealed partial class PreviewContext
         Row(T("试听", "試聽", "Sound preview"), BuildVoicePreview(panel, volume, mute));
         foreach (var option in new[] { mute, autoCalls, callNotes }) Span(option);
         Section(T("陪伴", "陪伴", "Company"), T("按自己喜欢的方式相处。", "按自己喜歡的方式相處。", "Keep company your way."));
+        Row(bubbleFrequencyLabel, bubbleFrequency);
+        Note(T("偶尔：3–5 分钟；正常：90–150 秒；经常：30–60 秒。主动互动和定时问候照常。",
+            "Occasional: 3–5 min. Normal: 90–150 sec. Frequent: 30–60 sec. Replies and scheduled greetings still appear."));
         Row(T("自动出现食物", "自動出現食物", "Automatic food"), foodFrequency);
         Row(T("自动出现亮晶晶", "自動出現亮晶晶", "Automatic shinies"), shinyFrequency);
         Note(T("只影响自动掉落；亮晶晶由小黑发现。手动喂食和薯条照常。",
@@ -70,14 +83,10 @@ internal sealed partial class PreviewContext
         Note(T("小鸟在桌面陪伴你时，大约每半小时会轮流提醒你喝水、起来走走或放松眼睛。关闭气泡时不会提醒。",
             "小鳥在桌面陪伴你時，大約每半小時會輪流提醒你喝水、起來走走或放鬆眼睛。關閉氣泡時不會提醒。",
             "About every half hour together, a bird may suggest water, a stretch or resting your eyes. Turning off bubbles silences these reminders."));
-        Span(calendar);
-        Note(T("只看电脑日期，不联网。简体和繁体也会问候中国节日和节气。",
-            "只看電腦日期，不連網。簡體和繁體也會問候中國節日和節氣。",
-            "Uses your computer’s date offline. Chinese interfaces also greet Chinese holidays and solar terms."));
-        Span(lateNight);
-        Note(T("23:00 到次日 05:00，电脑最近有人操作时才会问候，每晚最多一次。不读取输入内容。",
-            "23:00 到次日 05:00，電腦最近有人操作時才會問候，每晚最多一次。不讀取輸入內容。",
-            "At most once from 11 p.m. to 5 a.m., if the computer was used recently. Does not read what you type or click."));
+        var calendarOptions = new TableLayoutPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, ColumnCount = 1 };
+        foreach (var option in new[] { solarTerms, mainlandHolidays, westernHolidays }) PixelUi.Stack(calendarOptions, option);
+        Row(T("节日和节气问候", "Holiday greetings"), calendarOptions);
+        Note(T("可多选，按电脑日期离线问候。", "Uses your computer’s date offline."));
         Span(weather);
         Note(T("手动选城市。搜索词和城市中心坐标会发给 Open-Meteo，不读取电脑位置。白天可主动说一次，右键也能问。",
             "手動選城市。搜尋詞和城市中心座標會傳給 Open-Meteo，不讀取電腦位置。白天可主動說一次，右鍵也能問。",
@@ -150,6 +159,7 @@ internal sealed partial class PreviewContext
         Settings["muted"] = mute.Checked;
         Settings["autoCalls"] = autoCalls.Checked;
         Settings["callNotes"] = callNotes.Checked;
+        Settings[AmbientBubbles.Setting] = ((BubbleFrequency)bubbleFrequency.SelectedIndex).ToString().ToLowerInvariant();
         var food = (DropFrequency)foodFrequency.SelectedIndex;
         var shiny = (DropFrequency)shinyFrequency.SelectedIndex;
         Settings["foodDropFrequency"] = AmbientDrops.Key(food);
@@ -158,8 +168,11 @@ internal sealed partial class PreviewContext
         Settings["bubbles"] = bubbles.Checked;
         Settings["alwaysOnTop"] = top.Checked;
         Settings["needsEnabled"] = needs.Checked;
-        Settings[ContextGreetings.CalendarEnabled] = calendar.Checked;
-        Settings[ContextGreetings.NightEnabled] = lateNight.Checked;
+        var selectedCategories =
+            (solarTerms.Checked ? CalendarGreetingCategories.SolarTerms : CalendarGreetingCategories.None) |
+            (mainlandHolidays.Checked ? CalendarGreetingCategories.MainlandHolidays : CalendarGreetingCategories.None) |
+            (westernHolidays.Checked ? CalendarGreetingCategories.WesternHolidays : CalendarGreetingCategories.None);
+        ContextGreetings.WriteCategories(Settings, selectedCategories);
         var nextWeather = weather.Checked ? weatherPicker.GetCity() : null;
         SetWeatherPreference(nextWeather);
         Settings.Remove("careReminders");
@@ -171,10 +184,12 @@ internal sealed partial class PreviewContext
         Settings["language"] = newLanguage;
         if (updater is not null) Settings[AutoCheckKey] = autoUpdateChecks.Checked;
         if (!Save()) { data["settings"] = previous; return; }
+        SyncAmbientSpeech();
         if (previousWeather != nextWeather || nextWeather is null) CancelWeatherActivity(clearCache: true);
         else if (!bubbles.Checked) CancelWeatherActivity();
-        if (!calendar.Checked) ClearContextGreeting(ContextGreetings.Kind.Calendar);
-        if (!lateNight.Checked) ClearContextGreeting(ContextGreetings.Kind.Night);
+        if (!bubbles.Checked || selectedCategories != greetingCategories || newLanguage != SaveFile.Read(previous, "language", "zh-CN"))
+            ClearContextGreeting(ContextGreetings.Kind.Calendar);
+        if (!bubbles.Checked) ClearContextGreeting(ContextGreetings.Kind.Night);
         if (needs.Checked != SaveFile.Read(previous, "needsEnabled", false)) company.ResetNeeds();
         if (!bubbles.Checked) company.BubblesOff();
         else if (redraw) company.ClearFeedback();
@@ -186,10 +201,7 @@ internal sealed partial class PreviewContext
             ambient.Clear();
             if (coo?.Automatic == true && cooBird is { } bird) StopVoice(bird);
             foreach (var other in birds.Where(b => b.Motion.AutomaticCall))
-            {
-                StopVoice(other);
-                other.Motion.Start("idle");
-            }
+            { StopVoice(other); other.Motion.Start("idle"); }
         }
         var newScreen = screens[Math.Max(0, monitor.SelectedIndex)];
         if (redraw)
@@ -202,12 +214,12 @@ internal sealed partial class PreviewContext
 
         CheckBox Toggle(string key, string name, bool fallback)
         {
-            return new CheckBox
-            {
-                Checked = SaveFile.Read(Settings, key, fallback), AutoSize = true, Text = name,
-                AccessibleName = name, Margin = new(0, 5, 0, 5)
-            };
+            return Option(name, SaveFile.Read(Settings, key, fallback));
         }
+        CheckBox CalendarOption(CalendarGreetingCategories category, string name) => Option(name, (greetingCategories & category) != 0);
+        static CheckBox Option(string name, bool enabled) =>
+            new() { Checked = enabled, AutoSize = true, Text = name, AccessibleName = name, Margin = new(0, 5, 0, 5) };
+        void UpdateCalendarOptions() => solarTerms.Visible = mainlandHolidays.Visible = language.SelectedIndex == 0;
         ComboBox Frequency(bool shiny)
         {
             var picker = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, AccessibleName = shiny

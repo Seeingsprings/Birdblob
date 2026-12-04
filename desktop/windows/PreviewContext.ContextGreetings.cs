@@ -2,56 +2,105 @@ namespace Birdblob.Windows;
 
 internal sealed partial class PreviewContext
 {
+    private const string GreetingPreviewChannel = "greeting-preview";
     private Func<DateTime>? localClock;
     private Func<bool> recentDesktopActivity = DesktopActivity.HasRecentInput;
     private double nextDesktopActivityProbe;
+    private (DateOnly Day, string Language, CalendarGreetingCategories Categories)? calendarCacheKey;
+    private ContextGreetings.CalendarGreeting? cachedCalendar;
+    private (BirdSpriteWindow Speaker, DateOnly Day, IReadOnlyList<ContextGreetings.Season> Entries)? pendingCalendar;
 
     private bool TryContextGreeting(DateTime local)
     {
-        var calendarEnabled = SaveFile.Read(Settings, ContextGreetings.CalendarEnabled, false);
-        var nightEnabled = SaveFile.Read(Settings, ContextGreetings.NightEnabled, false);
+        if (!SaveFile.Read(Settings, "bubbles", true)) return false;
+        var language = Language;
+        var categories = ContextGreetings.ForLanguage(ContextGreetings.ReadCategories(Settings), language);
         var today = DateOnly.FromDateTime(local);
         var weatherCity = AutomaticWeatherCity(local, today);
-        if (!calendarEnabled && !nightEnabled && weatherCity is null) return false;
+        var night = ContextGreetings.NightOf(local);
+        var nightDue = night is { } nightDate && activeTime >= nextDesktopActivityProbe &&
+            !ContextGreetings.Seen(data, ContextGreetings.Kind.Night, nightDate);
+        var calendarDue = categories != CalendarGreetingCategories.None && local.Hour is >= 7 and < 23 &&
+            !ContextGreetings.Seen(data, ContextGreetings.Kind.Calendar, today);
+        var nightmareDue = Companionship.Window(local)?.Kind == "morning" &&
+            !ContextGreetings.Seen(data, ContextGreetings.Kind.Nightmare, today);
+        if (!calendarDue && !nightDue && !nightmareDue && weatherCity is null) return false;
         if (measurementMode || returnPending || motions.Any(AwaitsFirstMeeting) || birds.Any(b => b.Speaking)) return false;
-        var speaker = birds.Where(b => CompanyAvailable(b.Motion) && !items.IsBusy(b.Motion))
+        var eligible = birds.Where(b => CompanyAvailable(b.Motion) && !items.IsBusy(b.Motion))
             .OrderBy(b => (Array.IndexOf(SaveFile.Species, b.Motion.Species) + today.DayNumber) % SaveFile.Species.Length)
-            .FirstOrDefault();
+            .ToArray();
+        var speaker = eligible.FirstOrDefault();
         if (speaker is null) return false;
 
-        if (nightEnabled && ContextGreetings.NightOf(local) is { } night &&
-            !ContextGreetings.Seen(data, ContextGreetings.Kind.Night, night) && activeTime >= nextDesktopActivityProbe)
+        if (nightDue && night is { } tonight)
         {
             nextDesktopActivityProbe = activeTime + 15;
             if (recentDesktopActivity())
-                return SpeakContextGreeting(speaker, ContextGreetings.Kind.Night, night, T(
-                    "还没睡呀？有心事的话，我陪你一会儿。", "還沒睡呀？有心事的話，我陪你一會兒。",
+                return SpeakContextGreeting(speaker, ContextGreetings.Kind.Night, tonight, T(
+                    "还没睡呀？有心事的话，我陪你一会儿。",
                     "Still awake? If something’s on your mind, I can sit with you."));
         }
 
-        if (calendarEnabled && local.Hour is >= 7 and < 23 &&
-            !ContextGreetings.Seen(data, ContextGreetings.Kind.Calendar, today))
+        if (calendarDue)
         {
-            if (calendarCheckedDay != today || calendarCheckedLanguage != Language)
+            var key = (today, language, categories);
+            if (calendarCacheKey != key)
             {
-                calendarCheckedDay = today;
-                calendarCheckedLanguage = Language;
-                cachedCalendarLine = ContextGreetings.CalendarLine(local, Language);
+                calendarCacheKey = key;
+                cachedCalendar = ContextGreetings.Calendar(local, language, categories);
             }
-            if (cachedCalendarLine is { } line) return SpeakContextGreeting(speaker, ContextGreetings.Kind.Calendar, today, line);
+            if (cachedCalendar is { } greeting && SpeakContextGreeting(speaker, ContextGreetings.Kind.Calendar, today, greeting.Text))
+            {
+                pendingCalendar = (speaker, today, greeting.Entries);
+                return true;
+            }
         }
+        if (nightmareDue && eligible.Where(b => ContextGreetings.NightmareReady(b.Motion.Profile, today))
+            .OrderBy(b => ContextGreetings.LastNightmare(b.Motion.Profile) ?? int.MinValue).FirstOrDefault() is { } friend)
+            return SpeakNightmare(friend, ContextGreetings.Channel(ContextGreetings.Kind.Nightmare),
+                ContextGreetings.Token(ContextGreetings.Kind.Nightmare, today));
         return weatherCity is not null && TryWeatherGreeting(speaker, today, weatherCity);
     }
 
-    private DateOnly calendarCheckedDay;
-    private string? calendarCheckedLanguage, cachedCalendarLine;
+    private bool SpeakNightmare(BirdSpriteWindow bird, string channel, string? id = null) =>
+        bird.Speak(ContextGreetings.NightmareLine(bird.Motion.Species, Language), 18, priority: 2,
+            id: id, channel: channel, wrapped: true);
 
     private bool SpeakContextGreeting(BirdSpriteWindow speaker, ContextGreetings.Kind kind, DateOnly date, string line) =>
         speaker.Speak(line, SpeechSeconds(line), priority: 0, id: ContextGreetings.Token(kind, date), channel: ContextGreetings.Channel(kind));
 
     private void ClearContextGreeting(ContextGreetings.Kind kind)
     {
+        if (kind == ContextGreetings.Kind.Calendar) pendingCalendar = null;
         foreach (var bird in birds)
             if (bird.InSpeechChannel(ContextGreetings.Channel(kind))) bird.ClearSpeech();
+    }
+
+    private BirdSpriteWindow? GreetingPreviewSpeaker()
+    {
+        if (!Program.LocalPreview || hidden || !SaveFile.Read(Settings, "bubbles", true)) return null;
+        var selected = houseView?.Selected?.Id;
+        return birds.Find(b => b.Visible && b.Motion.Id == selected) ?? birds.Find(b => b.Visible);
+    }
+
+    private MenuChoice GreetingPreviewMenu() => new(T("预览问候", "Preview greetings"), Children:
+    [
+        new(T("圣诞节", "Christmas"), () => PreviewGreeting("圣诞节")),
+        new(T("春节", "Spring Festival (Chinese)"), () => PreviewGreeting("春节")),
+        new(T("深夜「你醒啦？」", "Late night: You’re awake!"), () => PreviewGreeting(null))
+    ], Enabled: GreetingPreviewSpeaker() is not null);
+
+    private void PreviewGreeting(string? holiday)
+    {
+        if (GreetingPreviewSpeaker() is not { } bird) return;
+        CancelStories();
+        CancelWeatherReply();
+        bird.ClearSpeech();
+        if (holiday is null) SpeakNightmare(bird, GreetingPreviewChannel);
+        else
+        {
+            var line = ContextGreetings.CalendarPreviewLine(holiday, Language);
+            bird.Speak(line, SpeechSeconds(line), channel: GreetingPreviewChannel);
+        }
     }
 }

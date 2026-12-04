@@ -8,7 +8,10 @@ internal sealed partial class PreviewContext
     private WeatherCache? weatherCache;
     private WeatherCache Forecast => weatherCache ??= new(weatherProvider.CurrentAsync);
     private int weatherQuestionId;
-    private double weatherQuietUntil;
+    private BirdSpriteWindow? weatherSpeaker;
+    private string[]? weatherAnswer;
+    private int weatherLineIndex;
+    private double weatherQuietUntil, nextWeatherLine;
 
     private WeatherCity? SelectedWeatherCity() => SaveFile.Read(Settings, WeatherEnabled, false) ? WeatherCity.Read(Settings) : null;
 
@@ -36,38 +39,63 @@ internal sealed partial class PreviewContext
     private async Task AskWeatherAsync(BirdSpriteWindow bird)
     {
         if (!WeatherQuestionAllowed(bird) || SelectedWeatherCity() is not { } city) return;
-        var id = ++weatherQuestionId;
+        CancelStories();
+        CancelWeatherReply();
+        CancelTrick(bird);
+        var id = weatherQuestionId;
+        weatherSpeaker = bird;
         var now = clock.Elapsed.TotalSeconds;
         weatherQuietUntil = now + 30;
-        foreach (var other in birds)
-            if (other != bird && other.InSpeechChannel(WeatherQuestion)) other.ClearSpeech();
+        bird.ClearSpeech();
         var result = Forecast.Request(city, now, automatic: false);
         var weather = result.Reading;
         var pending = result.Pending;
         if (pending is not null)
         {
-            if (!bird.Speak(T("我去看看那里的天气。", "我去看看那裡的天氣。", "Let me check the weather there."),
-                    seconds: 9, channel: WeatherQuestion)) return;
+            if (!bird.Speak(T("我去看看那里的天气。", "Let me check the weather there."),
+                    seconds: 9, priority: 4, channel: WeatherQuestion)) { CancelWeatherReply(); return; }
             try { await pending; }
             catch (Exception error) when (OpenMeteoWeather.IsUnavailable(error)) { }
-            if (id != weatherQuestionId || !WeatherQuestionAllowed(bird) || city != SelectedWeatherCity() ||
-                !bird.InSpeechChannel(WeatherQuestion)) return;
+            if (id != weatherQuestionId) return;
+            if (!WeatherQuestionAllowed(bird) || city != SelectedWeatherCity())
+            { CancelWeatherReply(); return; }
             weather = Forecast.Complete(clock.Elapsed.TotalSeconds);
         }
         weatherQuietUntil = clock.Elapsed.TotalSeconds + 30;
-        var line = weather is null
-            ? T("暂时查不到天气，晚一点再问我吧。", "暫時查不到天氣，晚一點再問我吧。", "I can’t check the weather right now. Try me again later.")
-            : WeatherLine(city, weather);
-        bird.Speak(line, SpeechSeconds(line), channel: WeatherQuestion);
+        weatherAnswer = weather?.Today is { } day
+            ? WeatherDialogue.Answer(city, day, bird.Motion.Species, Language == "en")
+            : [T("暂时查不到今天的天气，晚一点再问我吧。", "I can’t check today’s weather right now. Try me again later.")];
+        nextWeatherLine = 0;
+        AdvanceWeatherReply(clock.Elapsed.TotalSeconds);
+    }
+
+    private void AdvanceWeatherReply(double now)
+    {
+        if (weatherSpeaker is not { } bird) return;
+        if (!WeatherQuestionAllowed(bird)) { CancelWeatherReply(); return; }
+        if (weatherAnswer is not { } lines || now < nextWeatherLine) return;
+        if (weatherLineIndex == lines.Length) { CancelWeatherReply(); return; }
+        var line = lines[weatherLineIndex++];
+        var duration = SpeechSeconds(line);
+        if (bird.Speak(line, duration, priority: 4, channel: WeatherQuestion)) nextWeatherLine = now + duration;
+        else CancelWeatherReply();
+    }
+
+    private void CancelWeatherReply()
+    {
+        weatherQuestionId++;
+        if (weatherSpeaker is { IsDisposed: false } speaker && speaker.InSpeechChannel(WeatherQuestion))
+            speaker.ClearSpeech();
+        weatherSpeaker = null;
+        weatherAnswer = null;
+        weatherLineIndex = 0;
     }
 
     private void CancelWeatherActivity(bool clearCache = false)
     {
-        weatherQuestionId++;
+        CancelWeatherReply();
         if (clearCache) { weatherCache?.Clear(); weatherQuietUntil = 0; }
         else weatherCache?.CancelPending();
-        foreach (var bird in birds)
-            if (bird.InSpeechChannel(WeatherQuestion)) bird.ClearSpeech();
         ClearContextGreeting(ContextGreetings.Kind.Weather);
     }
 

@@ -38,6 +38,15 @@ internal static class WeatherTests
         }
         check(url?.Contains("latitude=39.80&longitude=-89.64&") == true && !url.Contains(city.Name),
             "Weather requests send the chosen city's rounded center, without its name or profile data.");
+        check(url?.Contains("precipitation_probability_max,uv_index_max") == true && url.Contains("timezone=auto"),
+            "Today's local forecast, rain probability and UV share the same request as current weather.");
+        using (var partialHttp = new HttpClient(new Handler((_, _) => Task.FromResult(Json(
+            """{"current":{"temperature_2m":12,"weather_code":0,"is_day":1},"daily":{"time":["2026-12-04"]}}""")))))
+        {
+            var partial = new OpenMeteoWeather(partialHttp).CurrentAsync(city, default).GetAwaiter().GetResult();
+            check(partial is { Condition: WeatherCondition.Clear, Today: null },
+                "Missing daily data does not invent a forecast, but leaves the current condition usable.");
+        }
 
         using var slowHttp = new HttpClient(new Handler(async (_, token) =>
         {
@@ -60,7 +69,8 @@ internal static class WeatherTests
         var original = cache.Request(city, 0, automatic: true).Pending;
         check(original is not null && ReferenceEquals(original, cache.Request(city, 1, automatic: false).Pending) && replies.Count == 1,
             "Manual and automatic weather requests for one city coalesce.");
-        var rain = new WeatherReading(WeatherCondition.Rain, 12.5, true);
+        var day = new WeatherDay(DateOnly.FromDateTime(DateTime.UtcNow), WeatherCondition.Rain, 9, 15, 65, 4, TimeZoneInfo.Utc, TimeSpan.Zero);
+        var rain = new WeatherReading(WeatherCondition.Rain, 12.5, true, day);
         replies[0].Source.SetResult(rain);
         check(cache.Request(city, 1799, automatic: false).Reading == rain && replies.Count == 1,
             "The weather remains usable while fresh.");
@@ -76,9 +86,32 @@ internal static class WeatherTests
             "Failures back off automatic checks and also prevent rapid manual retries.");
         cache.Clear();
         check(replies[^1].Token.IsCancellationRequested && cache.Complete(1862) is null, "Clearing weather cancels the request and forgets all readings.");
+
+        var utc = new DateTimeOffset(2026, 12, 4, 15, 59, 40, TimeSpan.Zero);
+        var shanghaiDay = day with { Date = new(2026, 12, 4), Zone = null, Offset = TimeSpan.FromHours(8) };
+        var rollover = new WeatherCache((_, _) => Task.FromResult<WeatherReading?>(rain with { Today = shanghaiDay }), () => utc);
+        rollover.Request(city, 0, automatic: false);
+        check(rollover.Complete(10)?.Today == shanghaiDay, "The chosen city's local date is used before midnight.");
+        utc = utc.AddSeconds(20);
+        check(rollover.Complete(20) is null && rollover.Request(city, 20, automatic: false).Pending is not null,
+            "The selected city's midnight invalidates a forecast even within thirty minutes.");
+
+        var reactions = SaveFile.Species.Select(species => WeatherDialogue.Answer(city, day, species, english: false)).ToArray();
+        check(reactions.All(lines => lines.Length == 3 && lines[0].Contains("最高15°C") && lines[1].Contains("带把伞") &&
+            lines[1].Contains("防晒")) && reactions.Select(lines => lines[2]).Distinct().Count() == SaveFile.Species.Length,
+            "All five species share the forecast and advice but give distinct opinions.");
+        var unmeasured = WeatherDialogue.Answer(city, day with { Condition = WeatherCondition.Cloudy, RainChance = null, Uv = null }, "heron", english: true);
+        check(unmeasured[1].Contains("missing") && !unmeasured[1].Contains("umbrella") && !unmeasured[1].Contains("sun protection"),
+            "Missing rain and UV data are not treated as safe or estimated.");
     }
 
-    internal static string Forecast(int code) => $$"""{"current":{"temperature_2m":12.5,"weather_code":{{code}},"is_day":1 } }""";
+    internal static string Forecast(int code) =>
+        $$"""
+        {"timezone":"Etc/UTC","utc_offset_seconds":0,"current":{"temperature_2m":12.5,"weather_code":{{code}},"is_day":1},
+          "daily":{"time":["{{DateTime.UtcNow:yyyy-MM-dd}}"],"weather_code":[{{code}}],"temperature_2m_min":[9],
+          "temperature_2m_max":[15],"precipitation_probability_max":[65],"uv_index_max":[4]}
+        }
+        """;
 
     internal static HttpResponseMessage Json(string value) => new(HttpStatusCode.OK)
     {

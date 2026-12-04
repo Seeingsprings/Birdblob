@@ -94,9 +94,11 @@ internal sealed partial class PreviewContext
                 "Dragging interrupts the reaction and discards pending speech.");
 
             Place(sparrow, origin);
-            motion.NextSpeech = context.activeTime + 30;
+            context.SyncAmbientSpeech();
+            context.nextAmbientSpeechAt = context.activeTime + 30;
             motion.Start("walk");
             context.EntryDialogue(motion);
+            context.AdvanceRoutineSpeech(available: true);
             check(!sparrow.Speaking, "Unprompted sparrow movements wait for the next quiet moment to talk.");
             context.Command(sparrow, "walk");
             check(sparrow.Speaking, "A request to walk still receives an immediate response.");

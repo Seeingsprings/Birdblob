@@ -19,7 +19,7 @@ test('explicit species switching preserves individual roaming and cleans old res
  for(let i=0;i<10;i++)e.addBird('gull');assert.equal(e.birds.length,6);
 });
 test('new bird dialogue has matching three-language event coverage and supplied personalities',()=>{
- for(const kind of speciesList){assert.ok(characters[kind].speed>0);for(const lang of ['zh-CN','zh-TW','en'] as const)for(const key of Object.keys(dictionaries['zh-CN'][kind]))assert.ok(lines(lang,kind,key).length,`${lang}/${kind}/${key}`)}
+ for(const kind of speciesList){assert.ok(characters[kind].speed>0);for(const lang of ['zh-CN','en'] as const)for(const key of Object.keys(dictionaries['zh-CN'][kind]))assert.ok(lines(lang,kind,key).length,`${lang}/${kind}/${key}`)}
  const gull=Object.values(dictionaries['zh-CN'].gull).flat(),dove=Object.values(dictionaries['zh-CN'].dove).flat();
  for(const text of ['薯条呢？','发现薯条！！','人生的意义就是去码头整点薯条','我宣布，这是我的薯条。','啊啊啊啊啊！','没有薯条的人生……','再给一根，就一根。','整点薯条吃吃','鸟吃薯条，天经地义。','今日巡逻任务：寻找薯条。'])assert.ok(gull.includes(text),text);
  for(const text of ['咕。','咕咕咕。','咕——','今天也在咕。','咕？你在叫我？','好像忘了什么。','走一走……咕。','这里适合站着。','不要着急，咕。','咕咕是一种生活态度。'])assert.ok(dove.includes(text),text);

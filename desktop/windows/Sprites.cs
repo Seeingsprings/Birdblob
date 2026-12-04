@@ -1,16 +1,21 @@
+using System.Buffers.Binary;
+using System.ComponentModel;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 
 namespace Birdblob.Windows;
 
 internal sealed class Sprites : IDisposable
 {
-    internal sealed record Clip(string Resource, int Width, int Height, int Frames, double Fps, bool Loop, int X, int Y, string Key);
+    internal sealed record Clip(string Resource, int Width, int Height, int Frames, double Fps, bool Loop, int X, int Y, string Key,
+        Rectangle VisibleBounds = default);
     private sealed record Sheet(Bitmap Image) { public double Used; }
     private readonly Dictionary<(string, string), Clip> clips = new();
     private readonly Dictionary<string, Sheet> sheets = new(StringComparer.Ordinal);
+    private readonly Dictionary<int, Cursor> palms = [];
 
     private static readonly Assembly Assets = typeof(Sprites).Assembly;
     private static readonly Dictionary<string, string> ResourceNames = Assets.GetManifestResourceNames()
@@ -25,20 +30,68 @@ internal sealed class Sprites : IDisposable
         using var manifest = JsonDocument.Parse(stream);
         using var sparrowStream = Open("sparrow-manifest.json");
         using var sparrowManifest = JsonDocument.Parse(sparrowStream);
+        using var specialStream = Open("special-manifest.json");
+        using var specialManifest = JsonDocument.Parse(specialStream);
         foreach (var species in SaveFile.Species)
-        foreach (var property in (species == "sparrow" ? sparrowManifest : manifest).RootElement.GetProperty(species).GetProperty("animations").EnumerateObject())
         {
-            var state = property.Name;
-            var definition = property.Value;
+            Load(species, (species == "sparrow" ? sparrowManifest : manifest).RootElement.GetProperty(species), special: false);
+            Load(species, specialManifest.RootElement.GetProperty(species), special: true);
+        }
+    }
+
+    private void Load(string species, JsonElement bird, bool special)
+    {
+        foreach (var (state, definition) in bird.GetProperty("animations").EnumerateObject().Select(p => (p.Name, p.Value)))
+        {
             var file = definition.GetProperty("file").GetString()!.Split('/');
+            var resource = special ? $"sheet/special/{file[^1]}" : $"sheet/{file[^2]}/{file[^1]}";
             var anchor = definition.GetProperty("anchor");
-            clips.Add((species, state), new(
-                "sheet/" + string.Join('/', file[^2], file[^1]),
+            var bounds = definition.TryGetProperty("visibleBounds", out var visible) ? Rectangle.FromLTRB(
+                visible.GetProperty("left").GetInt32(), visible.GetProperty("top").GetInt32(),
+                visible.GetProperty("right").GetInt32(), visible.GetProperty("bottom").GetInt32()) : Rectangle.Empty;
+            clips.Add((species, state), new(resource,
                 definition.GetProperty("frameWidth").GetInt32(), definition.GetProperty("frameHeight").GetInt32(),
                 definition.GetProperty("frameCount").GetInt32(), definition.GetProperty("fps").GetDouble(),
                 definition.GetProperty("loop").GetBoolean(), anchor.GetProperty("x").GetInt32(),
-                anchor.GetProperty("y").GetInt32(), state));
+                anchor.GetProperty("y").GetInt32(), state, bounds));
         }
+    }
+
+    internal (Rectangle Up, Rectangle Down) RoachFootprints =>
+        (RoachFootprint(BirdTricks.Roach), RoachFootprint(BirdTricks.RoachDown));
+
+    private Rectangle RoachFootprint(string state)
+    {
+        var clip = clips[("heron", state)];
+        var bounds = clip.VisibleBounds;
+        if (bounds.IsEmpty) throw new InvalidDataException("The night heron pose has no visible bounds.");
+        bounds.Offset(-clip.X, -clip.Y);
+        return bounds;
+    }
+
+    internal Cursor Palm(float dpi)
+    {
+        var size = dpi >= 1.75f ? 64 : dpi >= 1.25f ? 48 : 32;
+        if (!palms.TryGetValue(size, out var cursor))
+        {
+            using var file = new BinaryReader(Open($"cursor/palm-{size}.cur"));
+            file.BaseStream.Position = 10;
+            var hotspotX = file.ReadUInt16();
+            var hotspotY = file.ReadUInt16();
+            var length = file.ReadInt32();
+            var imageOffset = file.ReadInt32();
+            // Our single-image .cur puts the hotspot in its directory. A native cursor resource
+            // puts it before the bitmap and lets us keep the chosen size without another DPI scale.
+            var bits = new byte[length + 4];
+            BinaryPrimitives.WriteUInt16LittleEndian(bits, hotspotX);
+            BinaryPrimitives.WriteUInt16LittleEndian(bits.AsSpan(2), hotspotY);
+            file.BaseStream.Position = imageOffset;
+            file.BaseStream.ReadExactly(bits.AsSpan(4));
+            var handle = CreateIconFromResourceEx(bits, (uint)bits.Length, false, 0x00030000, size, size, 0);
+            if (handle == IntPtr.Zero) throw new Win32Exception();
+            palms.Add(size, cursor = new Cursor(handle));
+        }
+        return cursor;
     }
 
     public Clip Definition(string species, string state) => clips.GetValueOrDefault((species, state)) ?? clips[(species, "idle")];
@@ -71,7 +124,17 @@ internal sealed class Sprites : IDisposable
             if (now - value.Used >= 30) { sheets.Remove(key); value.Image.Dispose(); }
     }
 
-    public void Dispose() => Trim(double.PositiveInfinity);
+    public void Dispose()
+    {
+        Trim(double.PositiveInfinity);
+        foreach (var cursor in palms.Values)
+        {
+            var handle = cursor.Handle;
+            cursor.Dispose();
+            DestroyCursor(handle);
+        }
+        palms.Clear();
+    }
 
     public void Draw(Graphics graphics, Clip clip, int frame, int scale, int anchorX, int anchorY, int direction, double now)
     {
@@ -84,4 +147,12 @@ internal sealed class Sprites : IDisposable
             frame * clip.Width, 0, clip.Width, clip.Height, GraphicsUnit.Pixel);
         graphics.Restore(previous);
     }
+
+    [DllImport("user32.dll", ExactSpelling = true, SetLastError = true)]
+    private static extern IntPtr CreateIconFromResourceEx(byte[] bits, uint size, [MarshalAs(UnmanagedType.Bool)] bool icon,
+        uint version, int width, int height, uint flags);
+
+    [DllImport("user32.dll", ExactSpelling = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool DestroyCursor(IntPtr cursor);
 }

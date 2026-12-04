@@ -3,7 +3,7 @@ import type {Fall} from './fall';
 import type {GreetingMarks} from './greetings';
 import type {CooLength} from './coo';
 export type Species = 'crow' | 'heron' | 'gull' | 'dove';
-export type Language = 'zh-CN' | 'zh-TW' | 'en';
+export type Language = 'zh-CN' | 'en';
 export type RoamingMode='bottom'|'nearby'|'desktop';
 export interface Point {x:number;y:number}
 export type BirdState = 'crouch_down'|'crouch_hold'|'stand_up'|'idle'|'blink'|'walk'|'hop'|'takeoff'|'fly'|'land'|'look_around'|'preen'|'eat'|'call'|'pet_happy'|'dragged'|'sleep'|'wake_up'|'shiny_notice'|'shiny_excite'|'pickup_item'|'carry_item'|'showoff'|'gift_item'|'neck_extend'|'neck_hold'|'neck_retract'|'neck_super_extend'|'neck_super_hold'|'neck_super_retract'|'one_leg_stand'|'stare'|'run'|'fries_pickup'|'fries_escape'|'coo';

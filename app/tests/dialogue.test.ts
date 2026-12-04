@@ -9,6 +9,6 @@ test('heron delayed response is canceled by drag and old speech never returns',(
  const b=new Engine(cleanSave(null)).birds[1],d=new DialogueController();d.speak(b,'click',['late'],0,()=>0);assert.equal(b.speech,undefined);d.cancel(b.id);d.speak(b,'drag',['now'],.1,()=>0);d.tick(1);assert.equal(b.speech!.text,'now');
 });
 test('all languages cover all species events and fish-only dialogue stays specific',()=>{
- for(const species of ['crow','heron'] as const)for(const key of Object.keys(dictionaries['zh-CN'][species]))for(const lang of ['zh-CN','zh-TW','en'] as const)assert.ok((dictionaries[lang][species] as Record<string,string[]>)[key]?.length,`${lang}/${species}/${key}`);
+ for(const species of ['crow','heron'] as const)for(const key of Object.keys(dictionaries['zh-CN'][species]))for(const lang of ['zh-CN','en'] as const)assert.ok((dictionaries[lang][species] as Record<string,string[]>)[key]?.length,`${lang}/${species}/${key}`);
  assert.ok(!dictionaries['zh-CN'].heron.food.some(s=>s.includes('鱼')));
 });

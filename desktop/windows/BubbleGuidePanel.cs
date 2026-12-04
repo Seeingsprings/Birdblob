@@ -10,6 +10,7 @@ internal sealed class BubbleGuidePanel : Panel
 
     private readonly Func<string, string, string, string> t;
     private readonly Func<BubbleProgress> progress;
+    private readonly Func<string, bool> seasonalHeard;
     private readonly Func<string, string, string?> replay;
     private readonly string language;
     private readonly ComboBox species = new() { DropDownStyle = ComboBoxStyle.DropDownList };
@@ -25,13 +26,14 @@ internal sealed class BubbleGuidePanel : Panel
     private int total, heard;
 
     public BubbleGuidePanel(Func<string, string, string, string> translate, string language, Func<string, string> speciesName,
-        Func<BubbleProgress> progress, Func<string, string, string?> replay, string? initialSpecies)
+        Func<BubbleProgress> progress, Func<string, bool> seasonalHeard, Func<string, string, string?> replay, string? initialSpecies)
     {
-        t = translate; this.language = language; this.progress = progress; this.replay = replay;
+        t = translate; this.language = language; this.progress = progress; this.seasonalHeard = seasonalHeard; this.replay = replay;
         SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
         BackColor = PixelPaper.Cream;
-        species.AccessibleName = t("选择鸟种", "選擇鳥種", "Choose a species");
+        species.AccessibleName = t("选择图鉴分类", "選擇圖鑑分類", "Choose a guide category");
         species.Items.AddRange(SaveFile.Species.Select(speciesName).Cast<object>().ToArray());
+        species.Items.Add(t("节气与节日", "節氣與節日", "Seasons and holidays"));
         PixelUi.SizePicker(species, 140);
         onlyMissing.Text = t("只看未听到", "只看未聽到", "Only unheard");
         onlyMissing.ForeColor = PixelPaper.Ink;
@@ -63,8 +65,9 @@ internal sealed class BubbleGuidePanel : Panel
         header.Paint += (_, e) =>
         {
             PixelPaper.Card(e.Graphics, header.ClientRectangle, PixelPaper.Sage, PixelPaper.Outline, P(1), raised: true);
-            PixelPaper.Glyph(e.Graphics, progress().Affection(Species) ? PaperIcon.Pet : PaperIcon.Book,
-                P(10), (header.Height - P(10)) / 2, P(1), progress().Affection(Species) ? PixelPaper.Rust : PixelPaper.Ink);
+            var affection = !Seasonal && progress().Affection(Species);
+            PixelPaper.Glyph(e.Graphics, affection ? PaperIcon.Pet : PaperIcon.Book,
+                P(10), (header.Height - P(10)) / 2, P(1), affection ? PixelPaper.Rust : PixelPaper.Ink);
             if (!ShowMeter) return;
             var track = new Rectangle(header.Width - P(121), (header.Height - P(8)) / 2, P(104), P(8));
             PixelPaper.Card(e.Graphics, track, PixelPaper.Sheet, PixelPaper.Line, P(1));
@@ -82,7 +85,8 @@ internal sealed class BubbleGuidePanel : Panel
         RefreshProgress();
     }
 
-    private string Species => SaveFile.Species[Math.Max(0, species.SelectedIndex)];
+    private bool Seasonal => species.SelectedIndex == SaveFile.Species.Length;
+    private string Species => Seasonal ? ContextGreetings.GuideKey : SaveFile.Species[Math.Max(0, species.SelectedIndex)];
     private int P(int value) => PixelUi.Px(this, value);
     private bool ShowMeter => Width >= P(420);
     private Font NoteFont => noteFont ??= new Font(Font.FontFamily, Math.Max(8.5f, Font.Size - .75f));
@@ -109,12 +113,12 @@ internal sealed class BubbleGuidePanel : Panel
     {
         var kind = Species;
         pressedRow = null;
-        var state = progress();
-        var catalog = ItemCatalog.Shared;
-        var entries = catalog.BubbleEntries(kind);
-        heard = state.Count(kind); total = entries.Count;
-        count.Text = t($"已听到 {heard} / {entries.Count}", $"已聽到 {heard} / {entries.Count}", $"Heard {heard} / {entries.Count}");
-        if (state.Affection(kind)) count.Text += t("  ·  它很喜欢你", "  ·  牠很喜歡你", "  ·  This bird likes you");
+        var rows = (Seasonal ? SeasonalRows() : BirdRows(kind)).ToArray();
+        heard = rows.Count(row => row.Heard); total = rows.Length;
+        count.Text = t($"已听到 {heard} / {total}", $"已聽到 {heard} / {total}", $"Heard {heard} / {total}");
+        if (!Seasonal && progress().Affection(kind)) count.Text += t("  ·  它很喜欢你", "  ·  牠很喜歡你", "  ·  This bird likes you");
+        empty.Text = Seasonal ? t("节气和节日的问候都听到啦。", "節氣和節日的問候都聽到啦。", "You’ve heard every seasonal greeting.")
+            : t("这只鸟的气泡都听到啦。", "這隻鳥的氣泡都聽到啦。", "You’ve heard every bubble from this bird.");
         header.Invalidate();
 
         var earlierSelected = !reset ? (lines.SelectedItem as Row)?.Id : null;
@@ -124,20 +128,42 @@ internal sealed class BubbleGuidePanel : Panel
         {
             lines.Items.Clear();
             var selected = -1; var top = 0;
-            foreach (var entry in entries)
+            foreach (var row in rows)
             {
-                var unlocked = state.Heard(kind, entry.Id);
-                if (onlyMissing.Checked && unlocked) continue;
-                var title = unlocked ? ItemCatalog.Localize(language, entry.Text) : t("还没听到", "還沒聽到", "Not heard yet");
-                var note = unlocked ? $"{GroupName(entry.Group)} · {t("点按重放", "點按重放", "Replay")}" : catalog.Hint(language, entry);
-                var index = lines.Items.Add(new Row(entry.Id, title, note, unlocked));
-                if (entry.Id == earlierSelected) selected = index;
-                if (entry.Id == earlierTop) top = index;
+                if (onlyMissing.Checked && row.Heard) continue;
+                var index = lines.Items.Add(row);
+                if (row.Id == earlierSelected) selected = index;
+                if (row.Id == earlierTop) top = index;
             }
             if (lines.Items.Count > 0) { lines.SelectedIndex = selected; lines.TopIndex = top; }
         }
         finally { lines.EndUpdate(); }
         lines.Visible = !(empty.Visible = lines.Items.Count == 0);
+    }
+
+    private IEnumerable<Row> BirdRows(string kind)
+    {
+        var state = progress();
+        var catalog = ItemCatalog.Shared;
+        foreach (var entry in catalog.BubbleEntries(kind))
+        {
+            var heard = state.Heard(kind, entry.Id);
+            yield return new(entry.Id, heard ? ItemCatalog.Localize(language, entry.Text) : t("还没听到", "還沒聽到", "Not heard yet"),
+                heard ? $"{GroupName(entry.Group)} · {t("点按重放", "點按重放", "Replay")}" : catalog.Hint(language, entry), heard);
+        }
+    }
+
+    private IEnumerable<Row> SeasonalRows()
+    {
+        foreach (var entry in ContextGreetings.Guide(language))
+        {
+            var heard = seasonalHeard(entry.Id);
+            var name = entry.Name(language);
+            yield return new(entry.Id, heard ? entry.Line(language) : name,
+                heard ? $"{name} · {t("点按重放", "點按重放", "Replay")}"
+                    : t("开启「节日和节气问候」，在这一天听小鸟打招呼。", "開啟「節日和節氣問候」，在這一天聽小鳥打招呼。",
+                        "Enable Holiday greetings and listen for a bird to greet you on the day."), heard);
+        }
     }
 
     private string GroupName(string group) => group switch

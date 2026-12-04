@@ -72,7 +72,7 @@ internal sealed class ItemCatalog
     public bool HasUnheard(string species, string key, Func<string, bool> heard) =>
         bubbles.Banks[species].TryGetValue(key, out var ids) && ids.Any(id => !heard(id));
     public string Hint(string language, BubbleEntry entry) => Localize(language, bubbles.Hints[entry.Hint]);
-    public static string Localize(string language, string[] texts) => texts[language == "en" ? 2 : language == "zh-TW" ? 1 : 0];
+    public static string Localize(string language, string[] texts) => texts[language == "en" ? 2 : 0];
 
     public DialogueLine? Line(string language, string species, string key, Random random, Queue<string>? history = null, Func<string, bool>? heard = null)
     {

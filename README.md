@@ -52,7 +52,7 @@ Birdblob 是一款 Windows 像素桌宠。写东西、画画或发呆的时候�
 
 [![Windows 陪伴设置实机：食物和亮晶晶的频率、小鸟意愿与休息提醒说明](docs/screenshots/companion-settings.png)](docs/screenshots/companion-settings.png)
 
-还可以调节小鸟大小、界面文字、活动程度和音量，试听四种鸟叫，或切换简体中文、繁體中文与 English。昵称、落脚点、收藏和图鉴会自动保存在本机（`%LOCALAPPDATA%\Birdblob Native`）。想重新开始，可以在「设置 → 游戏进度」重置进度，已有的设置会保留。
+还可以调节小鸟大小、界面文字、活动程度和音量，或试听鸟叫。当前源码提供简体中文和 English；原用繁体中文的存档会切换到简体中文。昵称、落脚点、收藏和图鉴会自动保存在本机（`%LOCALAPPDATA%\Birdblob Native`）。想重新开始，可以在「设置 → 游戏进度」重置进度，已有的设置会保留。
 
 <details>
 <summary>从源码构建与反馈问题</summary>

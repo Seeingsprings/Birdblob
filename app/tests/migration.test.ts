@@ -13,6 +13,20 @@ test('corrupt v2 falls back to v1 and profiles retain independent identities',()
   const saved=cleanSave(e.snapshot()),again=new Engine(saved);assert.equal(again.birds[0].id,e.birds[0].id);assert.equal(again.birds[0].intentions.food,.1);
   const added=again.addBird('crow')!;assert.equal(new Set(again.birds.map(b=>b.id)).size,3);assert.notEqual(added.id,again.birds[0].id);
 });
+test('retired zh-TW changes only the saved language preference',()=>{
+  const old={version:2,settings:{language:'zh-TW',birds:['heron','heron'],muted:true},
+    profiles:[{id:'first',nickname:'夜師傅',intentions:{food:.1}},{id:'second',nickname:'小羽'}],collection:[{kind:'coin',count:7}]};
+  const map=new Map([[STORAGE_KEY,JSON.stringify(old)]]);
+  const storage={getItem:(key:string)=>map.get(key)??null,setItem:(key:string,value:string)=>{map.set(key,value)}};
+  const data=loadSave(storage);
+  assert.deepEqual(data,cleanSave({...old,settings:{...old.settings,language:'zh-CN'}}));
+  assert.deepEqual(data.profiles?.map(b=>[b.id,b.nickname]),[['first','夜師傅'],['second','小羽']]);
+  assert.equal(data.profiles?.[0].intentions.food,.1);
+  assert.equal(data.collection[0].count,7);
+  assert.equal(loadSave(storage).settings.language,'zh-CN');
+  assert.ok(saveData(storage,data));
+  assert.equal(JSON.parse(map.get(STORAGE_KEY)!).settings.language,'zh-CN');
+});
 test('legacy shared nicknames migrate only to current birds and leave default names localized',()=>{
   const data=cleanSave({settings:{birds:['crow','crow','crow','heron'],language:'en',nicknames:{crow:'Coal',heron:'夜师傅'}},
     profiles:[{id:'first'},{id:'second',nickname:'Moss'},{id:'third'}]});

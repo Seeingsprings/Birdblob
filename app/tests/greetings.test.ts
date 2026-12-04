@@ -37,6 +37,6 @@ test('v1/v2 greeting migration validates dates and preserves bird identity and c
   const d=cleanSave(raw);assert.deepEqual(d.profiles![0].greetings,{morning:'2026-11-27'});assert.equal(d.profiles![0].id,e.birds[0].id);assert.equal(d.collection[0].count,37);
  }
  assert.deepEqual(cleanGreetings('bad'),{});assert.deepEqual(cleanGreetings({morning:5,evening:'x'}),{});
- for(const lang of ['zh-CN','zh-TW','en'] as const)for(const species of ['crow','heron','gull','dove'] as const)for(const event of ['morning','evening'])assert.ok(lines(lang,species,event)[0]);
+ for(const lang of ['zh-CN','en'] as const)for(const species of ['crow','heron','gull','dove'] as const)for(const event of ['morning','evening'])assert.ok(lines(lang,species,event)[0]);
  assert.ok(lines('zh-CN','heron','evening')[0].includes('站岗'));
 });

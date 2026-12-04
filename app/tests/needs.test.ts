@@ -46,5 +46,5 @@ test('pause freezes request clocks; disabling clears pending responses and keeps
 });
 
 test('all four birds have three-language requests, thanks and satisfaction for every intention',()=>{
- for(const language of ['zh-CN','zh-TW','en'] as Language[])for(const species of ['crow','heron','gull','dove'] as Species[])for(const key of ['food','closeness','exploration','rest'] as IntentionKey[])for(const kind of ['needs','thanks','content'] as const)assert.ok(needLines(language,species,`${kind}_${key}`)[0]?.length);
+ for(const language of ['zh-CN','en'] as Language[])for(const species of ['crow','heron','gull','dove'] as Species[])for(const key of ['food','closeness','exploration','rest'] as IntentionKey[])for(const kind of ['needs','thanks','content'] as const)assert.ok(needLines(language,species,`${kind}_${key}`)[0]?.length);
 });

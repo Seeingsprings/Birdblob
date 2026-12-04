@@ -10,7 +10,7 @@ const clamp=(n:unknown,min:number,max:number,fallback:number)=>typeof n==='numbe
 export function cleanSave(raw:unknown):SaveData {
   const obj=(raw&&typeof raw==='object'?raw:{}) as Partial<SaveData>;
   const {nicknames,...s}=(obj.settings&&typeof obj.settings==='object'?obj.settings:{}) as Partial<Settings>&{nicknames?:unknown};
-  const language=['zh-CN','zh-TW','en'].includes(String(s.language))?s.language!:'zh-CN';
+  const language=s.language==='en'?'en':'zh-CN';
   const settings:Settings={...defaults,...s,volume:clamp(s.volume,0,1,.2),scale:Math.round(clamp(s.scale,2,4,3)),activity:clamp(s.activity,0,1,.6),
     muted:typeof s.muted==='boolean'?s.muted:false,autoCalls:typeof s.autoCalls==='boolean'?s.autoCalls:true,bubbles:typeof s.bubbles==='boolean'?s.bubbles:true,
     uiSize:s.uiSize==='large'?'large':'standard',

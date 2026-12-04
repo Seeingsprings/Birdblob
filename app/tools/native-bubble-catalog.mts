@@ -5,7 +5,9 @@ import {companyBubbles, retiredBubbles, revisedBaseBubbles, welcomes} from './na
 import {idleReflections} from './native-idle-speeches.mts';
 import {sparrowBubbles} from './native-sparrow.mts';
 
-const languages: Language[] = ['zh-CN', 'zh-TW', 'en'];
+const languages: Language[] = ['zh-CN', 'en'];
+// Keep the retired middle slot so the native catalogue format and IDs stay stable.
+const localizedSlots = 3;
 type Localized = string[];
 type Entry = {id:string; hint:string; text:Localized};
 type NativeSpecies = Species | 'sparrow';
@@ -27,7 +29,10 @@ const hints: Record<string,Localized> = {
  idle:['让小鸟自由活动，等它自己开口。','讓小鳥自由活動，等牠自己開口。','Let the bird roam and speak on its own.'],
  click:['左键轻点一只醒着的小鸟。','左鍵輕點一隻醒著的小鳥。','Click a bird while it is awake.'],
  repeat:['快速连续点同一只鸟六下。','快速連續點同一隻鳥六下。','Click the same bird six times quickly.'],
- pet:['快速点同一只鸟三下，或在右键菜单里选「摸摸」。','快速點同一隻鳥三下，或在右鍵選單裡選「摸摸」。','Click the same bird three times quickly or choose Pet in its menu.'],
+ pet:['快速点同一只鸟三下，或在鸟舍里摸摸它。','快速點同一隻鳥三下，或在鳥舍裡摸摸牠。','Click the same bird three times quickly or pet it in the birdhouse.'],
+ scritches:['右键选择「摸摸」，在小鸟身上轻点或按住左键。','右鍵選擇「摸摸」，在小鳥身上輕點或按住左鍵。','Choose Pet from the bird’s menu, then click or hold the left button over it.'],
+ pet_request:['开启「摸摸」后移开鼠标，等小鸟跟过来。','開啟「摸摸」後移開滑鼠，等小鳥跟過來。','Enter Scritches mode, move the pointer away, and wait for the bird to follow.'],
+ roach_start:['右键夜师傅，选「蟑螂」看它冲到桌角；白天空闲时，它也可能自己来一趟。','右鍵夜師傅，選「蟑螂」看牠衝到桌角；白天空閒時，牠也可能自己來一趟。','Right-click Master Heron and choose Cockroach to send it dashing into a corner. It may also scuttle on its own during the day.'],
  drag:['按住左键，把小鸟拖起来。','按住左鍵，把小鳥拖起來。','Pick up the bird with the left mouse button.'],
  drop:['拖起小鸟后松手，等它落脚。','拖起小鳥後放手，等牠落腳。','Let the bird land after a drag.'],
  walk:['在小鸟的右键菜单选择「走走」。','在小鳥的右鍵選單選擇「走走」。','Choose Walk in the bird’s menu.'],
@@ -46,6 +51,8 @@ const hints: Record<string,Localized> = {
  super:['选择「超长脖子」，等它伸到最高。','選擇「超長脖子」，等牠伸到最高。','Choose Extra tall and let it reach full height.'],
  retract:['请夜师傅伸脖子，让它自己缩回来。','請夜師傅伸脖子，讓牠自己縮回來。','Ask Master Heron to stretch, then let it settle.'],
  shiny:['放一件亮晶晶，留意小黑刚看见宝物的时候。','放一件亮晶晶，留意小黑剛看見寶物的時候。','Drop a shiny and watch Crow spot it.'],
+ shiny_drama:['放一件亮晶晶，听小黑发现宝物时的第一句。','放一件亮晶晶，聽小黑發現寶物時的第一句。','Drop a shiny and listen for the first part of Crow’s little act.'],
+ shiny_delight:['等小黑把亮晶晶的小戏说完。','等小黑把亮晶晶的小戲說完。','Give Crow a moment to finish its little act about the shiny.'],
  received:['多放几次亮晶晶，小黑偶尔会把它当作礼物。','多放幾次亮晶晶，小黑偶爾會把它當作禮物。','Drop a few shinies. Crow may react as if one is a gift.'],
  showoff:['放一件亮晶晶，等小黑捡起来展示。','放一件亮晶晶，等小黑撿起來展示。','Drop a shiny and watch Crow show it off.'],
  acquired:['等小黑捡到新宝物，或在收藏里选择「回想捡到它时」。','等小黑撿到新寶物，或在收藏裡選擇「回想撿到它時」。','Let Crow find a new shiny, or choose Replay the discovery on the shelf.'],
@@ -81,8 +88,46 @@ const hints: Record<string,Localized> = {
  sparrow_chirp:['对栗栗选择「叫一声」。','對栗栗選擇「叫一聲」。','Choose Call for Chestnut.'],
 };
 
+const extras: Record<NativeSpecies, Record<string, [string,string]>> = {
+ crow: {
+  idle: ['请不要再叫我治病了。是的，你认错人了，我不是什么瘟疫先生。', 'Please stop asking me to cure people. Yes, wrong bird. I’m not a plague doctor.'],
+  shiny_drama: ['黑暗、死亡、厄运的象征……', 'A symbol of darkness, death, and doom…'],
+  shiny_delight: ['哇！亮晶晶的东西！', 'Whoa! A shiny thing!'],
+  scritches: ['嘎……再一下，刚刚那里最舒服。', 'Caw… One more? Right there was the best spot.'],
+   pet_request: ['嘎，手空着的话，可以摸摸鸟吗？', 'Caw! Got a spare hand for scritches?'],
+ },
+ heron: {
+  neck: ['其它鸟做得到吗？', 'Can any other bird do this?'],
+  stare: ['没能成为人', 'I never managed to become a person.'],
+  scritches: ['……脖子下面也可以。再摸一小下。', '…Under my neck is nice, too. A little more?'],
+   pet_request: ['我跟过来啦……可以摸摸我的脑袋吗？', 'I followed you over… Can I have a little head scratch?'],
+ },
+ gull: {
+  fries_pickup: ['麦当劳薯条，条条条～', 'McDonald’s fries, fries, fries~'],
+  scritches: ['再来一下嘛！我把最脆的薯条分你。', 'A little more? I’ll share my crispiest fry.'],
+   pet_request: ['我来排队啦！这里领摸摸吗？', 'I’m in line! Is this where I get scritches?'],
+ },
+ dove: {
+  scritches: ['咕噜噜……再摸两下，我就变成软团子了。', 'Coo-roo… Two more strokes and I’ll turn into a soft little dumpling.'],
+   pet_request: ['咕……这颗小团子也想被摸摸。', 'Coo… This little dumpling would like scritches, too.'],
+ },
+ sparrow: {
+  idle: ['在？看看鸟', 'You there? Look at this bird.'],
+  fly: ['虽然飞得慢，但我一直在飞啊。', 'I fly slowly, but I’m still flying.'],
+  scritches: ['啾，我把羽毛蓬起来啦。这里也摸摸，好不好？', 'Chirp! I fluffed up. Can you pet me right here, too?'],
+   pet_request: ['啾，我追上啦！能领一个摸摸吗？', 'Chirp! I caught up! Can I have a scritch?'],
+ },
+};
+
+const roachLines: [string,string][] = [
+ ['白辫子启动！我是限量版小蟑鹭。', 'Plumes up! I’m a limited-edition heronroach.'],
+ ['别拿拖鞋！我有鸟证！', 'Put that slipper down! I have a bird license!'],
+ ['借过借过，桌角有鸟预订！', 'Coming through! This corner is reserved for a bird!'],
+];
+
 const group = (species:NativeSpecies, event:string) =>
- (species==='sparrow' ? ['hop_stop','peek_return','sparrow_chirp'] : interactions[species]).includes(event) ? 'habits'
+ (species==='sparrow' ? ['hop_stop','peek_return','sparrow_chirp'] : interactions[species]).includes(event) ||
+ ['roach_start','shiny_drama','shiny_delight'].includes(event) ? 'habits'
  : ['first_meeting','return_visit','morning','midday','evening'].includes(event) || event.startsWith('care_') ? 'company'
  : /^(needs|thanks|content)_/.test(event) ? 'intentions' : 'everyday';
 
@@ -95,7 +140,7 @@ export function nativeBubbles() {
  const add = (species:NativeSpecies,event:string,id:string,text:Localized) => {
   const revision = revisions.get(id);
   if (revision) { text = revision; revisions.delete(id); }
-  if(!hints[event] || text.length !== languages.length || text.some(value=>!value)) throw new Error('Incomplete bubble '+id);
+  if(!hints[event] || text.length !== localizedSlots || text.some(value=>!value)) throw new Error('Incomplete bubble '+id);
   // In the source language, the same sentence can serve two contexts (e.g. resume standing).
   const signature = JSON.stringify([species,text[0]]);
   const existing = seen.get(signature);
@@ -109,8 +154,8 @@ export function nativeBubbles() {
   // The numbering includes retired slots because the IDs are used in saves.
   const slots:Record<string,number> = {};
   const append = (event:string, variants:Localized[]) => {
-   if(!bank[event]?.length) throw new Error(`Unknown bubble trigger ${species}/${event}`);
-   bank[event] = bank[event].concat(variants.map(text=>{
+   slots[event] ??= 0;
+   bank[event] = (bank[event] ?? []).concat(variants.map(text=>{
     let id:string;
     do { id = `${species}/${event}/${++slots[event]}`; } while(retiredBubbles.has(id));
     if(add(species,event,id,text) !== id) throw new Error(`Duplicate bubble ${id}`);
@@ -123,7 +168,7 @@ export function nativeBubbles() {
    slots[event] = variants[0].length;
    bank[event]=variants[0].flatMap((_,i)=>{
     const id = `${species}/${event}/${i+1}`;
-    return retiredBubbles.has(id) ? [] : [add(species,event,id,variants.map(v=>v[i]))];
+    return retiredBubbles.has(id) ? [] : [add(species,event,id,[variants[0][i],variants[0][i],variants[1][i]])];
    });
   }
   // A plain idle coo still belongs to the guide, but isn't a protest.
@@ -135,10 +180,18 @@ export function nativeBubbles() {
   if(species==='gull') bank.fish=bank.idle; // Keep the original fish-approach fallback, without the new idle-only lines.
   for (const [event, variants] of Object.entries(companyBubbles[species])) append(event, variants);
   append('idle',idleReflections[species]);
+  for (const [event, [zh,en]] of Object.entries(extras[species])) append(event, [[zh,zh,en]]);
+  if (species==='heron') append('roach_start', roachLines.map(([zh,en])=>[zh,zh,en]));
  }
  const sparrow = banks.sparrow = Object.fromEntries(Object.entries(sparrowBubbles()).map(([event, rows])=>
   [event, rows.map((text,i)=>add('sparrow',event,`sparrow/${event}/${i+1}`,text))]));
  if(catalogue.sparrow.length!==100) throw new Error('Expected 100 distinct sparrow bubbles');
+ for (const [event, [zh,en]] of Object.entries(extras.sparrow)) {
+  const bank = sparrow[event] ??= [];
+  const id = `sparrow/${event}/${bank.length+1}`;
+  if(add('sparrow',event,id,[zh,zh,en]) !== id) throw new Error(`Duplicate bubble ${id}`);
+  bank.push(id);
+ }
  sparrow.sparrow_startle = [...sparrow.repeat, ...sparrow.peek_return];
  if(revisions.size) throw new Error(`Unknown revised bubbles: ${[...revisions.keys()].join(', ')}`);
  const guide = Object.fromEntries(nativeSpecies.map(species=>[species,catalogue[species].map(entry=>({...entry,group:group(species,entry.hint)}))]));

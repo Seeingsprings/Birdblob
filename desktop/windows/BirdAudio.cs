@@ -39,6 +39,28 @@ internal sealed class BirdAudio : IDisposable
         }
     }
 
+    internal static short[] CreatePetHum(string species)
+    {
+        const int rate = 22050;
+        var pitch = species switch
+        {
+            "heron" => 235, "crow" => 265, "dove" => 300, "gull" => 385, "sparrow" => 440, _ => 300
+        };
+        var pcm = new short[(int)(rate * .32)];
+        var phase = 0d;
+        for (var i = 0; i < pcm.Length; i++)
+        {
+            var progress = (double)i / (pcm.Length - 1);
+            var swell = Math.Sin(Math.PI * progress);
+            // A rounded, voiced tone that lifts slightly and trails off.
+            var bend = 1 + .055 * Math.Sin(2 * Math.PI * progress) - .09 * progress;
+            phase += 2 * Math.PI * pitch * bend / rate;
+            var tone = Math.Sin(phase) + .32 * Math.Sin(2 * phase) + .10 * Math.Sin(3 * phase);
+            pcm[i] = (short)Math.Round(4400 * swell * swell * tone);
+        }
+        return pcm;
+    }
+
     public void Play(string name, string bird, string owner, double time, double volume, Random random)
     {
         if (volume <= 0) return;
@@ -55,7 +77,9 @@ internal sealed class BirdAudio : IDisposable
         }
         try
         {
-            if (!samples.TryGetValue(name, out var pcm)) samples.Add(name, pcm = ReadSamples(name));
+            var hum = name == "pet-hum";
+            var key = hum ? $"{name}/{bird}" : name;
+            if (!samples.TryGetValue(key, out var pcm)) samples.Add(key, pcm = hum ? CreatePetHum(bird) : ReadSamples(name));
             var playback = Playback.Start(owner, pcm, Math.Clamp(volume, 0, 1));
             if (playback is not null) active.Add(playback);
         }

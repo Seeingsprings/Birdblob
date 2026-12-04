@@ -20,6 +20,8 @@ internal static class BubbleTests
             check(entries.All(e => !e.Id.Contains("/pair/", StringComparison.Ordinal) && !e.Hint.StartsWith("pair_", StringComparison.Ordinal)),
                 "Removed chat lines are not included in any species’ guide.");
             check(progress.Count(species) == 0 && !progress.Affection(species), "Importing an older save starts a new guide.");
+            check(catalog.Line("en", species, "pet_request", random)?.Id == $"{species}/pet_request/1",
+                "Each bird has its own replayable scritches request.");
             foreach (var reaction in new[] { "pet", "repeat" })
             {
                 var prefix = $"{species}/{reaction}/";
@@ -31,11 +33,10 @@ internal static class BubbleTests
 
         var sparrow = catalog.BubbleEntries("sparrow");
         const string backwardsHello = "sparrow/peek_return/3";
-        check(sparrow.Count == 100 && sparrow.Count(e => e.Hint == "reflection") == 16 &&
+        check(sparrow.Count(e => e.Hint != "pet_request") == 103 && sparrow.Count(e => e.Hint == "reflection") == 16 &&
             catalog.ReplayLine("zh-CN", "sparrow", backwardsHello)?.Text == "刚才那下是倒着打招呼。" &&
-            catalog.ReplayLine("zh-TW", "sparrow", backwardsHello)?.Text == "剛才那下是倒著打招呼。" &&
             catalog.Line("en", "sparrow", "sparrow_startle", random, heard: id => id != backwardsHello)?.Id == backwardsHello,
-            "The sparrow guide has 100 translated lines, with reflections and a replayable returning joke.");
+            "The sparrow guide keeps its original reflections and return joke and adds three translated lines.");
 
         foreach (var (species, trigger, id) in new[] {
             ("crow", "morning", "crow/morning/4"), ("gull", "midday", "gull/midday/3"),
@@ -47,6 +48,23 @@ internal static class BubbleTests
                 $"The new line for {species}/{trigger} is reachable through its guide trigger.");
         check(catalog.Line("zh-CN", "gull", "fish", random, heard: id => id != "gull/idle/5")?.Id != "gull/idle/5",
             "Sheltering the player from the wind is an idle line, not a reaction to finding a fish.");
+        foreach (var (bird, trigger, text) in new[] {
+            ("heron", "neck", "其它鸟做得到吗？"), ("heron", "stare", "没能成为人"),
+            ("gull", "fries_pickup", "麦当劳薯条，条条条～"),
+            ("crow", "idle", "请不要再叫我治病了。是的，你认错人了，我不是什么瘟疫先生。"),
+            ("sparrow", "idle", "在？看看鸟"), ("sparrow", "fly", "虽然飞得慢，但我一直在飞啊。")
+        })
+        {
+            var entry = catalog.BubbleEntries(bird).Single(e => e.Text[0] == text);
+            check(entry.Hint == trigger && catalog.Line("zh-CN", bird, trigger, random, heard: id => id != entry.Id)?.Id == entry.Id,
+                $"The added {bird}/{trigger} line is reachable through its action.");
+        }
+
+        var scuttle = catalog.BubbleEntries("heron").Where(entry => entry.Hint == "roach_start").ToArray();
+        check(scuttle.Select(entry => entry.Id).SequenceEqual(new[] { "heron/roach_start/1", "heron/roach_start/2", "heron/roach_start/3" }) &&
+            scuttle.All(entry => entry.Group == "habits" && catalog.ReplayLine("en", "heron", entry.Id)?.Text == entry.Text[2] &&
+                catalog.Line("zh-CN", "heron", "roach_start", random, heard: id => id != entry.Id)?.Text == entry.Text[0]),
+            "Cockroach keeps its original guide ID, adds two localized lines and can speak each through the corner dash.");
 
         var first = catalog.Line("zh-CN", "crow", "click", random)!;
         check(progress.Observe("crow", first.Id) && !progress.Observe("crow", first.Id) && !progress.Observe("heron", first.Id),
@@ -66,15 +84,16 @@ internal static class BubbleTests
         string[] oldWater = ["heron/care_water/4", "heron/care_water/5"];
         later["bubbleGuide"]!["heron"] = new JsonObject
         {
-            ["heard"] = new JsonArray("heron/care_water/3", "heron/care_stretch/4", oldWater[0], oldWater[1]),
+            ["heard"] = new JsonArray("heron/care_water/3", "heron/care_stretch/4", "heron/roach_start/1", oldWater[0], oldWater[1]),
             ["affection"] = true, ["celebrated"] = true
         };
         var updated = new BubbleProgress(later);
         check(updated.Affection("crow") && !updated.Pending("crow") && updated.Count("crow") == catalog.BubbleEntries("crow").Count - 1 &&
             !updated.Heard("crow", oldChat) && catalog.ReplayLine("en", "crow", oldChat) is null,
             "Earned affection survives while old chat lines no longer count or replay.");
-        check(updated.Affection("heron") && !updated.Pending("heron") && updated.Count("heron") == 2 &&
+        check(updated.Affection("heron") && !updated.Pending("heron") && updated.Count("heron") == 3 &&
             updated.Heard("heron", "heron/care_water/3") && updated.Heard("heron", "heron/care_stretch/4") &&
+            updated.Heard("heron", "heron/roach_start/1") && !updated.Heard("heron", "heron/roach_start/2") &&
             !updated.Heard("heron", "heron/care_stretch/5") && oldWater.All(id => catalog.ReplayLine("zh-CN", "heron", id) is null),
             "An older save keeps the heard state on revised lines, ignores removed reminders and leaves new lines unheard.");
     }

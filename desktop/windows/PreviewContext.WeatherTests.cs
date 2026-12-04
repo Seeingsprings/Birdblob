@@ -34,10 +34,20 @@ internal sealed partial class PreviewContext
                 check(beijing is not null && matches.Count >= 2, "Live search returns Beijing and distinct regional results.");
                 context.SetWeatherPreference(beijing);
                 Wait(context.AskWeatherAsync(first));
+                var liveAnswer = context.weatherAnswer;
                 check(first.CurrentSpeech is { } line && line.Contains("北京") && line.Contains("°C"),
-                    "A live weather result reaches the actual bird bubble.");
+                    "A live daily forecast reaches the actual bird bubble.");
+                check(liveAnswer is { Length: 3 } && liveAnswer[0] == first.CurrentSpeech && liveAnswer[1] != liveAnswer[2],
+                    "The actual city forecast queues the forecast, a tip, and the crow's reaction in that order.");
                 first.PresentSpeech(context.clock.Elapsed.TotalSeconds, []);
                 first.SaveSpeechFrame(Path.Combine(suite, "weather-bubble.png"));
+                for (var i = 2; i <= 3; i++)
+                {
+                    NextLine(first);
+                    check(first.CurrentSpeech == liveAnswer![i - 1], $"Live weather bubble {i} appears in order.");
+                    first.PresentSpeech(context.nextWeatherLine - 1, []);
+                    first.SaveSpeechFrame(Path.Combine(suite, $"weather-bubble-{i}.png"));
+                }
                 return;
             }
 
@@ -72,8 +82,12 @@ internal sealed partial class PreviewContext
                 var field = Descendants(form).OfType<TextBox>().Single(b => b.AccessibleName == "City name");
                 var search = FindButton(form, "Search cities");
                 var results = Descendants(form).OfType<ComboBox>().Single(b => b.AccessibleName == "Choose a matching city");
+                var frequency = Descendants(form).OfType<ComboBox>().Single(b => b.AccessibleName == "Bubble frequency");
                 var accept = FindButton(form, "Save settings");
                 check(!toggle.Checked && !search.Enabled && searches == 0, "City lookup is opt-in and sends nothing on opening settings.");
+                check(frequency.Items.Count == 4 && frequency.SelectedItem?.ToString() == "Normal",
+                    "The Company settings show four bubble frequencies and default to Normal for an old profile.");
+                frequency.SelectedIndex = 0;
                 toggle.Checked = true;
                 accept.PerformClick();
                 check(form.DialogResult == DialogResult.None && !HasWeatherMenu() && searches == 0,
@@ -88,6 +102,8 @@ internal sealed partial class PreviewContext
             check(context.SelectedWeatherCity() is { Region: "Illinois" } &&
                 WeatherCity.Read(storage.Load()["settings"]!.AsObject()) is { Region: "Illinois" } && HasWeatherMenu(),
                 "Saving settings stores precisely the selected city and makes the manual action available.");
+            check(AmbientBubbles.Read(storage.Load()["settings"]!.AsObject()) == BubbleFrequency.Off,
+                "The frequency selected in the UI persists and leaves manual weather available.");
             Step();
             check(forecasts == 0, "Automatic weather does not start before 08:00.");
             local = local.AddMinutes(1);
@@ -102,8 +118,23 @@ internal sealed partial class PreviewContext
                 "Only an actual presentation spends the daytime weather slot, across the whole flock and restarts.");
             local = local.Date.AddHours(20);
             Wait(context.AskWeatherAsync(first));
-            check(first.CurrentSpeech?.Contains("raining") == true && forecasts == 1, "Manual weather works after hours and shares a fresh cached reading.");
-            first.ClearSpeech();
+            check(first.CurrentSpeech?.Contains("rainy, with a high of 15°C and a low of 9°C") == true && forecasts == 1,
+                "Manual weather works after hours, supplies the daily range and shares a single cached request.");
+            NextLine(first);
+            check(first.CurrentSpeech?.Contains("umbrella; wear sun protection") == true, "Rain and sun both get room in the second bubble.");
+            NextLine(first);
+            check(first.CurrentSpeech?.Contains("tiny mirrors") == true, "The crow answers for itself in the final bubble.");
+            var heron = context.birds[1];
+            Wait(context.AskWeatherAsync(heron));
+            check(!first.Speaking && heron.CurrentSpeech?.Contains("rainy") == true, "Asking another bird replaces the old answer.");
+            NextLine(heron); NextLine(heron);
+            check(heron.CurrentSpeech?.Contains("by the water") == true && forecasts == 1,
+                "The night heron answers differently using the shared forecast.");
+            Wait(context.AskWeatherAsync(heron));
+            context.DropNear(heron, "fish");
+            NextLine(heron);
+            check(!heron.InSpeechChannel(WeatherQuestion) && context.weatherSpeaker is null,
+                "A new interaction cancels the rest of the weather answer.");
             context.CancelWeatherActivity(clearCache: true);
             offline = true;
             Wait(context.AskWeatherAsync(first));
@@ -133,6 +164,12 @@ internal sealed partial class PreviewContext
 
             bool HasWeatherMenu() => context.BirdMenu(first).Any(choice => choice.Text == "Ask about the weather");
             void Step(double seconds = 2) { context.activeTime += seconds; context.AdvanceCompany(1); }
+            void NextLine(BirdSpriteWindow bird)
+            {
+                var next = context.nextWeatherLine + .01;
+                bird.Render(next);
+                context.AdvanceWeatherReply(next);
+            }
         }
         finally { context.ExitThread(); }
 

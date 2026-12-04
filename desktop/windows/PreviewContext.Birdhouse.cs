@@ -72,7 +72,8 @@ internal sealed partial class PreviewContext
         {
             if (bubblePanel is null)
             {
-                bubblePanel = new BubbleGuidePanel(T, Language, SpeciesName, () => bubbleProgress, ReplayBubble, view.Selected?.Species);
+                bubblePanel = new BubbleGuidePanel(T, Language, SpeciesName, () => bubbleProgress,
+                    id => ContextGreetings.Heard(data, id), ReplayBubble, view.Selected?.Species);
                 view.AttachPage(BirdhouseView.Page.Bubbles, bubblePanel);
             }
             else bubblePanel.RefreshProgress();
@@ -147,18 +148,22 @@ internal sealed partial class PreviewContext
 
     private string? ReplayBubble(string species, string id)
     {
-        if (!bubbleProgress.Heard(species, id) || ItemCatalog.Shared.ReplayLine(Language, species, id) is not { } line)
-            return null;
+        var seasonal = species == ContextGreetings.GuideKey;
+        var message = seasonal
+            ? ContextGreetings.Heard(data, id) ? ContextGreetings.Guide(Language).FirstOrDefault(e => e.Id == id)?.Line(Language) : null
+            : bubbleProgress.Heard(species, id) ? ItemCatalog.Shared.ReplayLine(Language, species, id)?.Text : null;
+        if (message is null) return null;
         if (!SaveFile.Read(Settings, "bubbles", true))
             return T("先在设置里打开气泡。", "先在設定裡開啟氣泡。", "Turn on speech bubbles in Settings.");
-        var residents = birds.Where(b => b.Visible && b.Motion.Species == species).ToArray();
+        var residents = birds.Where(b => b.Visible && (seasonal || b.Motion.Species == species)).ToArray();
         if (residents.Length == 0)
-            return T("先把这个鸟种请到桌面。", "先把這個鳥種請到桌面。", "First bring a bird of this species to the desktop.");
+            return seasonal ? T("先请一只小鸟到桌面。", "First bring a bird to the desktop.")
+                : T("先把这个鸟种请到桌面。", "先把這個鳥種請到桌面。", "First bring a bird of this species to the desktop.");
         var selectedId = houseView?.Selected?.Id;
         foreach (var bird in residents.OrderByDescending(b => b.Motion.Id == selectedId))
         {
             if (!CanSpeakOnDesktop(bird, "replay")) continue;
-            if (bird.Speak(line.Text, SpeechSeconds(line.Text), channel: "replay")) return null;
+            if (bird.Speak(message, SpeechSeconds(message), channel: "replay")) return null;
         }
         return T("小鸟正忙，等它有空再试。", "小鳥正忙，等牠有空再試。", "This bird is busy. Try again when it’s free.");
     }

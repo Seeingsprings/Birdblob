@@ -16,6 +16,7 @@ internal sealed class BirdItems(Random random, Func<JsonArray> collection)
         public PointF Position { get; set; } = position;
         public BirdMotion? Handler { get; set; }
         public string? FinderId { get; set; }
+        public bool ShineJoke { get; set; }
         public Race? Contest { get; set; }
         public bool Claimed => Handler is not null || Contest is not null;
         public BirdMotion? Carrier => Handler is { } bird &&
@@ -59,7 +60,9 @@ internal sealed class BirdItems(Random random, Func<JsonArray> collection)
     public LureSession? Lure { get; private set; }
     private int DropLimit => Lure is null ? 16 : 15;
     public Func<BirdMotion, bool>? ExternalBusy { get; set; }
-    public event Action<BirdMotion, string, double, bool>? Dialogue;
+    public Func<BirdMotion, Drop, bool>? StartShineJoke { get; set; }
+    public Action<BirdMotion, Drop>? FinishShineJoke { get; set; }
+    public event Action<BirdMotion, string, double, bool, bool>? Dialogue;
     public event Action<BirdMotion, string>? Sound;
     public event Action? Collected;
     public event Action<BirdMotion, int, bool>? Satisfied;
@@ -84,6 +87,7 @@ internal sealed class BirdItems(Random random, Func<JsonArray> collection)
                 if (item.Carrier is not null) item.Position = bird.Position;
                 Release(bird);
                 item.Handler = null;
+                item.ShineJoke = false;
             }
         }
     }
@@ -92,7 +96,7 @@ internal sealed class BirdItems(Random random, Func<JsonArray> collection)
     {
         if (lure) bird.EndLure();
         else if (bird.TaskDriven) bird.Start("idle");
-        Dialogue?.Invoke(bird, "", 0, false);
+        Dialogue?.Invoke(bird, "", 0, false, false);
     }
 
     public void Hide()
@@ -342,7 +346,7 @@ internal sealed class BirdItems(Random random, Func<JsonArray> collection)
     private bool AvailableFinder(BirdMotion bird, double now) => bird.Species == "crow" &&
         (bird.State is "idle" or "blink" or "look_around" or "preen") && Available(bird, now);
 
-    private bool Available(BirdMotion bird, double now) => !bird.UserAction && !bird.TaskDriven && now >= bird.BusyUntil &&
+    private bool Available(BirdMotion bird, double now) => !bird.RoachBottomParked && !bird.UserAction && !bird.TaskDriven && now >= bird.BusyUntil &&
         (bird.State is "idle" or "blink" or "walk" or "look_around" or "preen" or "call" or "stare" or "one_leg_stand") &&
         ExternalBusy?.Invoke(bird) != true;
 
@@ -376,14 +380,15 @@ internal sealed class BirdItems(Random random, Func<JsonArray> collection)
             if (returning) bird.TaskMove("walk", item.Position, Catalog.WalkSpeed(bird.Species));
             else
             {
-                bird.TaskPose("shiny_notice", .6);
-                Say(bird, random.NextDouble() < .25 ? "received" : "shiny");
+                item.ShineJoke = StartShineJoke?.Invoke(bird, item) == true;
+                bird.TaskPose("shiny_notice", item.ShineJoke ? 2.6 : .6);
+                if (!item.ShineJoke) Say(bird, random.NextDouble() < .25 ? "received" : "shiny", ambient: item.Ambient);
             }
         }
         else
         {
             bird.TaskMove("walk", item.Position, Catalog.WalkSpeed(bird.Species));
-            if (item.Kind == "fish") Say(bird, "fish");
+            if (item.Kind == "fish") Say(bird, "fish", ambient: item.Ambient);
         }
     }
 
@@ -391,7 +396,14 @@ internal sealed class BirdItems(Random random, Func<JsonArray> collection)
     {
         switch (bird.State)
         {
-            case "shiny_notice": bird.TaskPose("shiny_excite", .7); break;
+            case "shiny_notice":
+                if (item.ShineJoke)
+                {
+                    item.ShineJoke = false;
+                    FinishShineJoke?.Invoke(bird, item);
+                }
+                bird.TaskPose("shiny_excite", .7);
+                break;
             case "shiny_excite": bird.TaskMove("walk", item.Position, Catalog.WalkSpeed(bird.Species)); break;
             case "walk":
                 bird.TaskPose(item.Shiny ? "pickup_item" : "eat", item.Shiny ? .6 : 1.5);
@@ -399,21 +411,21 @@ internal sealed class BirdItems(Random random, Func<JsonArray> collection)
                 break;
             case "eat": FinishEating(item, bird); break;
             case "pickup_item": bird.TaskPose("carry_item", 1); break;
-            case "carry_item": bird.TaskPose("showoff", 2); Say(bird, "showoff"); break;
+            case "carry_item": bird.TaskPose("showoff", 2); Say(bird, "showoff", ambient: item.Ambient); break;
             case "showoff":
                 var added = Catalog.Collect(collection(), item.Kind);
                 drops.Remove(item);
                 Satisfied?.Invoke(bird, 2, !item.Ambient);
                 if (added) Collected?.Invoke();
                 Sound?.Invoke(bird, "collect");
-                Say(bird, added ? "acquired" : "duplicate");
+                Say(bird, added ? "acquired" : "duplicate", ambient: item.Ambient);
                 if (random.NextDouble() < .15 && gifts.Count == 0 && now >= giftCooldowns.GetValueOrDefault(bird))
                 {
                     giftCooldowns[bird] = now + 180;
                     var point = bird.Fit(new(bird.Position.X + bird.Facing * 45 * bird.Dpi, bird.Position.Y));
                     gifts.Add(new(++serial, bird, item.Kind, point, now + 60));
                     bird.Start("gift_item");
-                    Say(bird, "gift");
+                    Say(bird, "gift", ambient: item.Ambient);
                 }
                 else if (!bird.ReturnToRoaming()) bird.Start("idle");
                 break;
@@ -502,10 +514,10 @@ internal sealed class BirdItems(Random random, Func<JsonArray> collection)
         drops.Remove(item);
         Satisfied?.Invoke(bird, 0, !item.Ambient);
         if (item.Contest?.Lure == true) bird.EndLure(); else bird.Start("idle");
-        Say(bird, item.Kind == "fish" ? "food_fish" : "food");
+        Say(bird, item.Kind == "fish" ? "food_fish" : "food", ambient: item.Ambient);
         Sound?.Invoke(bird, "pet");
     }
 
-    private void Say(BirdMotion bird, string key, double seconds = 3, bool protect = false) =>
-        Dialogue?.Invoke(bird, key, seconds, protect);
+    private void Say(BirdMotion bird, string key, double seconds = 3, bool protect = false, bool ambient = false) =>
+        Dialogue?.Invoke(bird, key, seconds, protect, ambient);
 }

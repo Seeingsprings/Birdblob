@@ -8,7 +8,7 @@ export const characters:Record<Species,Character>={
   gull:{name:['小鸥','小鷗','Little Gull'],zh:'海鸥',tw:'海鷗',en:'Gull',role:['薯条大盗','薯條大盜','fry bandit'],intro:['去码头整点薯条','去碼頭整點薯條','Let’s go get fries at the pier.'],image:'gull',speed:100,hopStep:48,hopLift:18,flySpeed:260,flyTime:2.4,dayActive:true,idle:[['walk',30],['hop',10],['look_around',18],['preen',8],['blink',12],['call',5],['takeoff',6],['crouch_down',5],['sleep',2],['idle',10]]},
   dove:{name:['咕咕咕','咕咕咕','Coo Coo Coo'],zh:'珠颈斑鸠',tw:'珠頸斑鳩',en:'Spotted dove',role:['咕咕复读机','咕咕複讀機','coo echo'],intro:['「咕、咕、咕——」最后一声拖得老长，像是舍不得把话说完。','「咕、咕、咕——」最後一聲拖得老長，像是捨不得把話說完。','Coo, coo, cooo… The last note lingers, as if there’s just a little more to say.'],image:'dove',speed:42,hopStep:26,hopLift:10,flySpeed:190,flyTime:3,dayActive:true,idle:[['walk',28],['hop',4],['look_around',10],['preen',10],['blink',14],['call',14],['takeoff',3],['crouch_down',7],['sleep',4],['idle',16]]}
 };
-export const defaultName=(species:Species,language:Language)=>characters[species].name[language==='zh-TW'?1:language==='en'?2:0];
+export const defaultName=(species:Species,language:Language)=>characters[species].name[language==='en'?2:0];
 export const treasures=[
   {id:'coin',zh:'旧硬币',tw:'舊硬幣',en:'Old coin',color:'#d2ad60',note:'边缘有一点点磨损。',noteTw:'邊緣有一點點磨損。',noteEn:'A little worn around the edge.'},
   {id:'marble',zh:'玻璃珠',tw:'玻璃珠',en:'Glass marble',color:'#83aaa8',note:'里面好像藏着一小片海。',noteTw:'裡面好像藏著一小片海。',noteEn:'A tiny piece of sea seems to live inside.'},

@@ -18,6 +18,9 @@
   <PropertyGroup Condition="'$(BirdblobUpdateQa)' == 'true'">
     <DefineConstants>$(DefineConstants);BIRDBLOB_UPDATE_QA</DefineConstants>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(BirdblobLocalPreview)' == 'true'">
+    <DefineConstants>$(DefineConstants);BIRDBLOB_LOCAL_PREVIEW</DefineConstants>
+  </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Velopack" Version="1.2.161" />
     <PackageReference Include="lunar-csharp" Version="1.6.9" />
@@ -33,5 +36,8 @@
     <EmbeddedResource Include="../../assets/windows/sparrow/manifest.json" LogicalName="sparrow-manifest.json" />
     <EmbeddedResource Include="../../assets/windows/sparrow/sheet/*.png" LogicalName="sheet/sparrow/%(Filename)%(Extension)" />
     <EmbeddedResource Include="../../assets/windows/sparrow/audio/*.wav" LogicalName="audio/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../assets/windows/special/manifest.json" LogicalName="special-manifest.json" />
+    <EmbeddedResource Include="../../assets/windows/special/sheet/*.png" LogicalName="sheet/special/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../assets/windows/special/cursor/*.cur" LogicalName="cursor/%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

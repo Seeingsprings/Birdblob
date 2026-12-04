@@ -9,6 +9,7 @@ internal sealed partial class PreviewContext
     private void ShowBirdMenu(BirdSpriteWindow bird, Point at)
     {
         if (measurementMode || exiting || hidden || desktopMenu.IsOpen || !birds.Contains(bird)) return;
+        CancelStories();
         ResetClickBurst(bird.Motion);
         Action? run;
         menuBird = bird;
@@ -20,6 +21,7 @@ internal sealed partial class PreviewContext
     private void ShowTrayMenu(Point at)
     {
         if (exiting) return;
+        CancelStories();
         var run = desktopMenu.Choose(TrayMenu(), at);
         if (!exiting) run?.Invoke();
     }
@@ -35,7 +37,11 @@ internal sealed partial class PreviewContext
     [
         new(ResidentName(bird), Icon: PaperIcon.Bird, Heading: true),
         .. ResidentActions.Interaction.Where(s => s.Action != ResidentAction.Gift && s.Includes(bird.Motion.Species))
-            .Select(s => ResidentChoice(bird, s)),
+            .Select(s => s.Action == ResidentAction.Pet ? ScritchesChoice(shortLabel: true) : ResidentChoice(bird, s)),
+        .. (bird.Motion.Species == "heron" ? new MenuChoice[]
+        {
+            new(T("蟑螂", "Cockroach"), () => Command(bird, BirdTricks.Roach))
+        } : []),
         .. (WeatherQuestionAllowed(bird) && SelectedWeatherCity() is not null ? new MenuChoice[]
         {
             new(T("问问天气", "問問天氣", "Ask about the weather"), () => _ = AskWeatherAsync(bird))
@@ -67,6 +73,7 @@ internal sealed partial class PreviewContext
                     () => ChangeDisplay(screen), Checked: screen.DeviceName == display.Name)).ToArray()),
             Split,
             new(T("设置…", "設定…", "Settings…"), ShowSettings, Icon: PaperIcon.Settings),
+            .. (Program.LocalPreview ? new[] { GreetingPreviewMenu() } : []),
             .. (availableUpdate is null ? Array.Empty<MenuChoice>() : new MenuChoice[]
             {
                 new(T("有新版本…", "有新版本…", "Update available…"), OpenUpdateSettings)
@@ -85,8 +92,9 @@ internal sealed partial class PreviewContext
         SaveFile.Species.Select(species => new MenuChoice(SpeciesName(species), () => invite(species),
             Enabled: Profiles.Count < 6, Icon: PaperIcon.Bird)).ToArray();
 
-    private MenuChoice ScritchesChoice() =>
-        new(T("摸摸模式", "摸摸模式", "Scritches mode"), () => SetPetMode(!petMode), Checked: petMode, Icon: PaperIcon.Pet);
+    private MenuChoice ScritchesChoice(bool shortLabel = false) =>
+        new(shortLabel ? petMode ? T("结束摸摸", "End scritches") : T("摸摸", "Pet") : T("摸摸模式", "Scritches mode"),
+            () => SetPetMode(!petMode), Checked: petMode, Icon: PaperIcon.Pet);
 
     private MenuChoice FeedChoice(BirdSpriteWindow bird)
     {

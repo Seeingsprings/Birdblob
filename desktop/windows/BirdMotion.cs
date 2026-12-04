@@ -4,7 +4,11 @@ namespace Birdblob.Windows;
 
 internal sealed class BirdMotion
 {
+    private const float RoachSpeed = 1100;
+    private const double RoachCornerPause = .2;
+    private const double PetPoseDuration = 1.5;
     private readonly Random random;
+    private readonly (Rectangle Up, Rectangle Down) roachFootprints;
     private PointF start, goal;
     private double duration;
     private BirdFall? fall;
@@ -12,8 +16,11 @@ internal sealed class BirdMotion
     private int hops;
     private PointF sparrowOrigin;
     private int sparrowFacing;
-    private bool relocate, dragLanding;
+    private bool relocate, dragLanding, petChimePending;
     private PointF? lurePerch;
+    private PointF? roachPerch;
+    private double roachRunTime;
+    private bool roachUp, departingRoach;
     public JsonObject Profile { get; }
     public string Id => SaveFile.Read(Profile, "id", "");
     public string Species => SaveFile.Read(Profile, "species", "crow");
@@ -38,16 +45,21 @@ internal sealed class BirdMotion
     public double FallBounce { get; set; } = .15;
     public bool NeedsEnabled { get; set; }
     public double[] Intentions { get; }
-    public double NextSpeech { get; set; }
     public bool SparrowStartled => State is "sparrow_retreat" or "sparrow_peek" or "sparrow_return";
+    public bool TrickInProgress => BirdTricks.Is(State) || (pending is { } queued && BirdTricks.Is(queued.Action));
+    internal string SpriteState => State == BirdTricks.Roach && !roachUp ? BirdTricks.RoachDown : State;
+    internal bool AtRoachCorner => State == BirdTricks.Roach && Elapsed >= roachRunTime;
+    internal bool RoachBottomParked { get; private set; }
     public bool Airborne => fall is not null || State is "hop" or "fly" or "takeoff" or "land" or "sparrow_retreat" or "sparrow_return";
     public bool DragLanding => dragLanding;
     public void ClearDragLanding() => dragLanding = false;
     public event Action<string>? Sound;
 
-    public BirdMotion(JsonObject profile, DisplayTarget screen, int logicalScale, PointF fallback, Random random)
+    public BirdMotion(JsonObject profile, DisplayTarget screen, int logicalScale, PointF fallback, Random random,
+        (Rectangle Up, Rectangle Down) roachFootprints = default)
     {
         Profile = profile; Area = screen.Area; Dpi = screen.Dpi; this.random = random;
+        this.roachFootprints = roachFootprints;
         Scale = Math.Max(1, (int)Math.Round(logicalScale * Dpi));
         var saved = SaveFile.Point(profile, "perch");
         Position = Fit(ToScreen(saved ?? fallback));
@@ -55,7 +67,6 @@ internal sealed class BirdMotion
         if (Roaming == "bottom") Position = new(Position.X, Ground);
         Intentions = BirdNeeds.Read(profile, Species);
         duration = 2 + random.NextDouble() * 3;
-        NextSpeech = 45 + random.NextDouble() * 75;
     }
 
     private float Ground => Area.Bottom - 15 * Dpi;
@@ -92,7 +103,7 @@ internal sealed class BirdMotion
 
     internal bool ReturnToRoaming()
     {
-        if (Reachable(Position)) return false;
+        if (RoachBottomParked || Reachable(Position)) return false;
         start = Position;
         goal = FitRoaming(Position);
         LookToward(goal.X);
@@ -109,7 +120,7 @@ internal sealed class BirdMotion
 
     public void Remember()
     {
-        var point = lurePerch ?? (SparrowStartled ? sparrowOrigin : Dragging ? Home :
+        var point = roachPerch ?? lurePerch ?? (SparrowStartled ? sparrowOrigin : Dragging ? Home :
             fall is not null || State is "fly" or "hop" or "land" ? goal : Position);
         SaveFile.SetPoint(Profile, "perch", FromScreen(point));
         SaveFile.SetPoint(Profile, "anchor", FromScreen(Home));
@@ -117,20 +128,38 @@ internal sealed class BirdMotion
     }
 
     public void PlaceForDisplayChange() => Remember();
+
+    internal void RestoreRoachParking(BirdMotion previous)
+    {
+        if (!previous.RoachBottomParked || Roaming != "bottom") return;
+        Position = start = goal = Scale == previous.Scale ? previous.Position : Fit(previous.Position);
+        Facing = previous.Facing;
+        RoachBottomParked = !Reachable(Position);
+        departingRoach = Fit(Position) != Position;
+    }
+
     public void LookToward(float x) => Facing = x < Position.X ? -1 : 1;
     public void ChangeRoaming(string value)
     {
         if (value is not ("bottom" or "nearby" or "desktop")) return;
+        CancelTrick();
+        RoachBottomParked = false;
         pending = null; hops = 0;
         Profile["roaming"] = value;
         Home = Fit(value == "bottom" ? new(Position.X, Ground) : Position);
         LandAt(Home, updateAnchor: true);
         Remember();
     }
-    public void Recall() { pending = null; hops = 0; LandAt(new(Position.X, Ground), updateAnchor: true); Remember(); }
+    public void Recall()
+    {
+        CancelTrick();
+        RoachBottomParked = false;
+        pending = null; hops = 0; LandAt(new(Position.X, Ground), updateAnchor: true); Remember();
+    }
 
     private void LandAt(PointF point, bool updateAnchor = false, bool fromDrag = false)
     {
+        departingRoach = false;
         start = Position; goal = Fit(point); relocate = updateAnchor; dragLanding = fromDrag;
         fall = new BirdFall(Math.Max(0, (goal.Y - Position.Y) / Dpi));
         Set("land", .5);
@@ -146,13 +175,18 @@ internal sealed class BirdMotion
 
     public void Start(string action, bool automaticCall = false, bool user = false)
     {
+        if (BirdTricks.Is(action) && !BirdTricks.CanPerform(Species, action)) return;
+        if (action == BirdTricks.Roach && ((!user && Roaming != "desktop") ||
+            !CanFitRoach(roachFootprints.Up) || !CanFitRoach(roachFootprints.Down))) return;
+        if (roachPerch is not null) CancelTrick();
         CancelSparrowStartle();
         pending = null; hops = 0; dragLanding = false;
         if (user && State == "sleep" && action is not ("wake_up" or "pet_happy"))
         {
             Set("wake_up", 1); pending = (action, automaticCall); UserAction = true; return;
         }
-        if (user && (State is "hop" or "fly" || fall is not null) && action is not ("look_around" or "pet_happy" or "wake_up"))
+        if (user && (State is "hop" or "fly" || fall is not null || BirdTricks.Is(action) && Airborne) &&
+            action is not ("look_around" or "pet_happy" or "wake_up"))
         {
             var landing = goal;
             LandAt(new(Position.X, Math.Max(Position.Y, landing.Y)));
@@ -165,11 +199,19 @@ internal sealed class BirdMotion
     private void StartCore(string action, bool automaticCall, bool user)
     {
         start = Position;
+        if (action == BirdTricks.Roach) { BeginRoach(user); return; }
+        if (action == BirdTricks.SixSeven)
+        {
+            goal = start;
+            Set(action, BirdTricks.DanceDuration);
+            UserAction = user;
+            return;
+        }
         if (action is not ("walk" or "hop" or "fly"))
         {
             Set(action, action switch
             {
-                "call" => .8, "pet_happy" or "look_around" => 1.5,
+                "call" => .8, "pet_happy" => PetPoseDuration, "look_around" => 1.5,
                 "neck_extend" or "neck_super_extend" => 1.15,
                 "sleep" => 10 + random.NextDouble() * 15, "crouch_down" => .5, "wake_up" or "gift_item" => 1,
                 "preen" => 1.8, "idle" or "stare" or "one_leg_stand" => 3 + random.NextDouble() * 4,
@@ -178,6 +220,11 @@ internal sealed class BirdMotion
             AutomaticCall = action == "call" && automaticCall;
             UserAction = user;
             return;
+        }
+        if (RoachBottomParked)
+        {
+            if (!user) { Set("idle", 2); return; }
+            RoachBottomParked = false;
         }
         if (action == "hop")
         {
@@ -206,6 +253,57 @@ internal sealed class BirdMotion
         UserAction = user;
     }
 
+    public bool CancelTrick()
+    {
+        if (!TrickInProgress) return false;
+        if (pending is { } queued && BirdTricks.Is(queued.Action)) pending = null;
+        if (State == BirdTricks.Roach) StopRoach();
+        else if (State == BirdTricks.SixSeven)
+        {
+            start = goal = Position;
+            Set("idle", 2);
+        }
+        return true;
+    }
+
+    private bool CanFitRoach(Rectangle bounds) => !bounds.IsEmpty &&
+        bounds.Width * Scale < Area.Width && bounds.Height * Scale < Area.Height;
+
+    private void BeginRoach(bool user)
+    {
+        RoachBottomParked = false;
+        departingRoach = false;
+        roachPerch = start = Position;
+        var towardLeft = start.X >= Area.Left + Area.Width / 2f;
+        roachUp = start.Y >= Area.Top + Area.Height / 2f;
+        var footprint = roachUp ? roachFootprints.Up : roachFootprints.Down;
+        Facing = towardLeft ? -1 : 1;
+        // The bounds are relative to the sprite's anchor, so flip the x edges along with the atlas.
+        goal = new(towardLeft ? Area.Left + footprint.Right * Scale : Area.Right - footprint.Right * Scale,
+            roachUp ? Area.Top - footprint.Top * Scale : Area.Bottom - footprint.Bottom * Scale);
+        roachRunTime = Math.Max(.01, Distance(start, goal) / (RoachSpeed * Dpi));
+        Set(BirdTricks.Roach, roachRunTime + RoachCornerPause);
+        UserAction = user;
+    }
+
+    private void AdvanceRoach()
+    {
+        var t = (float)Math.Min(1, Elapsed / roachRunTime);
+        Position = t >= 1 ? goal : new(start.X + (goal.X - start.X) * t, start.Y + (goal.Y - start.Y) * t);
+        if (Elapsed >= duration) StopRoach();
+    }
+
+    private void StopRoach()
+    {
+        roachPerch = null;
+        Home = FitLure(Position);
+        start = goal = Position;
+        RoachBottomParked = Roaming == "bottom" && !Reachable(Position);
+        departingRoach = Fit(Position) != Position;
+        Set("idle", 2);
+        Remember();
+    }
+
     private PointF NearbyTarget()
     {
         var angle = random.NextDouble() * Math.Tau;
@@ -229,6 +327,7 @@ internal sealed class BirdMotion
 
     internal bool HopAway(float cursorX)
     {
+        if (RoachBottomParked) return false;
         var origin = Position;
         var left = FitRoaming(new(origin.X - 44 * Dpi, origin.Y));
         var right = FitRoaming(new(origin.X + 44 * Dpi, origin.Y));
@@ -273,12 +372,14 @@ internal sealed class BirdMotion
 
     public void Follow(PointF target, double speed, double elapsed, bool freeNearby = false)
     {
+        if (RoachBottomParked) return;
         var point = freeNearby ? FitLure(target) : FitRoaming(target);
         var distance = Distance(Position, point);
         if (distance < .01) return;
         var fraction = (float)Math.Min(1, speed * Dpi * elapsed / distance);
         if (point.X != Position.X) Facing = point.X > Position.X ? 1 : -1;
         Position = new(Position.X + (point.X - Position.X) * fraction, Position.Y + (point.Y - Position.Y) * fraction);
+        if (departingRoach && Fit(Position) == Position) departingRoach = false;
         start = goal = Position;
     }
 
@@ -288,8 +389,18 @@ internal sealed class BirdMotion
         LongCoo = longNote;
     }
 
+    internal void Scritches()
+    {
+        if (State != "pet_happy") Start("pet_happy", user: true);
+        petChimePending = false;
+        duration = Elapsed + PetPoseDuration;
+        Sound?.Invoke("pet-hum");
+    }
+
     public void Drag(PointF cursor)
     {
+        if (roachPerch is not null) CancelTrick();
+        RoachBottomParked = departingRoach = false;
         pending = null; fall = null;
         Position = Fit(cursor);
         Set("dragged", double.PositiveInfinity);
@@ -306,6 +417,7 @@ internal sealed class BirdMotion
     private void Set(string state, double length)
     {
         State = state; duration = length; Elapsed = 0; AutomaticCall = UserAction = TaskDriven = false;
+        petChimePending = state == "pet_happy";
     }
     internal static float Distance(PointF first, PointF second) =>
         MathF.Sqrt(MathF.Pow(first.X - second.X, 2) + MathF.Pow(first.Y - second.Y, 2));
@@ -323,8 +435,13 @@ internal sealed class BirdMotion
         }
         var previous = Elapsed;
         Elapsed += Math.Clamp(step, 0, .1);
+        if (State == BirdTricks.Roach) { AdvanceRoach(); return; }
         if (State == "call" && previous < 1d / 8 && Elapsed >= 1d / 8) Sound?.Invoke("call");
-        if (State == "pet_happy" && previous < 1d / 6 && Elapsed >= 1d / 6) Sound?.Invoke("pet");
+        if (petChimePending && Elapsed >= 1d / 6)
+        {
+            petChimePending = false;
+            Sound?.Invoke("pet");
+        }
         if (State is "fly" or "takeoff" && previous < .15 && Elapsed >= .15) Sound?.Invoke("flap");
         var t = (float)Math.Clamp(Elapsed / duration, 0, 1);
         var hopping = State is "hop" or "sparrow_retreat" or "sparrow_return";
@@ -340,8 +457,15 @@ internal sealed class BirdMotion
                 "fly" => Math.Min(110 * Dpi, Math.Max(0, Math.Min(start.Y, goal.Y) - Ceiling)),
                 "shiny_excite" => 14 * Dpi, _ => 0
             };
-            Position = Fit(new(start.X + (goal.X - start.X) * u,
-                start.Y + (goal.Y - start.Y) * u - lift * MathF.Sin(MathF.PI * p)));
+            var point = new PointF(start.X + (goal.X - start.X) * u,
+                start.Y + (goal.Y - start.Y) * u - lift * MathF.Sin(MathF.PI * p));
+            var fitted = Fit(point);
+            // The corner can sit outside the usual roaming margins. Walk away from it without snapping to them.
+            Position = departingRoach && t < 1
+                ? new(Math.Clamp(point.X, Math.Min(start.X, fitted.X), Math.Max(start.X, fitted.X)),
+                    Math.Clamp(point.Y, Math.Min(start.Y, fitted.Y), Math.Max(start.Y, fitted.Y)))
+                : fitted;
+            if (departingRoach && Position == fitted) departingRoach = false;
         }
         if (Elapsed < duration || TaskDriven) return;
         if (pending is { } queued && (State is "land" or "wake_up"))
@@ -351,10 +475,16 @@ internal sealed class BirdMotion
         if (State == "crouch_down") { Set("crouch_hold", 3 + random.NextDouble() * 3); return; }
         if (State == "crouch_hold") { Set("stand_up", .5); return; }
         if (State == "sleep") { Set("wake_up", 1); return; }
-        if (State == "neck_extend") { Set("neck_hold", 2.5); return; }
-        if (State == "neck_super_extend") { Set("neck_super_hold", 4); return; }
-        if (State == "neck_hold") { Set("neck_retract", 1.15); return; }
-        if (State == "neck_super_hold") { Set("neck_super_retract", 11d / 8); return; }
+        if (State is "neck_extend" or "neck_super_extend" or "neck_hold" or "neck_super_hold")
+        {
+            var manual = UserAction;
+            var (next, length) = State switch
+            {
+                "neck_extend" => ("neck_hold", 2.5), "neck_super_extend" => ("neck_super_hold", 4d),
+                "neck_hold" => ("neck_retract", 1.15), _ => ("neck_super_retract", 11d / 8)
+            };
+            Set(next, length); UserAction = manual; return;
+        }
         if (State == "takeoff")
         {
             var manual = UserAction;

@@ -6,6 +6,7 @@ namespace Birdblob.Windows;
 
 internal sealed class BirdSpriteWindow : Form
 {
+    private const double PetRepeatInterval = 1.2;
     private readonly Sprites sprites;
     private readonly Bitmap canvas;
     private readonly Graphics graphics;
@@ -19,30 +20,43 @@ internal sealed class BirdSpriteWindow : Form
     private double? noteStarted;
     private SpeechBubble? bubble;
     private string? presentedSpeech;
-    private Point presentedAt, mouseOrigin;
+    private Point presentedAt, mouseOrigin, petPointer;
     private PointF grabOffset;
-    private bool grabbed, displaced, disposed, pettingGesture;
-    private double speechUntil, speechProtectedUntil, heartUntil, lastPet, now;
+    private bool grabbed, displaced, disposed, pettingGesture, petMode;
+    private double speechUntil, speechProtectedUntil, heartUntil, nextPetFeedback, now;
     private int speechPriority;
     private string? speech, pendingSpeechId, speechChannel;
+    private bool speechWrapped, presentedWrapped;
     public BirdMotion Motion { get; }
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     internal string? Carried { get; set; }
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-    internal bool PetMode { get; set; }
+    internal bool PetMode
+    {
+        get => petMode;
+        set
+        {
+            if (petMode == value) return;
+            FinishGesture(true);
+            petMode = value;
+            UpdatePetCursor(Cursor.Position);
+        }
+    }
     public long Presents { get; private set; }
     public int Clicks { get; private set; }
     public int Drags { get; private set; }
     public int Cancellations { get; private set; }
     public bool GestureInProgress => grabbed;
-    public bool PausesMotion => grabbed && !pettingGesture;
+    public bool PausesMotion => grabbed && (!pettingGesture || Motion.State != "pet_happy");
     public bool Speaking => speech is not null && speechUntil > now;
     internal bool HeartVisible => now < heartUntil;
     internal bool CallNoteVisible => callNote?.Visible == true;
     internal int SpeechPriority => speechPriority;
     internal string? CurrentSpeech => Speaking ? speech : null;
     internal bool InSpeechChannel(string channel) => Speaking && speechChannel == channel;
-    public event Action<BirdSpriteWindow>? ActivatedBird, Repositioned, DragStarted, PettedBird;
+    internal bool HasPresented(string channel) => InSpeechChannel(channel) && pendingSpeechId is null;
+    public event Action<BirdSpriteWindow>? ActivatedBird, Repositioned, DragStarted;
+    internal event Action<BirdSpriteWindow, bool>? PettedBird;
     internal event Action<BirdSpriteWindow, Point>? ContextRequested;
     internal event Action<BirdSpriteWindow, string>? SpeechPresented;
 
@@ -58,6 +72,7 @@ internal sealed class BirdSpriteWindow : Form
         FormBorderStyle = FormBorderStyle.None;
         StartPosition = FormStartPosition.Manual;
         AutoScaleMode = AutoScaleMode.None;
+        Cursor = Cursors.Hand;
         TopMost = topmost;
         ShowInTaskbar = false;
         Text = "Birdblob Preview · " + name;
@@ -71,22 +86,26 @@ internal sealed class BirdSpriteWindow : Form
         MouseDown += (_, e) =>
         {
             if (e.Button != MouseButtons.Left) return;
+            var pointer = PointToScreen(e.Location);
+            if (PetMode && !OnBody(pointer)) return;
             grabbed = true; displaced = false;
             pettingGesture = PetMode;
-            mouseOrigin = Cursor.Position;
+            mouseOrigin = pointer;
             grabOffset = new(Motion.Position.X - mouseOrigin.X, Motion.Position.Y - mouseOrigin.Y);
             Capture = true;
-            if (pettingGesture) { lastPet = now; PettedBird?.Invoke(this); }
-        };
-        MouseMove += (_, _) =>
-        {
-            if (!grabbed) return;
             if (pettingGesture)
             {
-                if (now - lastPet > .25) { lastPet = now; PettedBird?.Invoke(this); }
-                return;
+                petPointer = pointer;
+                nextPetFeedback = now + PetRepeatInterval;
+                PettedBird?.Invoke(this, true);
             }
-            var cursor = Cursor.Position;
+        };
+        MouseMove += (_, e) =>
+        {
+            var cursor = PointToScreen(e.Location);
+            if (PetMode) UpdatePetCursor(cursor);
+            if (!grabbed) return;
+            if (pettingGesture) { petPointer = cursor; return; }
             if (!displaced && Math.Abs(cursor.X - mouseOrigin.X) + Math.Abs(cursor.Y - mouseOrigin.Y) <= 5 * Motion.Dpi) return;
             if (!displaced) DragStarted?.Invoke(this);
             displaced = true;
@@ -148,11 +167,31 @@ internal sealed class BirdSpriteWindow : Form
         else if (!wasPetting) { Clicks++; ActivatedBird?.Invoke(this); }
     }
 
+    private void UpdatePetCursor(Point pointer)
+    {
+        var cursor = !PetMode ? Cursors.Hand : OnBody(pointer) ? sprites.Palm(Motion.Dpi) : Cursors.Arrow;
+        if (Cursor != cursor) Cursor = cursor;
+    }
+
+    internal bool OnBody(Point screen)
+    {
+        if (!Visible || painted is not { } pose) return false;
+        var (key, frame, facing, _, _) = pose;
+        var clip = sprites.Definition(Motion.Species, key);
+        var xAt = screen.X - presentedAt.X - offsetX;
+        var yAt = screen.Y - presentedAt.Y - offsetY;
+        var x = clip.X + (int)Math.Floor((double)(facing == 1 ? xAt : -xAt - 1) / Motion.Scale);
+        var y = clip.Y + (int)Math.Floor((double)yAt / Motion.Scale);
+        return (uint)x < (uint)clip.Width && (uint)y < (uint)clip.Height &&
+            sprites.Get(clip, now).GetPixel(frame * clip.Width + x, y).A >= 128;
+    }
+
     public bool Speak(string message, double seconds = 3, bool protect = false, int priority = 3, double minimum = 0,
-        string? id = null, string? channel = null)
+        string? id = null, string? channel = null, bool wrapped = false)
     {
         if (!bubbles || now < speechProtectedUntil || (Speaking && priority < speechPriority)) return false;
         speech = message;
+        speechWrapped = wrapped;
         pendingSpeechId = id;
         speechChannel = channel;
         speechUntil = now + seconds;
@@ -183,14 +222,20 @@ internal sealed class BirdSpriteWindow : Form
     {
         if (!Visible) return;
         now = time;
+        if (pettingGesture && time >= nextPetFeedback && OnBody(petPointer))
+        {
+            nextPetFeedback = time + PetRepeatInterval;
+            PettedBird?.Invoke(this, false);
+        }
         if (noteStarted is { } started)
         {
             if (time - started >= CallNoteWindow.Duration) ClearCallNote();
             else (callNote ??= new(Motion.Scale, TopMost)).Present(Motion, time - started);
         }
         if (speech is not null && speechUntil <= time) speech = pendingSpeechId = speechChannel = null;
-        var clip = sprites.Definition(Motion.Species, Motion.State);
-        var frame = clip.Key == "coo" ? CooPhrase.Frame(Motion.Elapsed, Motion.LongCoo) : Sprites.Frame(clip, Motion.Elapsed);
+        var clip = sprites.Definition(Motion.Species, Motion.SpriteState);
+        var frame = Motion.AtRoachCorner ? 0 : clip.Key == "coo" ? CooPhrase.Frame(Motion.Elapsed, Motion.LongCoo) :
+            Sprites.Frame(clip, Motion.Elapsed);
         var heart = HeartVisible;
         var key = (clip.Key, frame, Motion.Facing, heart, Carried);
         var location = SpriteLocation();
@@ -217,6 +262,7 @@ internal sealed class BirdSpriteWindow : Form
         }
         surface.Present(Handle, canvas, location, dirty);
         (presentedAt, painted) = (location, key);
+        if (PetMode) UpdatePetCursor(Cursor.Position);
         Presents++;
     }
 
@@ -225,10 +271,11 @@ internal sealed class BirdSpriteWindow : Form
     internal void PresentSpeech(double time, List<Rectangle> occupied)
     {
         if (!Visible || speech is null || speechUntil <= time) { CloseBubble(); return; }
-        if (presentedSpeech != speech || bubble is null)
+        if (presentedSpeech != speech || presentedWrapped != speechWrapped || bubble is null)
         {
             CloseBubble(); presentedSpeech = speech;
-            bubble = new(speech, Motion.Dpi, largeSpeech, TopMost);
+            presentedWrapped = speechWrapped;
+            bubble = new(speech, Motion.Dpi, largeSpeech, TopMost, speechWrapped);
         }
         var height = 58d;
         if (Motion.Species == "heron" && Motion.State.StartsWith("neck_", StringComparison.Ordinal))
