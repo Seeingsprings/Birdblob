@@ -16,7 +16,6 @@ internal sealed partial class PreviewContext
         var language = Language;
         var categories = ContextGreetings.ForLanguage(ContextGreetings.ReadCategories(Settings), language);
         var today = DateOnly.FromDateTime(local);
-        var weatherCity = AutomaticWeatherCity(local, today);
         var night = ContextGreetings.NightOf(local);
         var nightDue = night is { } nightDate && activeTime >= nextDesktopActivityProbe &&
             !ContextGreetings.Seen(data, ContextGreetings.Kind.Night, nightDate);
@@ -24,7 +23,7 @@ internal sealed partial class PreviewContext
             !ContextGreetings.Seen(data, ContextGreetings.Kind.Calendar, today);
         var nightmareDue = Companionship.Window(local)?.Kind == "morning" &&
             !ContextGreetings.Seen(data, ContextGreetings.Kind.Nightmare, today);
-        if (!calendarDue && !nightDue && !nightmareDue && weatherCity is null) return false;
+        if (!calendarDue && !nightDue && !nightmareDue) return false;
         if (measurementMode || returnPending || motions.Any(AwaitsFirstMeeting) || birds.Any(b => b.Speaking)) return false;
         var eligible = birds.Where(b => CompanyAvailable(b.Motion) && !items.IsBusy(b.Motion))
             .OrderBy(b => (Array.IndexOf(SaveFile.Species, b.Motion.Species) + today.DayNumber) % SaveFile.Species.Length)
@@ -59,7 +58,7 @@ internal sealed partial class PreviewContext
             .OrderBy(b => ContextGreetings.LastNightmare(b.Motion.Profile) ?? int.MinValue).FirstOrDefault() is { } friend)
             return SpeakNightmare(friend, ContextGreetings.Channel(ContextGreetings.Kind.Nightmare),
                 ContextGreetings.Token(ContextGreetings.Kind.Nightmare, today));
-        return weatherCity is not null && TryWeatherGreeting(speaker, today, weatherCity);
+        return false;
     }
 
     private bool SpeakNightmare(BirdSpriteWindow bird, string channel, string? id = null) =>
@@ -94,7 +93,6 @@ internal sealed partial class PreviewContext
     {
         if (GreetingPreviewSpeaker() is not { } bird) return;
         CancelStories();
-        CancelWeatherReply();
         bird.ClearSpeech();
         if (holiday is null) SpeakNightmare(bird, GreetingPreviewChannel);
         else

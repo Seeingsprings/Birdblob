@@ -42,10 +42,6 @@ internal sealed partial class PreviewContext
         {
             new(T("蟑螂", "Cockroach"), () => Command(bird, BirdTricks.Roach))
         } : []),
-        .. (WeatherQuestionAllowed(bird) && SelectedWeatherCity() is not null ? new MenuChoice[]
-        {
-            new(T("问问天气", "問問天氣", "Ask about the weather"), () => _ = AskWeatherAsync(bird))
-        } : []),
         Split,
         .. ResidentActions.Movement.Select(s => ResidentChoice(bird, s)),
         Split,

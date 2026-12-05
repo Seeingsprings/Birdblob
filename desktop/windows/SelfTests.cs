@@ -1,10 +1,11 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace Birdblob.Windows;
 
 internal static class SelfTests
 {
-    public static void Run(string output, bool weatherLive = false)
+    public static void Run(string output)
     {
         var checks = 0;
         void Check(bool ok, string label)
@@ -111,6 +112,23 @@ internal static class SelfTests
             "Legacy nicknames move to each existing profile without overwriting an individual nickname.");
         Check(loaded["collection"]![0]!["count"]!.GetValue<int>() == 7, "Collection survives round trip.");
         Check(loaded["settings"]!["language"]!.GetValue<string>() == "en", "Settings survive round trip.");
+        File.WriteAllText(storage.Pathname, """
+            {"version":2,"settings":{"birds":["crow"],"weatherGreetings":true,
+             "weatherCity":{"name":"Sample City","latitude":40.1,"longitude":-74.3},"calendarGreetingCategories":["western-holidays"]},
+             "profiles":[{"nickname":"Dot"}],"collection":[],"bubbleGuide":{"crow":{"heard":["crow/first_meeting/1"]}},
+             "contextGreetingDates":{"weather":"2026-12-05","calendar":"2026-12-05","late-night":"2026-12-04"}}
+            """);
+        var upgraded = storage.Load();
+        storage.Write(upgraded);
+        var persisted = JsonNode.Parse(File.ReadAllText(storage.Pathname))!;
+        Check(persisted["settings"]!["weatherGreetings"] is null && persisted["settings"]!["weatherCity"] is null &&
+            persisted["contextGreetingDates"]!["weather"] is null, "Saving an older profile drops retired weather settings and history.");
+        Check(SaveFile.Read(persisted["contextGreetingDates"], "calendar", "") == "2026-12-05" &&
+            SaveFile.Read(persisted["contextGreetingDates"], "late-night", "") == "2026-12-04" &&
+            ContextGreetings.ReadCategories(persisted["settings"]!.AsObject()) == CalendarGreetingCategories.WesternHolidays &&
+            SaveFile.Read(persisted["profiles"]![0], "nickname", "") == "Dot" &&
+            persisted["bubbleGuide"]!["crow"]!["heard"]![0]!.GetValue<string>() == "crow/first_meeting/1",
+            "Retiring weather preserves greetings, the bubble guide, and the bird's nickname.");
         var empty = SaveFile.Parse("""{"version":2,"settings":{"birds":[]},"collection":[]}""");
         storage.Write(empty);
         Check(storage.Load()["profiles"]!.AsArray().Count == 0, "Intentionally empty population stays empty.");
@@ -128,9 +146,6 @@ internal static class SelfTests
         PreviewContext.TestShineStory(output, Check);
         PreviewContext.TestContextGreetings(output, Check);
         PreviewContext.TestNightmareMorning(output, Check);
-        WeatherTests.Run(Check);
-        PreviewContext.TestWeather(output, Check, live: false);
-        if (weatherLive) PreviewContext.TestWeather(output, Check, live: true);
         File.WriteAllText(Path.Combine(output, "self-test-results.json"), JsonSerializer.Serialize(new { passed = true, checks }));
     }
 }

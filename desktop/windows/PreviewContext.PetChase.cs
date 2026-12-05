@@ -11,7 +11,7 @@ internal sealed partial class PreviewContext
     {
         if (!petMode || hidden || measurementMode || hand is not { } pointer || !display.Area.Contains(pointer) ||
             desktopMenu.IsOpen || settingsVisible || birdhouse?.Visible == true || items.Lure is not null ||
-            weatherSpeaker is not null || birds.Any(b => b.GestureInProgress || b.OnBody(pointer)))
+            birds.Any(b => b.GestureInProgress || b.OnBody(pointer)))
         {
             StopPetChase();
             return;

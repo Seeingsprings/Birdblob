@@ -22,7 +22,7 @@ internal sealed partial class PreviewContext
     private bool Speak(BirdMotion motion, string key, double minimum = 0, ItemCatalog.DialogueLine? line = null,
         int? priorityOverride = null, string? channel = null)
     {
-        if (weatherSpeaker is not null || Window(motion) is not { } bird || !SaveFile.Read(Settings, "bubbles", true)) return false;
+        if (Window(motion) is not { } bird || !SaveFile.Read(Settings, "bubbles", true)) return false;
         if (!dialogueHistory.TryGetValue(motion.Id, out var history)) dialogueHistory[motion.Id] = history = new(3);
         line ??= ItemCatalog.Shared.Line(Language, motion.Species, key, itemRandom, history, id => bubbleProgress.Heard(motion.Species, id));
         if (line is null) return false;
@@ -114,7 +114,7 @@ internal sealed partial class PreviewContext
         (!bird.Speaking || continuing is not null && bird.InSpeechChannel(continuing)) && FreeToSpeak(bird.Motion, activeTime);
 
     private bool CompanyAvailable(BirdMotion motion) =>
-        !settingsVisible && !desktopMenu.IsOpen && birdhouse?.Visible != true && weatherSpeaker is null &&
+        !settingsVisible && !desktopMenu.IsOpen && birdhouse?.Visible != true &&
         Window(motion) is { } bird && bird != menuBird && CanSpeakOnDesktop(bird);
 
     private void TickMotion(BirdSpriteWindow bird)
@@ -199,7 +199,6 @@ internal sealed partial class PreviewContext
     private void SetPetMode(bool value)
     {
         CancelStories();
-        CancelWeatherReply();
         petMode = value;
         if (value) nextPetRequestAt = activeTime;
         else StopPetChase();

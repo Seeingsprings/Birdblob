@@ -23,7 +23,7 @@ internal static class ContextGreetings
     private const string Dates = "contextGreetingDates";
     private const string Prefix = "context/";
 
-    internal enum Kind { Calendar, Night, Weather, Nightmare }
+    internal enum Kind { Calendar, Night, Nightmare }
 
     private const CalendarGreetingCategories SolarTerms = CalendarGreetingCategories.SolarTerms,
         Mainland = CalendarGreetingCategories.MainlandHolidays, Western = CalendarGreetingCategories.WesternHolidays;
@@ -111,7 +111,6 @@ internal static class ContextGreetings
     {
         Kind.Calendar => "calendar",
         Kind.Night => "late-night",
-        Kind.Weather => "weather",
         Kind.Nightmare => "nightmare",
         _ => throw new ArgumentOutOfRangeException(nameof(kind))
     };
