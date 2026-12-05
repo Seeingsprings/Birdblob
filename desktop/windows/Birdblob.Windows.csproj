@@ -9,7 +9,7 @@
     <ApplicationIcon>../../assets/icons/icon.ico</ApplicationIcon>
     <AssemblyName>Birdblob.NativePreview</AssemblyName>
     <RootNamespace>Birdblob.Windows</RootNamespace>
-    <Version>0.10.0-rc.18</Version>
+    <Version>0.10.0-rc.19</Version>
     <PublishTrimmed>false</PublishTrimmed>
   </PropertyGroup>
   <PropertyGroup Condition="'$(SparrowPreview)' == 'true'">
