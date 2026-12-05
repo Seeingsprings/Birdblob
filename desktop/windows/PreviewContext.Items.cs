@@ -44,7 +44,6 @@ internal sealed partial class PreviewContext
     {
         StopPetChase();
         CancelStories();
-        CancelWeatherReply();
         CancelTrick(bird);
         userQuietUntil = activeTime + 3;
         bird.FinishGesture(true);
@@ -56,7 +55,6 @@ internal sealed partial class PreviewContext
     {
         StopPetChase(bird);
         CancelStories();
-        CancelWeatherReply();
         bird.Motion.CancelTrick();
         if (clearClicks) ResetClickBurst(bird.Motion);
         userQuietUntil = activeTime + 3;
@@ -115,7 +113,6 @@ internal sealed partial class PreviewContext
         if (!birds.Contains(near) || !items.PrepareLure(near.Motion)) return;
         StopPetChase();
         CancelStories();
-        CancelWeatherReply();
         CancelTrick(near);
         lureScreen = Screen.AllScreens.FirstOrDefault(screen => screen.DeviceName == display.Name)?.Bounds ?? display.Area;
         userQuietUntil = activeTime + 3;

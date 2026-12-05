@@ -19,7 +19,7 @@ internal sealed partial class PreviewContext
 
     private bool QuietForFlock(BirdSpriteWindow? cooing = null) =>
         !hidden && !measurementMode && !returnPending && activeTime >= Math.Max(userQuietUntil, welcomeQuietUntil) &&
-        !settingsVisible && !desktopMenu.IsOpen && birdhouse?.Visible != true && weatherSpeaker is null &&
+        !settingsVisible && !desktopMenu.IsOpen && birdhouse?.Visible != true &&
         items.Lure is null && (cooBird is null || cooBird == cooing) &&
         !birds.Any(b => b.GestureInProgress || b.Speaking || b.Motion.TrickInProgress || b.Motion.State == "call");
 
@@ -70,8 +70,7 @@ internal sealed partial class PreviewContext
 
     private void SpeakRoach(BirdMotion motion)
     {
-        if (!motion.UserAction || weatherSpeaker is not null || Window(motion) is not { } bird) return;
-        Speak(motion, "roach_start", channel: TrickSpeech);
+        if (motion.UserAction) Speak(motion, "roach_start", channel: TrickSpeech);
     }
 
     private static void CancelTrick(BirdSpriteWindow bird)

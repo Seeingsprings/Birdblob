@@ -67,7 +67,7 @@ internal sealed partial class PreviewContext : ApplicationContext
             if (Window(motion) is not { } bird) return;
             if (key.Length == 0)
             {
-                if (bird != weatherSpeaker && !bird.InSpeechChannel(TrickSpeech)) bird.ClearSpeech();
+                if (!bird.InSpeechChannel(TrickSpeech)) bird.ClearSpeech();
             }
             else if (automatic) TryAmbientSpeech(motion, key);
             else Speak(motion, key, sticky || key == "fries_notice" ? seconds : 0);
@@ -187,7 +187,6 @@ internal sealed partial class PreviewContext : ApplicationContext
         Profiles.RemoveAt(i); species.RemoveAt(i);
         if (!Save()) { Profiles.Insert(i, oldProfile); species.Insert(i, oldSpecies); RebuildWindows(); return; }
         items.Forget(bird.Motion, activeTime);
-        if (weatherSpeaker == bird) CancelWeatherReply();
         StopPetChase(bird);
         birds.RemoveAt(i); motions.RemoveAt(i);
         StopVoice(bird);
@@ -196,7 +195,7 @@ internal sealed partial class PreviewContext : ApplicationContext
         sparrowReplies.Remove(bird.Motion.Id);
         delayed.Remove(bird.Motion.Id); dialogueHistory.Remove(bird.Motion.Id); clickBursts.Remove(bird.Motion.Id);
         bird.Dispose();
-        if (motions.Count == 0) { CancelWeatherActivity(); items.Reset(); ClearItemWindows(); company = new(); returnPending = false; }
+        if (motions.Count == 0) { items.Reset(); ClearItemWindows(); company = new(); returnPending = false; }
         RefreshBirdhouse();
         UpdateTimer();
         Report();
@@ -254,7 +253,6 @@ internal sealed partial class PreviewContext : ApplicationContext
     {
         desktopMenu.Close();
         StopPetChase();
-        CancelWeatherActivity();
         pendingCalendar = null;
         rebuilding = true;
         try
@@ -339,7 +337,6 @@ internal sealed partial class PreviewContext : ApplicationContext
     private void InteractClick(BirdSpriteWindow bird, bool realClick, float? pointerX = null)
     {
         CancelStories();
-        CancelWeatherReply();
         CancelTrick(bird);
         userQuietUntil = activeTime + 3;
         var motion = bird.Motion;
@@ -467,7 +464,6 @@ internal sealed partial class PreviewContext : ApplicationContext
     {
         desktopMenu.Close();
         hidden = true;
-        CancelWeatherActivity();
         if (petMode) SetPetMode(false);
         company.Hide();
         delayed.Clear();
@@ -538,7 +534,6 @@ internal sealed partial class PreviewContext : ApplicationContext
             if (steps > 0) { AdvanceVoices(); AdvanceCompany(steps * FrameStep); RenderItems(now); }
             foreach (var bird in birds)
                 if (steps > 0 || bird.Motion.Dragging) bird.Render(now);
-            if (steps > 0) AdvanceWeatherReply(now);
             if (steps > 0 && birds.Any(b => b.Speaking))
             {
                 occupiedSpeech.Clear();
@@ -602,7 +597,6 @@ internal sealed partial class PreviewContext : ApplicationContext
         if (exiting) return;
         exiting = true;
         StopUpdateChecks();
-        CancelWeatherActivity(clearCache: true);
         desktopMenu.Dispose();
         timer.Stop();
         if (diagnostics is null) SaveCheckpoint();

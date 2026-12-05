@@ -75,6 +75,10 @@ internal sealed class SaveFile(string directory, bool sparrowPreview = false)
         }
         value["profiles"] = profiles;
         settings.Remove("nicknames");
+        // Older previews saved the selected city's coordinates and the last weather greeting.
+        settings.Remove("weatherGreetings");
+        settings.Remove("weatherCity");
+        if (value["contextGreetingDates"] is JsonObject dates) dates.Remove("weather");
         settings["language"] = NormalizeLanguage(Read(settings, "language", "zh-CN"));
         ContextGreetings.MigrateSettings(settings);
         return value;

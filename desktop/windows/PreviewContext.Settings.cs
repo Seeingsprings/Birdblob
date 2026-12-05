@@ -9,7 +9,6 @@ internal sealed partial class PreviewContext
     private void ShowSettings(int section)
     {
         if (settingsVisible || (measurementMode && measurementPanel != "settings")) return;
-        CancelWeatherReply();
         var target = birdhouse is { Visible: true } house ? DisplayTarget.From(Screen.FromControl(house)) : display;
         var sizeHint = narrowVisual ? new Size(420, 465) : new Size(656, 467);
         var panel = PixelUi.Window(T("Birdblob 设置", "Birdblob 設定", "Birdblob settings"), sizeHint, target, LargeUi);
@@ -36,7 +35,6 @@ internal sealed partial class PreviewContext
         var solarTerms = CalendarOption(CalendarGreetingCategories.SolarTerms, T("中国节气", "Chinese solar terms"));
         var mainlandHolidays = CalendarOption(CalendarGreetingCategories.MainlandHolidays, T("中国大陆假日", "Mainland Chinese holidays"));
         var westernHolidays = CalendarOption(CalendarGreetingCategories.WesternHolidays, T("西方节日", "Western holidays"));
-        var weather = Toggle(WeatherEnabled, T("天气气泡", "天氣氣泡", "Weather bubbles"), false);
         var large = Toggle("largeUi", T("放大界面和气泡文字", "放大介面和氣泡文字", "Larger interface and bubble text"),
             SaveFile.Read(Settings, "uiSize", "standard") == "large");
         var size = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 100 };
@@ -87,12 +85,6 @@ internal sealed partial class PreviewContext
         foreach (var option in new[] { solarTerms, mainlandHolidays, westernHolidays }) PixelUi.Stack(calendarOptions, option);
         Row(T("节日和节气问候", "Holiday greetings"), calendarOptions);
         Note(T("可多选，按电脑日期离线问候。", "Uses your computer’s date offline."));
-        Span(weather);
-        Note(T("手动选城市。搜索词和城市中心坐标会发给 Open-Meteo，不读取电脑位置。白天可主动说一次，右键也能问。",
-            "手動選城市。搜尋詞和城市中心座標會傳給 Open-Meteo，不讀取電腦位置。白天可主動說一次，右鍵也能問。",
-            "Choose a city. Searches and city-center coordinates go to Open-Meteo. Birdblob doesn’t read your location. Birds can mention the weather once a day, or you can ask from their menu."));
-        var weatherPicker = BuildWeatherSettings(panel, weather, () => languages[language.SelectedIndex]);
-        Span(weatherPicker.View);
         Section(T("移动与下落", "移動與下落", "Movement and landing"), T("调整活动和落地手感。", "調整活動和落地手感。", "Find a pace and landing that feel right."));
         Row(T("活动程度 (%)", "活動程度 (%)", "Activity (%)"), activity);
         Row(T("下落力度 (%)", "下落力道 (%)", "Fall strength (%)"), strength);
@@ -123,16 +115,7 @@ internal sealed partial class PreviewContext
         actions.FlowDirection = FlowDirection.RightToLeft;
         actions.Dock = DockStyle.Bottom; actions.Padding = new Padding(12, 5, 12, 6);
         actions.BackColor = PixelUi.Paper;
-        var accept = Button(actions, T("保存设置", "儲存設定", "Save settings"), () =>
-        {
-            if (weather.Checked && weatherPicker.GetCity() is null && !measurementMode)
-            {
-                deck.OpenSection(2); // Company
-                weatherPicker.RequireCity();
-                return;
-            }
-            panel.DialogResult = DialogResult.OK;
-        });
+        var accept = Button(actions, T("保存设置", "儲存設定", "Save settings"), () => panel.DialogResult = DialogResult.OK);
         var cancel = Button(actions, T("取消", "取消", "Cancel"), () => panel.DialogResult = DialogResult.Cancel);
         panel.Controls.Add(actions);
         panel.AcceptButton = accept; panel.CancelButton = cancel;
@@ -149,7 +132,6 @@ internal sealed partial class PreviewContext
         if (result == DialogResult.Retry) { ResetProgress(); return; }
         if (result != DialogResult.OK) return;
         var previous = (JsonObject)Settings.DeepClone();
-        var previousWeather = SelectedWeatherCity();
         var newLanguage = languages[language.SelectedIndex];
         var newSize = size.SelectedIndex + 2;
         var redraw = newLanguage != Language || newSize != SaveFile.Read(Settings, "scale", 3) ||
@@ -173,8 +155,6 @@ internal sealed partial class PreviewContext
             (mainlandHolidays.Checked ? CalendarGreetingCategories.MainlandHolidays : CalendarGreetingCategories.None) |
             (westernHolidays.Checked ? CalendarGreetingCategories.WesternHolidays : CalendarGreetingCategories.None);
         ContextGreetings.WriteCategories(Settings, selectedCategories);
-        var nextWeather = weather.Checked ? weatherPicker.GetCity() : null;
-        SetWeatherPreference(nextWeather);
         Settings.Remove("careReminders");
         Settings["uiSize"] = large.Checked ? "large" : "standard";
         Settings["activity"] = (double)activity.Value / 100;
@@ -185,8 +165,6 @@ internal sealed partial class PreviewContext
         if (updater is not null) Settings[AutoCheckKey] = autoUpdateChecks.Checked;
         if (!Save()) { data["settings"] = previous; return; }
         SyncAmbientSpeech();
-        if (previousWeather != nextWeather || nextWeather is null) CancelWeatherActivity(clearCache: true);
-        else if (!bubbles.Checked) CancelWeatherActivity();
         if (!bubbles.Checked || selectedCategories != greetingCategories || newLanguage != SaveFile.Read(previous, "language", "zh-CN"))
             ClearContextGreeting(ContextGreetings.Kind.Calendar);
         if (!bubbles.Checked) ClearContextGreeting(ContextGreetings.Kind.Night);
