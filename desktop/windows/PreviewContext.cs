@@ -17,7 +17,7 @@ internal sealed partial class PreviewContext : ApplicationContext
     private readonly Sprites sprites = new();
     private readonly List<BirdSpriteWindow> birds = [];
     private readonly List<BirdMotion> motions = [];
-    private readonly List<Rectangle> occupiedSpeech = new(6);
+    private readonly List<Rectangle> occupiedSpeech = new(SaveFile.MaxBirds);
     private readonly Dictionary<int, ItemWindow> itemWindows = [];
     private readonly HashSet<int> paintedItems = [];
     private readonly BirdItems items;
@@ -92,7 +92,7 @@ internal sealed partial class PreviewContext : ApplicationContext
             measurementPanel = requested;
         if (diagnostics is not null && int.TryParse(Argument(args, "birds"), out var count))
         {
-            if (count is < 0 or > 6) throw new ArgumentOutOfRangeException(nameof(count));
+            if (count is < 0 or > SaveFile.MaxBirds) throw new ArgumentOutOfRangeException(nameof(count));
             Profiles.Clear();
             Settings["birds"] = new JsonArray();
             for (var i = 0; i < count; i++) AppendProfile(SaveFile.Species[i % SaveFile.Species.Length]);
@@ -127,6 +127,7 @@ internal sealed partial class PreviewContext : ApplicationContext
 
     private JsonObject Settings => data["settings"]!.AsObject();
     private JsonArray Profiles => data["profiles"]!.AsArray();
+    private bool CanInvite => Profiles.Count < SaveFile.MaxBirds;
     private JsonArray Collection => data["collection"]!.AsArray();
     private BirdSpriteWindow? Window(BirdMotion motion) => birds.Find(b => b.Motion == motion);
     private string Language => SaveFile.NormalizeLanguage(SaveFile.Read(Settings, "language", "zh-CN"));
@@ -169,7 +170,7 @@ internal sealed partial class PreviewContext : ApplicationContext
 
     private void Add(string species)
     {
-        if (Profiles.Count >= 6) return;
+        if (!CanInvite) return;
         AppendProfile(species);
         if (!Save())
         {

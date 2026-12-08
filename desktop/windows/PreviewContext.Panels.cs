@@ -133,7 +133,7 @@ internal sealed partial class PreviewContext
     private void DropShiny()
     {
         var bird = birds.Find(b => b.Motion.Species == "crow");
-        if (bird is null && birds.Count < 6) { Add("crow"); bird = birds.Find(b => b.Motion.Species == "crow"); }
+        if (bird is null && CanInvite) { Add("crow"); bird = birds.Find(b => b.Motion.Species == "crow"); }
         if (bird is not null) DropNear(bird, ItemCatalog.Shared.PickTreasure(Collection, itemRandom.NextDouble(), favorNew: false));
     }
 

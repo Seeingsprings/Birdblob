@@ -1,7 +1,7 @@
 param(
     [Parameter(Mandatory)][ValidatePattern('^[a-zA-Z0-9_-]+$')][string]$Run,
     [string]$Executable = '',
-    [ValidateSet(2,3,4,5,6)][int[]]$BirdCounts = @(2,3,4,5,6),
+    [ValidateRange(2,10)][int[]]$BirdCounts = @(2,3,4,5,6,10),
     [ValidateRange(10,7200)][int]$Seconds = 600,
     [ValidateRange(5,600)][int]$Warmup = 60,
     [ValidateRange(1,5)][int]$Repetitions = 1,
