@@ -264,9 +264,10 @@ internal sealed partial class PreviewContext
         return row;
     }
 
-    private void ShowMeasurementForm(Form panel)
+    private void ShowMeasurementForm(Form panel, bool reopening = false)
     {
         measurementForm = panel;
+        if (reopening) { panel.Show(); return; }
         panel.ShowInTaskbar = false;
         panel.StartPosition = FormStartPosition.Manual;
         // The timed run keeps the real panel painted without taking focus.

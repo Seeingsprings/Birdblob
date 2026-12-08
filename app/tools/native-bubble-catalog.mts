@@ -31,7 +31,8 @@ const hints: Record<string,Localized> = {
  repeat:['快速连续点同一只鸟六下。','快速連續點同一隻鳥六下。','Click the same bird six times quickly.'],
  pet:['快速点同一只鸟三下，或在鸟舍里摸摸它。','快速點同一隻鳥三下，或在鳥舍裡摸摸牠。','Click the same bird three times quickly or pet it in the birdhouse.'],
  scritches:['右键选择「摸摸」，在小鸟身上轻点或按住左键。','右鍵選擇「摸摸」，在小鳥身上輕點或按住左鍵。','Choose Pet from the bird’s menu, then click or hold the left button over it.'],
- pet_request:['开启「摸摸」后移开鼠标，等小鸟跟过来。','開啟「摸摸」後移開滑鼠，等小鳥跟過來。','Enter Scritches mode, move the pointer away, and wait for the bird to follow.'],
+ scritches_content:['在「摸摸」模式里按住小鸟 3 秒，留在鸟身上等它说完。','在「摸摸」模式裡按住小鳥 3 秒，留在鳥身上等牠說完。','In Scritches mode, hold over the bird for 3 seconds. Stay on the bird until it finishes speaking.'],
+ pet_request:['摸过小鸟后松开左键、移开鼠标，等刚摸过的那只跟过来。','摸過小鳥後鬆開左鍵、移開滑鼠，等剛摸過的那隻跟過來。','Pet the bird, release the left button, then move the pointer away and wait for that bird to catch up.'],
  roach_start:['右键夜师傅，选「蟑螂」看它冲到桌角；白天空闲时，它也可能自己来一趟。','右鍵夜師傅，選「蟑螂」看牠衝到桌角；白天空閒時，牠也可能自己來一趟。','Right-click Master Heron and choose Cockroach to send it dashing into a corner. It may also scuttle on its own during the day.'],
  drag:['按住左键，把小鸟拖起来。','按住左鍵，把小鳥拖起來。','Pick up the bird with the left mouse button.'],
  drop:['拖起小鸟后松手，等它落脚。','拖起小鳥後放手，等牠落腳。','Let the bird land after a drag.'],
@@ -125,6 +126,11 @@ const roachLines: [string,string][] = [
  ['借过借过，桌角有鸟预订！', 'Coming through! This corner is reserved for a bird!'],
 ];
 
+import {scritchesLines} from './native-scritches.mts';
+
+const newLines = (species:NativeSpecies) => Object.entries(scritchesLines[species])
+ .map(([event, lines]) => [event, lines.map(([zh,en]):Localized => [zh,zh,en])] as const);
+
 const group = (species:NativeSpecies, event:string) =>
  (species==='sparrow' ? ['hop_stop','peek_return','sparrow_chirp'] : interactions[species]).includes(event) ||
  ['roach_start','shiny_drama','shiny_delight'].includes(event) ? 'habits'
@@ -182,16 +188,21 @@ export function nativeBubbles() {
   append('idle',idleReflections[species]);
   for (const [event, [zh,en]] of Object.entries(extras[species])) append(event, [[zh,zh,en]]);
   if (species==='heron') append('roach_start', roachLines.map(([zh,en])=>[zh,zh,en]));
+  for (const [event, variants] of newLines(species)) append(event, variants);
  }
  const sparrow = banks.sparrow = Object.fromEntries(Object.entries(sparrowBubbles()).map(([event, rows])=>
   [event, rows.map((text,i)=>add('sparrow',event,`sparrow/${event}/${i+1}`,text))]));
  if(catalogue.sparrow.length!==100) throw new Error('Expected 100 distinct sparrow bubbles');
- for (const [event, [zh,en]] of Object.entries(extras.sparrow)) {
+ const appendSparrow = (event:string, rows:Localized[]) => {
   const bank = sparrow[event] ??= [];
-  const id = `sparrow/${event}/${bank.length+1}`;
-  if(add('sparrow',event,id,[zh,zh,en]) !== id) throw new Error(`Duplicate bubble ${id}`);
-  bank.push(id);
- }
+  for (const text of rows) {
+   const id = `sparrow/${event}/${bank.length+1}`;
+   if(add('sparrow',event,id,text) !== id) throw new Error(`Duplicate bubble ${id}`);
+   bank.push(id);
+  }
+ };
+ for (const [event, [zh,en]] of Object.entries(extras.sparrow)) appendSparrow(event, [[zh,zh,en]]);
+ for (const [event, variants] of newLines('sparrow')) appendSparrow(event, variants);
  sparrow.sparrow_startle = [...sparrow.repeat, ...sparrow.peek_return];
  if(revisions.size) throw new Error(`Unknown revised bubbles: ${[...revisions.keys()].join(', ')}`);
  const guide = Object.fromEntries(nativeSpecies.map(species=>[species,catalogue[species].map(entry=>({...entry,group:group(species,entry.hint)}))]));

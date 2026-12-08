@@ -75,9 +75,9 @@ internal sealed partial class PreviewContext
                 var petTime = context.clock.Elapsed.TotalSeconds;
                 heron.Render(petTime);
                 var petSounds = new List<string>();
-                var scritches = 0;
+                var spoken = new List<string>();
                 heron.Motion.Sound += petSounds.Add;
-                heron.SpeechPresented += (_, id) => { if (id == "heron/scritches/1") scritches++; };
+                heron.SpeechPresented += (_, id) => spoken.Add(id);
                 TapPet(heron, "摸摸");
                 SendAt(0x200, 0, empty);
                 check(heron.Cursor == Cursors.Arrow, "Transparent pixels use the normal pointer in Pet mode.");
@@ -88,10 +88,10 @@ internal sealed partial class PreviewContext
                 SendAt(0x201, 1, torso);
                 SendAt(0x202, 0, torso);
                 check(petSounds.SequenceEqual(["pet-hum"]) && heron.HeartVisible && heron.Motion.State == "pet_happy" &&
-                    heron.CurrentSpeech?.Contains("再摸一小下") == true && heron.Clicks == 0 && !heron.CallNoteVisible,
+                    heron.Speaking && spoken.Count == 0 && heron.Clicks == 0 && !heron.CallNoteVisible,
                     "A single click pets the bird and immediately hums, with a heart and a scritches line.");
                 AdvancePet(1.8);
-                check(petSounds.SequenceEqual(["pet-hum"]) && !heron.HeartVisible && scritches == 1,
+                check(petSounds.SequenceEqual(["pet-hum"]) && !heron.HeartVisible && spoken.Single().StartsWith("heron/scritches/"),
                     "A released click does not repeat its hum or play the old chime.");
 
                 SendAt(0x201, 1, empty);
@@ -102,38 +102,70 @@ internal sealed partial class PreviewContext
 
                 SendAt(0x201, 1, torso);
                 AdvancePet(.5);
-                check(petSounds.Count == 2 && heron.HeartVisible && scritches == 2, "Holding starts a fresh pet and does not spam sound.");
-                AdvancePet(.8);
-                check(petSounds.Count == 3 && heron.HeartVisible, "A stationary hold repeats the hum after a short pause.");
-                SendAt(0x200, 1, moved);
-                SendAt(0x200, 1, torso);
-                AdvancePet(5);
-                check(petSounds.Count > 3 && petSounds.All(cue => cue == "pet-hum") &&
-                    heron.HeartVisible && heron.Motion.State == "pet_happy" && !heron.Speaking && scritches == 2,
-                    "Keeping the button down sustains the pose, heart and hum without repeating the bubble.");
-
-                var lastHum = petSounds.Count;
-                SendAt(0x200, 1, empty);
-                AdvancePet(1.8);
-                check(petSounds.Count == lastHum && !heron.HeartVisible, "Holding over transparency stops the repeated feedback.");
-                SendAt(0x200, 1, torso);
-                AdvancePet(.1);
-                check(petSounds.Count == lastHum + 1 && heron.HeartVisible && scritches == 2,
-                    "Returning to the bird with the button down resumes petting without another line.");
+                check(petSounds.Count == 2 && heron.HeartVisible && spoken.Count == 2, "A short hold starts a fresh pet and does not spam sound.");
                 SendAt(0x202, 0, torso);
+                AdvancePet(1.4);
+                check(petSounds.Count == 2, "Releasing a short hold stops feedback.");
+
+                SendAt(0x201, 1, torso);
+                AdvancePet(1.3);
+                check(petSounds.Count == 4 && heron.HeartVisible, "A stationary hold repeats the hum after a short pause.");
+                check(heron.Speak("Waiting for the first bubble to finish.", 6, id: "test/first"),
+                    "A long first bubble can still be in progress when the satisfaction cue begins.");
+                AdvancePet(1.6);
+                check(!petSounds.Contains("pet"), "The ordinary pet sound waits for three seconds of contact.");
+                var beforeDelight = petSounds.Count;
+                AdvancePet(.2);
+                check(petSounds.Count == beforeDelight + 1 && petSounds[^1] == "pet" && heron.HeartVisible &&
+                    spoken.All(id => !id.StartsWith("heron/scritches_content/")) && !heron.CallNoteVisible,
+                    "The three-second hold plays the original pet sound, refreshes the heart and waits for the first bubble.");
+                AdvancePet(4.3);
+                check(petSounds.Count(cue => cue == "pet") == 1 && heron.Motion.State == "pet_happy" &&
+                    spoken[^1].StartsWith("heron/scritches_content/") && context.bubbleProgress.Heard("heron", spoken[^1]),
+                    "The satisfaction bubble follows the first and only unlocks when displayed; the original pet sound plays once.");
+                SendAt(0x202, 0, torso);
+
+                SendAt(0x201, 1, torso);
+                AdvancePet(2.4);
+                var beforeOutside = petSounds.Count;
+                SendAt(0x200, 1, empty);
+                AdvancePet(.8);
+                check(petSounds.Count == beforeOutside, "Holding over transparency stops feedback and breaks contact.");
+                SendAt(0x200, 1, torso);
+                check(heron.Speak("Another long first bubble.", 5, id: "test/second"), "The second hold has a pending dialogue.");
+                AdvancePet(2.9);
+                check(petSounds.Count(cue => cue == "pet") == 1, "Returning to the body starts a new continuous three-second interval.");
+                AdvancePet(.2);
+                check(petSounds.Count(cue => cue == "pet") == 2, "The same press can reach three seconds after contact restarts.");
+                SendAt(0x202, 0, torso);
+                context.AdvancePetChase(empty, FrameStep);
+                SendAt(0x200, 1, empty);
+                AdvancePet(2.4);
+                check(spoken.Count(id => id.StartsWith("heron/scritches_content/")) == 1,
+                    "Leaving before queued satisfaction dialogue starts discards it, even after releasing on the bird.");
+
+                context.Settings["bubbles"] = false;
+                var beforeSilent = spoken.Count;
+                SendAt(0x201, 1, torso);
+                AdvancePet(3.2);
+                check(heron.HeartVisible && petSounds[^1] == "pet" && spoken.Count == beforeSilent && !heron.Speaking,
+                    "With muted audio and bubbles disabled, the hold still produces the happy interaction without showing a line.");
+                SendAt(0x202, 0, torso);
+                context.Settings["bubbles"] = true;
+                var lastHum = petSounds.Count;
                 AdvancePet(1.8);
-                check(petSounds.Count == lastHum + 1 && heron.Motion.Position == perchBeforePet && heron.Drags == 0,
+                check(petSounds.Count == lastHum && heron.Motion.Position == perchBeforePet && heron.Drags == 0,
                     "Releasing stops the hum and a press in Pet mode never moves the bird.");
                 SendAt(0x201, 1, torso);
                 TapPet(heron, "结束摸摸");
                 AdvancePet(1.8);
                 SendAt(0x202, 0, torso);
-                check(petSounds.Count == lastHum + 2 && !heron.GestureInProgress && heron.Clicks == 0,
+                check(petSounds.Count == lastHum + 1 && !heron.GestureInProgress && heron.Clicks == 0,
                     "Leaving Pet mode cancels a held press without passing it through as an ordinary click.");
                 SendAt(0x201, 1, torso);
                 SendAt(0x200, 1, new(moved.X + 5 * px, moved.Y));
                 SendAt(0x202, 0, moved);
-                check(heron.Drags == 1 && heron.Motion.Position.X > perchBeforePet.X && petSounds.Count == lastHum + 2,
+                check(heron.Drags == 1 && heron.Motion.Position.X > perchBeforePet.X && petSounds.Count == lastHum + 1,
                     "Leaving Pet mode restores ordinary dragging.");
 
                 void AdvancePet(double seconds)
@@ -152,6 +184,30 @@ internal sealed partial class PreviewContext
                 heron.ClearHeart();
                 heron.ClearSpeech();
                 heron.Render(petTime);
+                TapPet(heron, "摸摸");
+                petSounds.Clear();
+                PetClick();
+                PetClick(0x203); // WM_LBUTTONDBLCLK is a press when Windows combines two clicks.
+                check(petSounds.SequenceEqual(["pet-hum", "pet-hum"]), "Two quick clicks only hum.");
+                PetClick();
+                check(petSounds.SequenceEqual(["pet-hum", "pet-hum", "pet-hum", "pet"]) && !heron.CallNoteVisible,
+                    "The third click plays the same original pet sound as a three-second hold.");
+                PetClick();
+                AdvancePet(3.1);
+                PetClick();
+                PetClick();
+                check(petSounds.Count(cue => cue == "pet") == 1, "Slow clicks do not carry over into the next burst.");
+                TapPet(heron, "结束摸摸");
+                heron.Motion.Start("idle");
+                heron.ClearHeart();
+                heron.ClearSpeech();
+
+                void PetClick(uint down = 0x201)
+                {
+                    SendAt(down, 1, torso);
+                    SendAt(0x202, 0, torso);
+                    AdvancePet(.1);
+                }
 
                 var heronMenu = context.BirdMenu(heron);
                 var cockroach = heronMenu.Single(choice => choice.Text == "蟑螂");

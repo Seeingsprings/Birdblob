@@ -41,6 +41,9 @@ internal sealed partial class PreviewContext : ApplicationContext
     private readonly bool narrowVisual;
     private readonly int visualSettingsSection;
     private readonly string measurementPanel = "desktop";
+    private readonly bool measurePanelCycling;
+    private int measurementCycles;
+    private double nextMeasurementCycle = 3;
     private bool measurementPanelOpened;
     private volatile bool displayChanged;
     private bool hidden, rebuilding, exiting;
@@ -81,6 +84,7 @@ internal sealed partial class PreviewContext : ApplicationContext
         };
         exitAfter = (diagnostics is not null || Program.LocalPreview) && int.TryParse(Argument(args, "exit-after"), out var limit) ? limit : 0;
         measurementMode = diagnostics is not null && args.Contains("--measure-memory");
+        measurePanelCycling = measurementMode && args.Contains("--measure-panel-cycling");
         visualCheck = measurementMode && args.Contains("--visual-check");
         narrowVisual = visualCheck && args.Contains("--narrow-ui");
         if (visualCheck && int.TryParse(Argument(args, "settings-section"), out var section)) visualSettingsSection = section;
@@ -235,7 +239,8 @@ internal sealed partial class PreviewContext : ApplicationContext
         data = loaded;
         bubbleProgress = new(data);
         affectionAgainAt.Clear();
-        birdhouse?.Close();
+        recentUnlocks.Clear();
+        DiscardBirdhouse();
         items.Reset();
         ambient.Clear();
         company = new();
@@ -289,6 +294,7 @@ internal sealed partial class PreviewContext : ApplicationContext
         var motion = new BirdMotion(profile, display, scale, new((index + 1f) / (Profiles.Count + 1), 1), random,
             sprites.RoachFootprints);
         if (previouslyParked is not null) motion.RestoreRoachParking(previouslyParked);
+        if (focusMode) motion.SetFocused(true, remember: false);
         ConfigureMotion(motion);
         var bird = new BirdSpriteWindow(motion, sprites, BirdName(motion),
             SaveFile.Read(Settings, "bubbles", true), SaveFile.Read(Settings, "alwaysOnTop", true), measurementMode,
@@ -411,13 +417,25 @@ internal sealed partial class PreviewContext : ApplicationContext
         }
     }
 
-    private void PetInMode(BirdSpriteWindow bird, bool started)
+    private void PetInMode(BirdSpriteWindow bird, PetFeedback feedback)
     {
-        if (started) Interrupt(bird);
-        if (started || bird.Motion.State != "pet_happy") company.Begin(bird.Motion, 1, true);
-        bird.Motion.Scritches();
+        if (feedback == PetFeedback.DelightSpeech)
+        {
+            Speak(bird.Motion, "scritches_content");
+            return;
+        }
+        if (feedback == PetFeedback.Start)
+        {
+            StopPetChase();
+            Interrupt(bird);
+            petTarget = bird;
+        }
+        if (feedback == PetFeedback.Start || bird.Motion.State != "pet_happy") company.Begin(bird.Motion, 1, true);
+        var playPetSound = feedback is PetFeedback.Delight or PetFeedback.TripleTap;
+        if (playPetSound) audio.Cancel(bird.Motion.Id);
+        bird.Motion.Scritches(playPetSound, longHold: feedback == PetFeedback.Delight);
         bird.Heart();
-        if (started) Speak(bird.Motion, "scritches");
+        if (feedback == PetFeedback.Start) Speak(bird.Motion, "scritches");
     }
 
     private void CallBird(BirdSpriteWindow bird, bool automatic = false)
@@ -452,7 +470,7 @@ internal sealed partial class PreviewContext : ApplicationContext
             // Let the final sound finish naturally.
             cooBird = null; coo = null;
         }
-        if (activeTime < nextAmbient) return;
+        if (focusMode || activeTime < nextAmbient) return;
         nextAmbient = activeTime + .25;
         if (!SaveFile.Read(Settings, "autoCalls", true) || birds.Any(b => b.Motion.TrickInProgress)) return;
         var id = ambient.Advance(activeTime, birds.Select(b => b.Motion.Id), id =>
@@ -499,6 +517,19 @@ internal sealed partial class PreviewContext : ApplicationContext
     {
         var now = clock.Elapsed.TotalSeconds;
         if (exitAfter > 0 && now >= exitAfter) { ExitThread(); return; }
+        if (measurePanelCycling && measurementCycles < 20 && now >= nextMeasurementCycle)
+        {
+            if (birdhouse is not { Visible: true })
+                ShowBirdhouse();
+            else if (houseView!.CurrentPage == BirdhouseView.Page.Residents)
+                houseView.ShowPage(BirdhouseView.Page.Bubbles);
+            else
+            {
+                birdhouse.Close();
+                measurementCycles++;
+            }
+            nextMeasurementCycle = now + 2;
+        }
         if (!measurementPanelOpened && measurementPanel != "desktop")
         {
             measurementPanelOpened = true;
@@ -520,16 +551,17 @@ internal sealed partial class PreviewContext : ApplicationContext
             carry += Math.Clamp(now - last, 0, .1);
             var steps = Math.Min(3, (int)(carry * 30));
             carry -= steps / 30d;
-            var food = AmbientDrops.Read(Settings, shiny: false);
-            var shiny = AmbientDrops.Read(Settings, shiny: true);
+            var food = focusMode ? DropFrequency.Off : AmbientDrops.Read(Settings, shiny: false);
+            var shiny = focusMode ? DropFrequency.Off : AmbientDrops.Read(Settings, shiny: true);
             // Outside the bird, only read the pointer; never take capture for a chase.
-            var hand = steps > 0 && petMode && Control.MouseButtons == MouseButtons.None ? Cursor.Position : (Point?)null;
+            var hand = steps > 0 && petMode ? Cursor.Position : (Point?)null;
+            var handPressed = hand.HasValue && Control.MouseButtons != MouseButtons.None;
             for (var i = 0; i < steps; i++)
             {
                 activeTime += FrameStep;
                 foreach (var bird in birds) TickMotion(bird);
                 items.Advance(activeTime, FrameStep, motions, food, shiny);
-                if (petMode) AdvancePetChase(hand, FrameStep);
+                if (petMode) AdvancePetChase(hand, FrameStep, handPressed);
             }
             if (steps > 0) { AdvanceVoices(); AdvanceCompany(steps * FrameStep); RenderItems(now); }
             foreach (var bird in birds)
@@ -568,6 +600,7 @@ internal sealed partial class PreviewContext : ApplicationContext
             automaticFoodDrops = items.AutomaticFoodDrops, automaticShinyDrops = items.AutomaticShinyDrops,
             giftCount = items.Gifts.Count, collectionCount = Collection.Count, collectionSlots = ItemCatalog.Shared.Treasures.Length,
             collectionVisible = treasurePanel?.Visible == true,
+            panelCycles = measurementCycles, cyclingPanelOpen = measurePanelCycling && birdhouse?.Visible == true,
             panel = measurementPanel, panelVisible = measurementPanel switch
             {
                 "settings" => settingsVisible && measurementForm?.Visible == true, "birdhouse" => birdhouse?.Visible == true,

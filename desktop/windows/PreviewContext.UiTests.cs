@@ -39,14 +39,14 @@ internal sealed partial class PreviewContext
                 Descendants(view).OfType<ComboBox>().Any(x => x.Visible && x.SelectedIndex == 1),
                 "The narrow picker and the bird context shortcut select the exact resident");
             var walk = FindButton(view, "Walk");
-            var removeButton = FindButton(view, "Remove this bird");
-            check(walk.Visible && removeButton.Visible && walk.Parent!.ClientRectangle.Contains(walk.Bounds) &&
-                removeButton.Parent!.ClientRectangle.Contains(removeButton.Bounds) && walk.Top < removeButton.Top &&
+            var manage = FindButton(view, "Manage ▾");
+            check(walk.Visible && manage.Visible && walk.Parent!.ClientRectangle.Contains(walk.Bounds) &&
+                manage.Parent!.ClientRectangle.Contains(manage.Bounds) && walk.Top < manage.Top &&
                 walk.Parent.Parent is Panel { AutoScroll: true } scroll && scroll.AutoScrollMinSize.Height > scroll.ClientSize.Height &&
-                !Descendants(view).Any(c => c.Text == "More ▾"), "Birdhouse exposes interaction, movement and management on one narrow scrollable page.");
+                !Descendants(view).Any(c => c.Text == "Remove this bird"), "Narrow Birdhouse keeps frequent actions visible and groups management.");
             Capture(context.birdhouse, "birdhouse-narrow.png");
             var actionScroll = (Panel)walk.Parent!.Parent!;
-            actionScroll.ScrollControlIntoView(removeButton);
+            actionScroll.ScrollControlIntoView(manage);
             Capture(context.birdhouse, "birdhouse-actions.png");
             var menu = context.BirdMenu(second);
             check(first.Motion.Species == second.Motion.Species &&
@@ -57,7 +57,7 @@ internal sealed partial class PreviewContext
                 menu.Skip(1).Take(3).Select(x => x.Text).SequenceEqual(["Feed", "Pet", "Call"]) &&
                 menu.Any(x => x.Text == "Walk" && x.Run is not null && x.Children is null),
                 "Right-click identifies the exact resident and exposes actions at the top level.");
-            InDialog(() => FindButton(view, "Rename…").PerformClick(), "Rename", dialog =>
+            InDialog(() => FindItem(ResidentActions.Management.Select(spec => context.ResidentChoice(second, spec)).ToArray(), "Rename…").Run!(), "Rename", dialog =>
             {
                 var input = Descendants(dialog).OfType<TextBox>().Single();
                 check(input.Text == "" && input.PlaceholderText == "Inky", "The rename dialog offers this bird’s localized default.");
@@ -129,14 +129,18 @@ internal sealed partial class PreviewContext
             FindButton(view, "Bubble guide").PerformClick();
             var guide = context.bubblePanel!;
             var lineList = Descendants(guide).OfType<ListBox>().Single();
-            var total = lineList.Items.Count;
+            var total = ItemCatalog.Shared.BubbleEntries("crow").Count;
             check(guide.Visible && Descendants(guide).Any(c => c.Text.StartsWith("Heard 2 / ")) &&
-                lineList.Items.Cast<object>().Any(x => x.ToString()!.StartsWith("Not heard yet.")), "The narrow guide shows earned lines and hints without revealing unheard text.");
+                lineList.Items.Count == 2 && lineList.Items[0]!.ToString()!.StartsWith(ItemCatalog.Shared.ReplayLine("en", "crow", otherId)!.Text + ". New this session"),
+                "The narrow guide defaults to heard lines and puts the newest unlock first.");
             first.ClearSpeech(); second.ClearSpeech();
+            var filter = Descendants(guide).OfType<CheckBox>().Single();
+            filter.Checked = true;
             ClickRow(lineList, 0);
             check(!first.Speaking && !second.Speaking, "Clicking an unheard row cannot replay a hidden line.");
+            filter.Checked = false;
             var replayText = ItemCatalog.Shared.ReplayLine("en", "crow", heardId)!.Text;
-            var replayIndex = lineList.FindStringExact($"{replayText}. Everyday interactions · Replay");
+            var replayIndex = lineList.FindString($"{replayText}. New this session");
             check(replayIndex >= 0, "The current language appears on an earned replay row.");
             var historyBefore = context.dialogueHistory.GetValueOrDefault(second.Motion.Id)?.ToArray() ?? [];
             ClickRow(lineList, replayIndex);
@@ -152,8 +156,14 @@ internal sealed partial class PreviewContext
             check(Descendants(guide).Any(c => c.Text == "This bird is busy. Try again when it’s free.") && !first.Speaking && !second.Speaking,
                 "Replay offers a hint instead of waking or interrupting residents.");
             first.Motion.Start("idle"); second.Motion.Start("idle");
-            Descendants(guide).OfType<CheckBox>().Single().Checked = true;
+            filter.Checked = true;
             check(lineList.Items.Count == total - 2, "The filter hides heard lines.");
+            var category = Descendants(guide).OfType<ComboBox>().Single(c => c.AccessibleName == "Dialogue category");
+            category.SelectedItem = "Scritches";
+            check(lineList.Items.Count > 0 && lineList.Items.Count < total - 2 &&
+                lineList.Items.Cast<object>().All(x => x.ToString()!.StartsWith("Scritches.")),
+                "Selecting Scritches narrows hints to pet interactions.");
+            category.SelectedIndex = 0;
             FindItem(menu, "Remove this bird").Run!();
             check(context.birds.SequenceEqual([first]) && store.Load()["profiles"]!.AsArray().Single()!["id"]!.GetValue<string>() == first.Motion.Id,
                 "One menu choice immediately removes the exact same-species resident.");
@@ -169,7 +179,7 @@ internal sealed partial class PreviewContext
             foreach (var bird in context.birds.ToArray()) context.Remove(bird);
             check(FindItem(context.TrayMenu(), "Add a bird").Enabled, "Tray invitation is available after removing the last bird");
             Descendants(guide).OfType<CheckBox>().Single().Checked = false;
-            replayIndex = lineList.FindStringExact($"{replayText}. Everyday interactions · Replay");
+            replayIndex = lineList.FindString($"{replayText}. New this session");
             check(replayIndex >= 0, "Clearing the filter restores the earned replay row.");
             // Mouse replay is covered above. Removing the last resident can change the
             // focused window, so check the missing-resident outcome without a synthetic click.
@@ -188,6 +198,17 @@ internal sealed partial class PreviewContext
                 Descendants(collection).Any(x => x.Text.Contains("Historic finds: 7") && !x.Text.Contains("First found")) &&
                 !FindButton(collection, "Show Crow again").Enabled, "Existing collection is readable in Birdhouse without a live crow");
             check(new BubbleProgress(store.Load()).Count("crow") == 2, "Removing all birds leaves shared bubble progress in the main save.");
+
+            var house = context.birdhouse!;
+            house.Close();
+            check(!house.IsDisposed && !house.Visible && context.treasurePanel?.Visible == false,
+                "Closing the Birdhouse hides the window and suspends its panels.");
+            context.ShowBirdhouse();
+            check(ReferenceEquals(context.birdhouse, house) && house.Visible && view.CurrentPage == BirdhouseView.Page.Residents,
+                "Reopening reuses the window and shows the resident page.");
+            context.OpenBirdhouse(bubbles: true);
+            check(ReferenceEquals(context.bubblePanel, guide) && lineList.FindString(replayText) >= 0,
+                "The reused guide restores unlocked replay rows.");
 
             InDialog(context.ShowSettings, "Birdblob settings", dialog =>
             {

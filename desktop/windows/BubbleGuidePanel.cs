@@ -3,7 +3,7 @@ namespace Birdblob.Windows;
 internal sealed class BubbleGuidePanel : Panel
 {
     private const TextFormatFlags Wrapped = TextFormatFlags.NoPrefix | TextFormatFlags.WordBreak | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding;
-    private sealed record Row(string Id, string Title, string Note, bool Heard)
+    private sealed record Row(string Id, string Title, string Note, bool Heard, string Group = "")
     {
         public override string ToString() => $"{Title}. {Note}";
     }
@@ -12,8 +12,11 @@ internal sealed class BubbleGuidePanel : Panel
     private readonly Func<BubbleProgress> progress;
     private readonly Func<string, bool> seasonalHeard;
     private readonly Func<string, string, string?> replay;
+    private readonly Func<IReadOnlyList<string>> recent;
     private readonly string language;
     private readonly ComboBox species = new() { DropDownStyle = ComboBoxStyle.DropDownList };
+    private readonly ComboBox category = new() { DropDownStyle = ComboBoxStyle.DropDownList };
+    private static readonly string[] Groups = ["", "pet", "everyday", "habits", "company", "intentions"];
     private readonly CheckBox onlyMissing = new() { AutoSize = true };
     private readonly Label count = new() { AutoEllipsis = true, UseMnemonic = false, TextAlign = ContentAlignment.MiddleLeft };
     private readonly Label empty = new() { AutoEllipsis = true, UseMnemonic = false, TextAlign = ContentAlignment.MiddleCenter, Visible = false };
@@ -26,16 +29,21 @@ internal sealed class BubbleGuidePanel : Panel
     private int total, heard;
 
     public BubbleGuidePanel(Func<string, string, string, string> translate, string language, Func<string, string> speciesName,
-        Func<BubbleProgress> progress, Func<string, bool> seasonalHeard, Func<string, string, string?> replay, string? initialSpecies)
+        Func<BubbleProgress> progress, Func<string, bool> seasonalHeard, Func<string, string, string?> replay, string? initialSpecies,
+        Func<IReadOnlyList<string>> recent)
     {
-        t = translate; this.language = language; this.progress = progress; this.seasonalHeard = seasonalHeard; this.replay = replay;
+        t = translate; this.language = language; this.progress = progress; this.seasonalHeard = seasonalHeard; this.replay = replay; this.recent = recent;
         SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
         BackColor = PixelPaper.Cream;
-        species.AccessibleName = t("选择图鉴分类", "選擇圖鑑分類", "Choose a guide category");
+        species.AccessibleName = t("选择鸟种或节令", "選擇鳥種或節令", "Choose a bird or seasonal greetings");
         species.Items.AddRange(SaveFile.Species.Select(speciesName).Cast<object>().ToArray());
         species.Items.Add(t("节气与节日", "節氣與節日", "Seasons and holidays"));
         PixelUi.SizePicker(species, 140);
-        onlyMissing.Text = t("只看未听到", "只看未聽到", "Only unheard");
+        category.AccessibleName = t("台词分类", "台詞分類", "Dialogue category");
+        category.Items.AddRange(Groups.Select(GroupName).Cast<object>().ToArray());
+        category.SelectedIndex = 0;
+        PixelUi.SizePicker(category, 132);
+        onlyMissing.Text = t("未听到", "未聽到", "Unheard");
         onlyMissing.ForeColor = PixelPaper.Ink;
         lines.AccessibleName = t("气泡条目", "氣泡條目", "Speech entries");
         lines.BackColor = empty.BackColor = PixelPaper.Sheet;
@@ -78,9 +86,10 @@ internal sealed class BubbleGuidePanel : Panel
         paper.Paint += (_, e) => PixelPaper.Card(e.Graphics, paper.ClientRectangle, PixelPaper.Sheet, PixelPaper.Line, P(1), raised: true);
         header.Controls.Add(count);
         paper.Controls.AddRange([lines, empty]);
-        Controls.AddRange([header, species, onlyMissing, replayNote, paper]);
+        Controls.AddRange([header, species, category, onlyMissing, replayNote, paper]);
         species.SelectedIndex = Math.Max(0, Array.IndexOf(SaveFile.Species, initialSpecies));
-        species.SelectedIndexChanged += (_, _) => { SetReplayNote(); RefreshProgress(reset: true); };
+        species.SelectedIndexChanged += (_, _) => { PerformLayout(); SetReplayNote(); RefreshProgress(reset: true); };
+        category.SelectedIndexChanged += (_, _) => RefreshProgress(reset: true);
         onlyMissing.CheckedChanged += (_, _) => { SetReplayNote(); RefreshProgress(reset: true); };
         RefreshProgress();
     }
@@ -106,7 +115,9 @@ internal sealed class BubbleGuidePanel : Panel
     private void SetReplayNote(string? notice = null)
     {
         replayNote.ForeColor = notice is null ? PixelPaper.Muted : PixelPaper.Rust;
-        replayNote.Text = notice ?? t("点已听到的台词，在桌面重放。", "點已聽到的台詞，在桌面重放。", "Click a line you’ve heard to replay it on the desktop.");
+        replayNote.Text = notice ?? (onlyMissing.Checked
+            ? t("看看怎么听到这些台词。", "看看怎麼聽到這些台詞。", "Find out how to hear these lines.")
+            : t("已听到 · 点击在桌面重放", "已聽到 · 點擊在桌面重放", "Heard · Click a line to replay it"));
     }
 
     public void RefreshProgress(bool reset = false)
@@ -117,8 +128,8 @@ internal sealed class BubbleGuidePanel : Panel
         heard = rows.Count(row => row.Heard); total = rows.Length;
         count.Text = t($"已听到 {heard} / {total}", $"已聽到 {heard} / {total}", $"Heard {heard} / {total}");
         if (!Seasonal && progress().Affection(kind)) count.Text += t("  ·  它很喜欢你", "  ·  牠很喜歡你", "  ·  This bird likes you");
-        empty.Text = Seasonal ? t("节气和节日的问候都听到啦。", "節氣和節日的問候都聽到啦。", "You’ve heard every seasonal greeting.")
-            : t("这只鸟的气泡都听到啦。", "這隻鳥的氣泡都聽到啦。", "You’ve heard every bubble from this bird.");
+        empty.Text = onlyMissing.Checked ? t("这里没有还没听到的台词。", "這裡沒有還沒聽到的台詞。", "No unheard lines here.")
+            : t("还没有听到这里的台词。", "還沒有聽到這裡的台詞。", "No lines heard here yet.");
         header.Invalidate();
 
         var earlierSelected = !reset ? (lines.SelectedItem as Row)?.Id : null;
@@ -128,10 +139,18 @@ internal sealed class BubbleGuidePanel : Panel
         {
             lines.Items.Clear();
             var selected = -1; var top = 0;
-            foreach (var row in rows)
+            var selectedGroup = Seasonal ? "" : Groups[Math.Max(0, category.SelectedIndex)];
+            var matching = rows.Where(row => row.Heard != onlyMissing.Checked && (selectedGroup == "" || row.Group == selectedGroup));
+            var latest = recent();
+            int Rank(Row row)
             {
-                if (onlyMissing.Checked && row.Heard) continue;
-                var index = lines.Items.Add(row);
+                for (var i = 0; i < latest.Count; i++) if (latest[i] == row.Id) return i;
+                return latest.Count;
+            }
+            foreach (var row in matching.OrderBy(Rank))
+            {
+                var index = lines.Items.Add(row.Heard && Rank(row) < latest.Count
+                    ? row with { Note = $"{t("本次新听到", "本次新聽到", "New this session")} · {row.Note}" } : row);
                 if (row.Id == earlierSelected) selected = index;
                 if (row.Id == earlierTop) top = index;
             }
@@ -148,8 +167,9 @@ internal sealed class BubbleGuidePanel : Panel
         foreach (var entry in catalog.BubbleEntries(kind))
         {
             var heard = state.Heard(kind, entry.Id);
-            yield return new(entry.Id, heard ? ItemCatalog.Localize(language, entry.Text) : t("还没听到", "還沒聽到", "Not heard yet"),
-                heard ? $"{GroupName(entry.Group)} · {t("点按重放", "點按重放", "Replay")}" : catalog.Hint(language, entry), heard);
+            var group = entry.Hint is "pet" or "scritches" or "scritches_content" or "pet_request" ? "pet" : entry.Group;
+            yield return new(entry.Id, heard ? ItemCatalog.Localize(language, entry.Text) : GroupName(group),
+                heard ? $"{GroupName(group)} · {t("点按重放", "點按重放", "Replay")}" : catalog.Hint(language, entry), heard, group);
         }
     }
 
@@ -168,6 +188,8 @@ internal sealed class BubbleGuidePanel : Panel
 
     private string GroupName(string group) => group switch
     {
+        "" => t("全部分类", "全部分類", "All categories"),
+        "pet" => t("摸摸", "摸摸", "Scritches"),
         "habits" => t("小鸟习惯", "小鳥習慣", "Bird habits"),
         "company" => t("日常陪伴", "日常陪伴", "Keeping company"),
         "intentions" => t("小鸟意愿", "小鳥意願", "Bird intentions"),
@@ -182,9 +204,13 @@ internal sealed class BubbleGuidePanel : Panel
         count.SetBounds(P(28), 0, Math.Max(1, Width - P(ShowMeter ? 155 : 36)), header.Height - P(2));
         var top = header.Bottom + P(8);
         species.Location = new(0, top);
-        var sameRow = species.Width + P(14) + onlyMissing.PreferredSize.Width <= Width;
-        onlyMissing.Location = new(sameRow ? species.Right + P(14) : 0, sameRow ? top + P(2) : species.Bottom + P(4));
-        replayNote.SetBounds(P(2), Math.Max(species.Bottom, onlyMissing.Bottom) + P(4), Math.Max(1, Width - P(4)), P(19));
+        category.Visible = !Seasonal;
+        if (!Seasonal) category.Location = species.Right + P(8) + category.Width <= Width
+            ? new(species.Right + P(8), top) : new(0, species.Bottom + P(4));
+        var last = Seasonal ? species : category;
+        onlyMissing.Location = last.Right + P(10) + onlyMissing.PreferredSize.Width <= Width
+            ? new(last.Right + P(10), last.Top + P(2)) : new(0, last.Bottom + P(4));
+        replayNote.SetBounds(P(2), Math.Max(last.Bottom, onlyMissing.Bottom) + P(4), Math.Max(1, Width - P(4)), P(19));
         var rulesBottom = replayNote.Bottom + P(4);
         paper.SetBounds(0, rulesBottom, Width, Math.Max(1, Height - rulesBottom));
         var inner = Rectangle.Inflate(paper.ClientRectangle, -P(3), -P(3));

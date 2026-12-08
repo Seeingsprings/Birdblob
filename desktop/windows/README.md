@@ -50,7 +50,11 @@
 
 ### 桌面互动（开发中）
 
-右键小鸟选「摸摸」，鼠标移到鸟身上会变成小小的黄色手掌。鼠标移开后，离你最近的一只空闲小鸟会在自己的活动范围内跟过来，停住后求摸摸。轻点或按住左键，小鸟都会开心地哼一声、冒爱心，并说一句撒娇的话。按住时可以来回摸，也可以停在原地；小鸟会隔一会儿再哼一声，台词只说一次。哼声遵守应用音量和静音设置。再次右键选「结束摸摸」恢复点击和拖动，托盘也能开关这个模式。
+右键小鸟选「摸摸」，鼠标移到鸟身上会变成小小的黄色手掌。轻点或按住左键，小鸟会哼一声、冒爱心，再说一句撒娇的话。按满 3 秒，或快速轻点同一只鸟三下，都会播放原来的摸摸音效。按满 3 秒后，等上一句说完，手还在鸟身上才会接一句。松手离开后，刚被摸过的那只鸟会在自己的活动范围内跟过来，最多追 6 秒，停下时只求摸一次。音效遵守应用音量和静音设置，互动台词遵守「显示气泡」。再次右键选「结束摸摸」可恢复点击和拖动，托盘也能开关这个模式。
+
+托盘里的「静音」只关闭声音。「专注模式」把小鸟临时放在屏幕底边，暂停主动气泡、鸣叫、移动和掉落，手动互动仍可用。结束专注或重开应用后，小鸟恢复原来的活动范围和落脚点。
+
+鸟舍把昵称、换鸟种和移除收在「管理」里。气泡图鉴先展示已听到的台词，本次运行的新台词排在前面；勾选「未听到」可以看触发提示，也可以按分类查看。
 
 白天空闲时，小鸟会偶尔冒出「67！」并在原地扭两下：正常档间隔 8–15 分钟，偶尔档 16–30 分钟，经常档 4–8 分钟。右键夜师傅，可以直接选「蟑螂」：它背对你斜冲，向上和向下的背影互为上下镜像，到当前屏幕的角落就停下。「附近」模式会在新落脚点附近活动；「底部」模式冲到上角后会留在那里，直到你移动它或重开应用。只有「整个桌面」模式会自己冲角。简体中文界面的星期四问候会变成「V我50粒小米？」。语言有简体中文和 English；旧繁体存档会改用简体中文，昵称和进度照常保留。
 
@@ -97,6 +101,7 @@ try {
 ./desktop/windows/publish-preview.ps1 -OutputDirectory output/native-local
 ./desktop/windows/measure-preview.ps1 -Run companion-frequent -Executable output/native-local/Birdblob.NativePreview.exe -BirdCounts 6 -Warmup 20 -Seconds 320 -FrequentDrops
 ./desktop/windows/measure-full.ps1 -Run candidate-full -Executable output/native-local/Birdblob.NativePreview.exe -IncludeBubbleGuide
+./desktop/windows/measure-preview.ps1 -Run panel-cycle -Executable output/native-local/Birdblob.NativePreview.exe -BirdCounts 6 -Warmup 8 -Seconds 132 -CyclePanels
 ```
 
 要双击测试功能并使用独立存档，可构建本地版：

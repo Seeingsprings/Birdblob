@@ -9,6 +9,7 @@ internal sealed partial class PreviewContext
     private readonly Dictionary<string, (double At, string Event)> delayed = [];
     private readonly Dictionary<string, BirdClicks> clickBursts = [];
     private readonly Dictionary<string, ItemCatalog.DialogueLine> sparrowReplies = [];
+    private readonly List<string> recentUnlocks = new(5);
     private double nextSave = 10, userQuietUntil;
     private bool petMode, settingsVisible;
     private const double FrameStep = 1d / 30;
@@ -42,13 +43,19 @@ internal sealed partial class PreviewContext
 
     private void OnSpeechPresented(BirdSpriteWindow bird, string id)
     {
+        if (RecordTip(id)) return;
         if (ContextGreetings.RecordPresented(data, id))
         {
             if (ContextGreetings.TryToken(ContextGreetings.Kind.Calendar, id, out var calendarDay) &&
                 pendingCalendar is { } greeting && greeting.Day == calendarDay && greeting.Speaker == bird)
             {
                 pendingCalendar = null;
-                if (ContextGreetings.Observe(data, greeting.Entries)) bubblePanel?.RefreshProgress();
+                var newEntries = greeting.Entries.Where(e => !ContextGreetings.Heard(data, e.Id)).ToArray();
+                if (ContextGreetings.Observe(data, greeting.Entries))
+                {
+                    foreach (var entry in newEntries) MarkRecent(entry.Id);
+                    if (bubblePanel is { Visible: true }) bubblePanel.RefreshProgress();
+                }
             }
             if (ContextGreetings.TryToken(ContextGreetings.Kind.Nightmare, id, out var morning))
                 bird.Motion.Profile[ContextGreetings.Channel(ContextGreetings.Kind.Nightmare)] = CompanionCalendar.Key(morning);
@@ -78,10 +85,18 @@ internal sealed partial class PreviewContext
             bird.Motion.Profile.Remove("welcomePending");
         if (id.StartsWith($"{species}/return_visit/", StringComparison.Ordinal)) returnPending = false;
         var heard = bubbleProgress.Observe(species, id);
+        if (heard) MarkRecent(id);
         if (heard && bubblePanel is { Visible: true }) bubblePanel.RefreshProgress();
         var earnedHeart = heard && bubbleProgress.Pending(species);
         if (earnedHeart) RefreshBirdhouse();
         if (firstMeeting || earnedHeart) Save(report: false);
+    }
+
+    private void MarkRecent(string id)
+    {
+        recentUnlocks.Remove(id);
+        recentUnlocks.Insert(0, id);
+        if (recentUnlocks.Count > 5) recentUnlocks.RemoveAt(5);
     }
 
     private bool SpeakAffection(BirdMotion motion, bool first)
@@ -200,11 +215,11 @@ internal sealed partial class PreviewContext
     {
         CancelStories();
         petMode = value;
-        if (value) nextPetRequestAt = activeTime;
-        else StopPetChase();
+        if (!value) StopPetChase();
         foreach (var bird in birds)
         {
             if (!value && bird.InSpeechChannel(PetRequestSpeech)) bird.ClearSpeech();
+            if (!value && bird.InSpeechChannel(PetTip)) bird.ClearSpeech();
             ResetClickBurst(bird.Motion); bird.PetMode = value;
         }
     }
@@ -218,14 +233,15 @@ internal sealed partial class PreviewContext
                 delayed.Remove(id);
                 if (motions.Find(b => b.Id == id) is { } bird) Speak(bird, entry.Event);
             }
-        var canSchedule = !desktopMenu.IsOpen && items.Lure?.Held != true && activeTime >= userQuietUntil && !birds.Any(b => b.GestureInProgress);
+        var canSchedule = !focusMode && !desktopMenu.IsOpen && items.Lure?.Held != true && activeTime >= userQuietUntil && !birds.Any(b => b.GestureInProgress);
         var bubbles = SaveFile.Read(Settings, "bubbles", true);
         AdvanceWelcome(canSchedule && bubbles);
+        AdvanceTips(canSchedule);
         var companyQuiet = canSchedule && activeTime >= welcomeQuietUntil;
         if (companyQuiet && bubbles)
             foreach (var motion in motions)
                 if (bubbleProgress.Pending(motion.Species) && CompanyAvailable(motion) && SpeakAffection(motion, first: true)) break;
-        company.Advance(elapsed, activeTime, motions, SaveFile.Read(Settings, "needsEnabled", false), bubbles,
+        if (!focusMode) company.Advance(elapsed, activeTime, motions, SaveFile.Read(Settings, "needsEnabled", false), bubbles,
             b => companyQuiet && CompanyAvailable(b), SpeakForCompany, LocalNow, data,
             (species, key) => ItemCatalog.Shared.HasUnheard(species, key, id => bubbleProgress.Heard(species, id)), () => SaveCheckpoint(),
             SpeakWeekday, companyQuiet ? TryContextGreeting : null);

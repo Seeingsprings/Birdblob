@@ -12,7 +12,13 @@ internal sealed class Sprites : IDisposable
 {
     internal sealed record Clip(string Resource, int Width, int Height, int Frames, double Fps, bool Loop, int X, int Y, string Key,
         Rectangle VisibleBounds = default);
-    private sealed record Sheet(Bitmap Image) { public double Used; }
+    private sealed record Sheet(Bitmap Image)
+    {
+        public long Bytes { get; } = 4L * Image.Width * Image.Height;
+        public double Used;
+    }
+    private const long SheetBudget = 6 * 1024 * 1024;
+    private long sheetBytes;
     private readonly Dictionary<(string, string), Clip> clips = new();
     private readonly Dictionary<string, Sheet> sheets = new(StringComparer.Ordinal);
     private readonly Dictionary<int, Cursor> palms = [];
@@ -38,9 +44,12 @@ internal sealed class Sprites : IDisposable
         {
             var source = species switch { "sparrow" => sparrowManifest, "dove" => doveManifest, _ => manifest };
             Load(species, source.RootElement.GetProperty(species), special: false);
-            if (species != "dove") // The chick atlas includes its own 67 and long-scritch poses.
+            if (species != "dove") // The chick atlas already includes its own 67 and long-scritch poses.
                 Load(species, specialManifest.RootElement.GetProperty(species), special: true);
         }
+        var basis = clips[("crow", "pet_happy")];
+        clips.Add(("crow", ScritchPose.Key), basis with { Key = ScritchPose.Key, Resource = "pose/crow",
+            Frames = ScritchPose.Frames, Fps = ScritchPose.Fps, Loop = false });
     }
 
     private void Load(string species, JsonElement bird, bool special)
@@ -111,12 +120,24 @@ internal sealed class Sprites : IDisposable
     {
         if (!sheets.TryGetValue(clip.Resource, out var sheet))
         {
-            using var stream = Open(clip.Resource);
-            using var source = new Bitmap(stream);
-            if (source.Width < clip.Frames * clip.Width || source.Height < clip.Height)
-                throw new InvalidDataException($"Invalid atlas dimensions: {clip.Resource}");
-            sheet = new(source.Clone(new Rectangle(0, 0, source.Width, source.Height), PixelFormat.Format32bppPArgb));
+            if (clip.Resource == "pose/crow")
+            {
+                var basis = Definition("crow", "pet_happy");
+                sheet = new(ScritchPose.DrawSheet(Get(basis, now), basis));
+            }
+            else
+            {
+                using var stream = Open(clip.Resource);
+                using var source = new Bitmap(stream);
+                if (source.Width < clip.Frames * clip.Width || source.Height < clip.Height)
+                    throw new InvalidDataException($"Invalid atlas dimensions: {clip.Resource}");
+                sheet = new(source.Clone(new Rectangle(0, 0, source.Width, source.Height), PixelFormat.Format32bppPArgb));
+            }
+            // Keep frequently drawn sheets and discard the least recent before retaining another.
+            while (sheets.Count > 0 && sheetBytes + sheet.Bytes > SheetBudget)
+                DropSheet(sheets.MinBy(pair => pair.Value.Used));
             sheets.Add(clip.Resource, sheet);
+            sheetBytes += sheet.Bytes;
         }
         sheet.Used = now;
         return sheet.Image;
@@ -125,7 +146,14 @@ internal sealed class Sprites : IDisposable
     public void Trim(double now)
     {
         foreach (var (key, value) in sheets.ToArray())
-            if (now - value.Used >= 30) { sheets.Remove(key); value.Image.Dispose(); }
+            if (now - value.Used >= 30) DropSheet(new(key, value));
+    }
+
+    private void DropSheet(KeyValuePair<string, Sheet> sheet)
+    {
+        sheets.Remove(sheet.Key);
+        sheetBytes -= sheet.Value.Bytes;
+        sheet.Value.Image.Dispose();
     }
 
     public void Dispose()

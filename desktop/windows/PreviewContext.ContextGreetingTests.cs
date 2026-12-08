@@ -122,11 +122,16 @@ internal sealed partial class PreviewContext
                     "One presentation saves both holiday entries and doesn't touch a bird's existing guide or affection.");
                 context.OpenBirdhouse(bubbles: true);
                 var panel = context.bubblePanel!;
-                var category = panel.Controls.OfType<ComboBox>().Single();
+                var category = panel.Controls.OfType<ComboBox>().Single(box => box.Items.Contains("节气与节日"));
                 category.SelectedIndex = category.Items.IndexOf("节气与节日");
                 var entries = panel.Controls.OfType<Panel>().SelectMany(p => p.Controls.OfType<ListBox>()).Single();
-                check(entries.Items.Count == 37 && entries.Items.Cast<object>().Count(row => row.ToString()!.Contains("点按重放")) == 2,
-                    "The seasonal category shows all its entries and offers replay on just the two unlocked holidays.");
+                check(entries.Items.Count == 2 && entries.Items.Cast<object>().All(row => row.ToString()!.Contains("点按重放")),
+                    "The shared seasonal category starts with just its two unlocked holidays.");
+                var unheard = panel.Controls.OfType<CheckBox>().Single();
+                unheard.Checked = true;
+                check(entries.Items.Count == 35 && entries.Items.Cast<object>().All(row => !row.ToString()!.Contains("点按重放")),
+                    "The unheard seasonal list contains the remaining hints without replay.");
+                unheard.Checked = false;
                 check(context.ReplayBubble(ContextGreetings.GuideKey, "national-day") is null &&
                     context.birds.Single(b => b.Speaking).CurrentSpeech?.Contains("国庆节") == true,
                     "An available bird can replay an unlocked entry on the desktop.");

@@ -6,9 +6,13 @@ param(
     [ValidateRange(5,600)][int]$Warmup = 60,
     [ValidateRange(1,5)][int]$Repetitions = 1,
     [ValidateSet('desktop','settings','birdhouse','collection','bubble-guide')][string]$Scenario = 'desktop',
-    [switch]$FrequentDrops
+    [switch]$FrequentDrops,
+    [switch]$CyclePanels
 )
 $ErrorActionPreference = 'Stop'
+if ($CyclePanels -and ($Scenario -ne 'desktop' -or ($Seconds + $Warmup) -lt 125)) {
+    throw 'Panel cycling requires a desktop measurement of at least 125 seconds including warm-up.'
+}
 $previewRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
 if (!$Executable) { $Executable = Join-Path $previewRoot 'output/native-preview/Birdblob.NativePreview.exe' }
 $previewExe = (Resolve-Path -LiteralPath $Executable).Path
@@ -96,6 +100,7 @@ for ($previewRepeat = 1; $previewRepeat -le $Repetitions; $previewRepeat++) {
         }
         if ($Scenario -ne 'desktop') { $previewLaunch.ArgumentList.Add("--measurement-panel=$Scenario") }
         if ($FrequentDrops) { $previewLaunch.ArgumentList.Add('--measure-frequent-drops') }
+        if ($CyclePanels) { $previewLaunch.ArgumentList.Add('--measure-panel-cycling') }
         $previewStart = [DateTime]::UtcNow
         $previewClock = [Diagnostics.Stopwatch]::StartNew()
         $previewProc = [Diagnostics.Process]::Start($previewLaunch)
@@ -129,7 +134,12 @@ for ($previewRepeat = 1; $previewRepeat -le $Repetitions; $previewRepeat++) {
                         try { $previewPart = [BirdblobPreviewProcessMemory]::Read($previewId) }
                         catch { if ((Get-PreviewProcessStart $previewId) -ne $previewKnown[$previewId]) { continue }; throw }
                         if ((Get-PreviewProcessStart $previewId) -ne $previewKnown[$previewId]) { continue }
-                        @{ pid = $previewId; residentPrivate = $previewPart[0]; workingSet = $previewPart[1]; privateCommit = $previewPart[2] }
+                        $previewCpu = [Diagnostics.Process]::GetProcessById($previewId)
+                        try { $previewCpuTime = $previewCpu.TotalProcessorTime.TotalSeconds }
+                        catch { if ((Get-PreviewProcessStart $previewId) -ne $previewKnown[$previewId]) { continue }; throw }
+                        finally { $previewCpu.Dispose() }
+                        @{ pid = $previewId; residentPrivate = $previewPart[0]; workingSet = $previewPart[1]; privateCommit = $previewPart[2]
+                           gdi = $previewPart[3]; userObjects = $previewPart[4]; cpuSeconds = $previewCpuTime }
                     }
                 )
                 if (!$previewParts.Count -or $previewProc.HasExited) { throw 'Owned application process disappeared during sampling.' }
@@ -164,6 +174,10 @@ for ($previewRepeat = 1; $previewRepeat -le $Repetitions; $previewRepeat++) {
                     privateWorkingSetBytes = ($previewParts.residentPrivate | Measure-Object -Sum).Sum
                     totalWorkingSetBytes = ($previewParts.workingSet | Measure-Object -Sum).Sum
                     privateCommitBytes = ($previewParts.privateCommit | Measure-Object -Sum).Sum
+                    gdi = ($previewParts.gdi | Measure-Object -Sum).Sum
+                    userObjects = ($previewParts.userObjects | Measure-Object -Sum).Sum
+                    cpuSeconds = ($previewParts.cpuSeconds | Measure-Object -Sum).Sum
+                    panelCycles = $previewState.panelCycles; cyclingPanelOpen = $previewState.cyclingPanelOpen
                 })
                 if ($previewSamples[0].seconds -gt 6) { throw "First sample took $($previewSamples[0].seconds)s (process launch $($previewLaunchSeconds)s); limit is 6s." }
                 if ($previewGap -gt 6) { throw "Sampling gap reached ${previewGap}s; limit is 6s." }
@@ -183,6 +197,11 @@ for ($previewRepeat = 1; $previewRepeat -le $Repetitions; $previewRepeat++) {
                 $previewGap -le 6 -and $previewSamples[0].seconds -le 6 -and $previewSteady[0].seconds -le $Warmup + 6
             $previewSorted = @($previewSteady.privateWorkingSetBytes | Sort-Object)
             $previewP95 = $previewSorted[[int][Math]::Ceiling($previewSorted.Count * .95) - 1]
+            if ($CyclePanels -and ($previewSteady[-1].panelCycles -ne 20 -or $previewSteady[-1].cyclingPanelOpen)) {
+                throw 'Expected 20 complete open-guide-close cycles.'
+            }
+            $previewClosedCycles = @($previewSteady | Where-Object { $_.panelCycles -gt 0 -and !$_.cyclingPanelOpen } |
+                Group-Object panelCycles | ForEach-Object { $_.Group[-1] })
             $previewResult = [pscustomobject]@{
                 status = 'complete'; scenario = $Scenario; birds = $previewCount; repeat = $previewRepeat; coveragePassed = $previewValid
                 underBudget = $previewValid -and $previewP95 -lt 100000000
@@ -193,6 +212,10 @@ for ($previewRepeat = 1; $previewRepeat -le $Repetitions; $previewRepeat++) {
                 steadyPeakBytes = $previewSorted[-1]
                 frequentDrops = [bool]$FrequentDrops; automaticFoodDrops = $previewAutomaticFood; automaticShinyDrops = $previewAutomaticShinies
                 steadyCommitPeakBytes = ($previewSteady.privateCommitBytes | Measure-Object -Maximum).Maximum
+                cpuPercentOfOneCore = 100 * ($previewSteady[-1].cpuSeconds - $previewSteady[0].cpuSeconds) /
+                    [Math]::Max(.01, $previewSteady[-1].seconds - $previewSteady[0].seconds)
+                gdiPeak = ($previewSteady.gdi | Measure-Object -Maximum).Maximum
+                completedPanelCycles = $previewState.panelCycles; closedPanelSamples = $previewClosedCycles
                 sha256 = $previewSha; samples = $previewSamples
             }
             Write-PreviewReport (Join-Path $previewDir 'results.json') $previewResult

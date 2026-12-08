@@ -78,7 +78,7 @@ internal sealed partial class PreviewContext
     private BirdSpriteWindow? GreetingPreviewSpeaker()
     {
         if (!Program.LocalPreview || hidden || !SaveFile.Read(Settings, "bubbles", true)) return null;
-        var selected = houseView?.Selected?.Id;
+        var selected = birdhouse is { Visible: true } ? houseView?.Selected?.Id : null;
         return birds.Find(b => b.Visible && b.Motion.Id == selected) ?? birds.Find(b => b.Visible);
     }
 

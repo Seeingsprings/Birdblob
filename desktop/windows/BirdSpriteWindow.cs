@@ -4,9 +4,13 @@ using System.Drawing.Imaging;
 
 namespace Birdblob.Windows;
 
+internal enum PetFeedback { Start, Repeat, Delight, TripleTap, DelightSpeech }
+
 internal sealed class BirdSpriteWindow : Form
 {
     private const double PetRepeatInterval = 1.2;
+    private const double PetDelightDelay = 3;
+    private const double PetClickMaxDuration = .5, PetClickBurstWindow = 3;
     private readonly Sprites sprites;
     private readonly Bitmap canvas;
     private readonly Graphics graphics;
@@ -23,6 +27,10 @@ internal sealed class BirdSpriteWindow : Form
     private Point presentedAt, mouseOrigin, petPointer;
     private PointF grabOffset;
     private bool grabbed, displaced, disposed, pettingGesture, petMode;
+    private bool petDelighted, petReplyPending, petClickCandidate;
+    private double? petContactSince;
+    private int petClickCount;
+    private double petFirstClickAt, petPressAt;
     private double speechUntil, speechProtectedUntil, heartUntil, nextPetFeedback, now;
     private int speechPriority;
     private string? speech, pendingSpeechId, speechChannel;
@@ -38,6 +46,8 @@ internal sealed class BirdSpriteWindow : Form
         {
             if (petMode == value) return;
             FinishGesture(true);
+            CancelPetReply();
+            petClickCount = 0;
             petMode = value;
             UpdatePetCursor(Cursor.Position);
         }
@@ -56,7 +66,7 @@ internal sealed class BirdSpriteWindow : Form
     internal bool InSpeechChannel(string channel) => Speaking && speechChannel == channel;
     internal bool HasPresented(string channel) => InSpeechChannel(channel) && pendingSpeechId is null;
     public event Action<BirdSpriteWindow>? ActivatedBird, Repositioned, DragStarted;
-    internal event Action<BirdSpriteWindow, bool>? PettedBird;
+    internal event Action<BirdSpriteWindow, PetFeedback>? PettedBird;
     internal event Action<BirdSpriteWindow, Point>? ContextRequested;
     internal event Action<BirdSpriteWindow, string>? SpeechPresented;
 
@@ -79,9 +89,9 @@ internal sealed class BirdSpriteWindow : Form
         AccessibleName = name;
         ClientSize = new(motion.Scale * 96, motion.Scale * 96);
         Location = SpriteLocation();
-        canvas = new Bitmap(ClientSize.Width, ClientSize.Height, PixelFormat.Format32bppPArgb);
+        surface = new LayeredSurface(ClientSize.Width, ClientSize.Height);
+        canvas = surface.CreateCanvas();
         graphics = Graphics.FromImage(canvas);
-        surface = new LayeredSurface(canvas.Width, canvas.Height);
 
         MouseDown += (_, e) =>
         {
@@ -96,8 +106,11 @@ internal sealed class BirdSpriteWindow : Form
             if (pettingGesture)
             {
                 petPointer = pointer;
+                petContactSince = petPressAt = now;
+                petClickCandidate = true;
+                petDelighted = petReplyPending = false;
                 nextPetFeedback = now + PetRepeatInterval;
-                PettedBird?.Invoke(this, true);
+                PettedBird?.Invoke(this, PetFeedback.Start);
             }
         };
         MouseMove += (_, e) =>
@@ -105,18 +118,23 @@ internal sealed class BirdSpriteWindow : Form
             var cursor = PointToScreen(e.Location);
             if (PetMode) UpdatePetCursor(cursor);
             if (!grabbed) return;
-            if (pettingGesture) { petPointer = cursor; return; }
+            if (pettingGesture) { TrackPetContact(cursor); return; }
             if (!displaced && Math.Abs(cursor.X - mouseOrigin.X) + Math.Abs(cursor.Y - mouseOrigin.Y) <= 5 * Motion.Dpi) return;
             if (!displaced) DragStarted?.Invoke(this);
             displaced = true;
             Motion.Drag(new(cursor.X + grabOffset.X, cursor.Y + grabOffset.Y));
         };
-        MouseUp += (_, e) => { if (e.Button == MouseButtons.Left) FinishGesture(false); };
+        MouseUp += (_, e) =>
+        {
+            if (e.Button != MouseButtons.Left) return;
+            if (pettingGesture) TrackPetContact(PointToScreen(e.Location));
+            FinishGesture(false);
+        };
         MouseCaptureChanged += (_, _) => { if (!Capture) FinishGesture(true); };
         VisibleChanged += (_, _) =>
         {
             painted = null;
-            if (!Visible) { FinishGesture(true); ClearSpeech(); ClearCallNote(); }
+            if (!Visible) { FinishGesture(true); CancelPetReply(); petClickCount = 0; ClearSpeech(); ClearCallNote(); }
         };
     }
 
@@ -153,9 +171,11 @@ internal sealed class BirdSpriteWindow : Form
     public void FinishGesture(bool cancel)
     {
         if (!grabbed) return;
+        if (cancel) CancelPetReply();
         grabbed = false;
         var wasPetting = pettingGesture;
         pettingGesture = false;
+        petContactSince = null;
         Capture = false;
         if (displaced)
         {
@@ -165,6 +185,65 @@ internal sealed class BirdSpriteWindow : Form
         if (cancel) Cancellations++;
         else if (displaced) Drags++;
         else if (!wasPetting) { Clicks++; ActivatedBird?.Invoke(this); }
+        if (wasPetting)
+        {
+            if (cancel || !petClickCandidate || now - petPressAt > PetClickMaxDuration)
+                petClickCount = 0;
+            else
+                CountPetClick();
+        }
+    }
+
+    private void CountPetClick()
+    {
+        if (now - petFirstClickAt > PetClickBurstWindow) petClickCount = 0;
+        if (petClickCount == 0) petFirstClickAt = now;
+        if (++petClickCount != 3) return;
+        petClickCount = 0;
+        PettedBird?.Invoke(this, PetFeedback.TripleTap);
+    }
+
+    internal void CancelPetReply() => petReplyPending = false;
+
+    private void TrackPetContact(Point pointer)
+    {
+        petPointer = pointer;
+        if (!OnBody(pointer))
+        {
+            petClickCandidate = false;
+            petContactSince = null;
+            CancelPetReply();
+        }
+        else if (petContactSince is null)
+        {
+            petContactSince = now;
+            nextPetFeedback = now;
+        }
+    }
+
+    private void AdvancePetFeedback()
+    {
+        if (pettingGesture)
+        {
+            TrackPetContact(petPointer);
+            if (petContactSince is { } since)
+            {
+                if (!petDelighted && now - since >= PetDelightDelay)
+                {
+                    petDelighted = petReplyPending = true;
+                    nextPetFeedback = now + PetRepeatInterval;
+                    PettedBird?.Invoke(this, PetFeedback.Delight);
+                }
+                else if (now >= nextPetFeedback && (petDelighted || now - since <= PetDelightDelay - .32))
+                {
+                    nextPetFeedback = now + PetRepeatInterval;
+                    PettedBird?.Invoke(this, PetFeedback.Repeat);
+                }
+            }
+        }
+        if (!petReplyPending || Speaking) return;
+        petReplyPending = false;
+        PettedBird?.Invoke(this, PetFeedback.DelightSpeech);
     }
 
     private void UpdatePetCursor(Point pointer)
@@ -222,11 +301,7 @@ internal sealed class BirdSpriteWindow : Form
     {
         if (!Visible) return;
         now = time;
-        if (pettingGesture && time >= nextPetFeedback && OnBody(petPointer))
-        {
-            nextPetFeedback = time + PetRepeatInterval;
-            PettedBird?.Invoke(this, false);
-        }
+        AdvancePetFeedback();
         if (noteStarted is { } started)
         {
             if (time - started >= CallNoteWindow.Duration) ClearCallNote();
@@ -235,7 +310,7 @@ internal sealed class BirdSpriteWindow : Form
         if (speech is not null && speechUntil <= time) speech = pendingSpeechId = speechChannel = null;
         var clip = sprites.Definition(Motion.Species, Motion.SpriteState);
         var frame = Motion.AtRoachCorner ? 0 : clip.Key == "coo" ? CooPhrase.Frame(Motion.Elapsed, Motion.LongCoo) :
-            Sprites.Frame(clip, Motion.Elapsed);
+            Sprites.Frame(clip, Motion.SpriteElapsed);
         var heart = HeartVisible;
         var key = (clip.Key, frame, Motion.Facing, heart, Carried);
         var location = SpriteLocation();
@@ -260,7 +335,7 @@ internal sealed class BirdSpriteWindow : Form
                 graphics.FillRectangle(rose, x + 2 * unit, y + 3 * unit, unit, unit);
             }
         }
-        surface.Present(Handle, canvas, location, dirty);
+        surface.Present(Handle, location);
         (presentedAt, painted) = (location, key);
         if (PetMode) UpdatePetCursor(Cursor.Position);
         Presents++;
@@ -305,9 +380,9 @@ internal sealed class BirdSpriteWindow : Form
         {
             disposed = true;
             FinishGesture(true);
-            surface.Dispose();
             graphics.Dispose();
             canvas.Dispose();
+            surface.Dispose();
             CloseBubble();
             callNote?.Dispose(); callNote = null;
         }
