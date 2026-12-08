@@ -486,6 +486,12 @@ function audioAssets() {
 }
 
 (async () => {
+  if (process.argv.includes('--windows-dove')) {
+    await require('./windows-dove-assets.cjs')({
+      root, sharp, W, H, blank, clone, hex, pixel, set, line, polygon, sheetPixels, validateFrames,
+    });
+    return;
+  }
   if (process.argv.includes('--windows-sparrow')) {
     await require('./windows-sparrow-assets.cjs')({
       root, sharp, W, H, blank, clone, hex, pixel, set, blit, upperWarp, line,

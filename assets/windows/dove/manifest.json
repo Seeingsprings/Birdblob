@@ -1,0 +1,338 @@
+{
+  "dove": {
+    "name": "咕咕咕",
+    "animations": {
+      "crouch_down": {
+        "file": "windows-dove/crouch_down.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 4,
+        "fps": 8,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": "crouch_hold",
+        "soundFrames": []
+      },
+      "crouch_hold": {
+        "file": "windows-dove/crouch_hold.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 2,
+        "fps": 6,
+        "loop": true,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": null,
+        "soundFrames": []
+      },
+      "stand_up": {
+        "file": "windows-dove/stand_up.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 4,
+        "fps": 8,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": "idle",
+        "soundFrames": []
+      },
+      "idle": {
+        "file": "windows-dove/idle.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 6,
+        "fps": 6,
+        "loop": true,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": null,
+        "soundFrames": []
+      },
+      "blink": {
+        "file": "windows-dove/blink.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 4,
+        "fps": 10,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": "idle",
+        "soundFrames": []
+      },
+      "walk": {
+        "file": "windows-dove/walk.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 6,
+        "fps": 6,
+        "loop": true,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": null,
+        "soundFrames": []
+      },
+      "hop": {
+        "file": "windows-dove/hop.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 7,
+        "fps": 10,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": "idle",
+        "soundFrames": []
+      },
+      "takeoff": {
+        "file": "windows-dove/takeoff.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 7,
+        "fps": 12,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": "fly",
+        "soundFrames": [
+          {
+            "frame": 1,
+            "sound": "flap"
+          }
+        ]
+      },
+      "fly": {
+        "file": "windows-dove/fly.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 12,
+        "fps": 12,
+        "loop": true,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": null,
+        "soundFrames": [
+          {
+            "frame": 0,
+            "sound": "flap"
+          }
+        ]
+      },
+      "land": {
+        "file": "windows-dove/land.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 6,
+        "fps": 12,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": "idle",
+        "soundFrames": []
+      },
+      "look_around": {
+        "file": "windows-dove/look_around.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 4,
+        "fps": 6,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": "idle",
+        "soundFrames": []
+      },
+      "preen": {
+        "file": "windows-dove/preen.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 6,
+        "fps": 8,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": "idle",
+        "soundFrames": []
+      },
+      "eat": {
+        "file": "windows-dove/eat.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 6,
+        "fps": 8,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": "idle",
+        "soundFrames": [
+          {
+            "frame": 2,
+            "sound": "peck"
+          },
+          {
+            "frame": 4,
+            "sound": "peck"
+          }
+        ]
+      },
+      "call": {
+        "file": "windows-dove/call.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 5,
+        "fps": 8,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": "idle",
+        "soundFrames": [
+          {
+            "frame": 1,
+            "sound": "dove_call"
+          }
+        ]
+      },
+      "pet_happy": {
+        "file": "windows-dove/pet_happy.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 4,
+        "fps": 6,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": "idle",
+        "soundFrames": [
+          {
+            "frame": 1,
+            "sound": "pet"
+          }
+        ]
+      },
+      "dragged": {
+        "file": "windows-dove/dragged.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 12,
+        "fps": 12,
+        "loop": true,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": null,
+        "soundFrames": [
+          {
+            "frame": 0,
+            "sound": "flap"
+          }
+        ]
+      },
+      "sleep": {
+        "file": "windows-dove/sleep.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 2,
+        "fps": 6,
+        "loop": true,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": null,
+        "soundFrames": []
+      },
+      "wake_up": {
+        "file": "windows-dove/wake_up.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 5,
+        "fps": 8,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": "idle",
+        "soundFrames": []
+      },
+      "coo": {
+        "file": "windows-dove/coo.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 6,
+        "fps": 10,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": "idle",
+        "soundFrames": []
+      },
+      "scritch_content": {
+        "file": "windows-dove/scritch_content.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 6,
+        "fps": 10,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        },
+        "next": "idle",
+        "soundFrames": [
+          {
+            "frame": 1,
+            "sound": "pet"
+          }
+        ]
+      },
+      "special_67": {
+        "file": "windows-dove/special_67.png",
+        "frameWidth": 96,
+        "frameHeight": 96,
+        "frameCount": 16,
+        "fps": 12,
+        "loop": false,
+        "anchor": {
+          "x": 48,
+          "y": 86
+        }
+      }
+    }
+  }
+}

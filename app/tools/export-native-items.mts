@@ -3,6 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { characters, foods, treasures } from '../src/characters/config';
 import { itemArt } from '../src/animation/items';
 import { nativeBubbles } from './native-bubble-catalog.mts';
+import { doveFoodArt, doveFoods } from './native-dove-foods.mts';
 import { sparrowCharacter, sparrowFoodArt, sparrowFoods } from './native-sparrow.mts';
 
 // The renderer reads the optional offline bundle marker at module load.
@@ -20,8 +21,8 @@ const foodArt = Object.fromEntries(foods.filter(food => !itemArt[food.id]).map(f
 }));
 const data = {
   foods: [...foods.map(food => ['grain','berry','bug'].includes(food.id)
-    ? {...food, edibleBy: [...food.edibleBy, 'sparrow']} : food), ...sparrowFoods],
-  treasures, itemArt: {...itemArt, ...sparrowFoodArt}, foodArt,
+    ? {...food, edibleBy: [...food.edibleBy, 'sparrow']} : food), ...sparrowFoods, ...doveFoods],
+  treasures, itemArt: {...itemArt, ...sparrowFoodArt, ...doveFoodArt}, foodArt,
   characters: {...characters, sparrow:sparrowCharacter}, bubbles: nativeBubbles(),
 };
 const output = new URL('../../desktop/windows/item-data.json', import.meta.url);

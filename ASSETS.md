@@ -14,6 +14,8 @@ Birdblob 的项目代码、自制角色像素图、动作图集、图标、背�
 
 Windows 麻雀素材由透明站姿 `assets/birds/sparrow.png` 和同一画布上的像素分件制作，三段叫声为离线合成。运行 `node tools/build-game-assets.cjs --windows-sparrow` 可重建原生专用的 `assets/windows/sparrow`；这个选项只生成 Windows 素材。
 
+Windows 斑鸠幼鸟的站姿、迈步和开心动作依据 `assets/birds/source/dove-chick-reference-v1.png` 与 `assets/animation-source/dove-chick-pose-study-v1.png`；飞行的扇形翅膀依据 `assets/animation-source/dove-chick-flight-study-v1.png`。运行 `node tools/build-game-assets.cjs --windows-dove` 可重建 `assets/windows/dove`；网页继续使用 `assets/game/dove`。
+
 Windows 的黄色手掌指针、无声「67」和夜鹭的「蟑螂」背影由 `node tools/windows-special-assets.cjs` 生成到 `assets/windows/special`。向下冲的每一帧都是向上帧的上下镜像，保留相同的可见范围；向左冲时再做左右镜像。
 
 Birdblob 0.9.0 更新两张原创角色源稿：assets/birds/source/gull-smug-v1.png 为半眯眼的长身海鸥，dove-blank-stare-v1.png 为放空眼神的珠颈斑鸠。均为项目 AI 辅助源稿，经 tools/export-new-birds.cjs 处理为有限色、透明的逻辑像素图。现实鸟类照片仅用作设计参考，不进入项目素材。

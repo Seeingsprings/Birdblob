@@ -30,12 +30,16 @@ internal sealed class Sprites : IDisposable
         using var manifest = JsonDocument.Parse(stream);
         using var sparrowStream = Open("sparrow-manifest.json");
         using var sparrowManifest = JsonDocument.Parse(sparrowStream);
+        using var doveStream = Open("dove-manifest.json");
+        using var doveManifest = JsonDocument.Parse(doveStream);
         using var specialStream = Open("special-manifest.json");
         using var specialManifest = JsonDocument.Parse(specialStream);
         foreach (var species in SaveFile.Species)
         {
-            Load(species, (species == "sparrow" ? sparrowManifest : manifest).RootElement.GetProperty(species), special: false);
-            Load(species, specialManifest.RootElement.GetProperty(species), special: true);
+            var source = species switch { "sparrow" => sparrowManifest, "dove" => doveManifest, _ => manifest };
+            Load(species, source.RootElement.GetProperty(species), special: false);
+            if (species != "dove") // The chick atlas includes its own 67 and long-scritch poses.
+                Load(species, specialManifest.RootElement.GetProperty(species), special: true);
         }
     }
 

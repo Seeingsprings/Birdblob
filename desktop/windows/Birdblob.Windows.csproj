@@ -32,12 +32,14 @@
     <EmbeddedResource Include="../../assets/game/manifest.json" LogicalName="manifest.json" />
     <EmbeddedResource Include="item-data.json" LogicalName="item-data.json" />
     <EmbeddedResource Include="../../assets/audio/*.wav" LogicalName="audio/%(Filename)%(Extension)" />
-    <EmbeddedResource Include="../../assets/game/**/*.png" LogicalName="sheet/%(RecursiveDir)%(Filename)%(Extension)" Exclude="../../assets/game/*.png;../../assets/game/**/*preview*.png" />
+    <EmbeddedResource Include="../../assets/game/**/*.png" LogicalName="sheet/%(RecursiveDir)%(Filename)%(Extension)" Exclude="../../assets/game/*.png;../../assets/game/dove/*.png;../../assets/game/**/*preview*.png" />
+    <EmbeddedResource Include="../../assets/windows/dove/manifest.json" LogicalName="dove-manifest.json" />
+    <EmbeddedResource Include="../../assets/windows/dove/sheet/*.png" LogicalName="sheet/windows-dove/%(Filename)%(Extension)" />
     <EmbeddedResource Include="../../assets/windows/sparrow/manifest.json" LogicalName="sparrow-manifest.json" />
     <EmbeddedResource Include="../../assets/windows/sparrow/sheet/*.png" LogicalName="sheet/sparrow/%(Filename)%(Extension)" />
     <EmbeddedResource Include="../../assets/windows/sparrow/audio/*.wav" LogicalName="audio/%(Filename)%(Extension)" />
     <EmbeddedResource Include="../../assets/windows/special/manifest.json" LogicalName="special-manifest.json" />
-    <EmbeddedResource Include="../../assets/windows/special/sheet/*.png" LogicalName="sheet/special/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../assets/windows/special/sheet/*.png" LogicalName="sheet/special/%(Filename)%(Extension)" Exclude="../../assets/windows/special/sheet/dove-special_67.png" />
     <EmbeddedResource Include="../../assets/windows/special/cursor/*.cur" LogicalName="cursor/%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>
