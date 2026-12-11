@@ -20,8 +20,14 @@ internal static class BubbleTests
             check(entries.All(e => !e.Id.Contains("/pair/", StringComparison.Ordinal) && !e.Hint.StartsWith("pair_", StringComparison.Ordinal)),
                 "Removed chat lines are not included in any species’ guide.");
             check(progress.Count(species) == 0 && !progress.Affection(species), "Importing an older save starts a new guide.");
-            check(catalog.Line("en", species, "pet_request", random)?.Id == $"{species}/pet_request/1",
-                "Each bird has its own replayable scritches request.");
+            foreach (var reaction in new[] { "scritches", "scritches_content", "pet_request" })
+            {
+                var variants = entries.Where(e => e.Hint == reaction).ToArray();
+                check(variants.Select(e => e.Id).SequenceEqual(Enumerable.Range(1, 3).Select(i => $"{species}/{reaction}/{i}")) &&
+                    variants.All(e => catalog.Line("zh-CN", species, reaction, random, heard: id => id != e.Id)?.Text == e.Text[0] &&
+                        catalog.ReplayLine("en", species, e.Id)?.Text == e.Text[2]),
+                    $"{species}/{reaction} has three reachable, bilingual guide lines with stable IDs.");
+            }
             foreach (var reaction in new[] { "pet", "repeat" })
             {
                 var prefix = $"{species}/{reaction}/";
@@ -33,9 +39,9 @@ internal static class BubbleTests
 
         var sparrow = catalog.BubbleEntries("sparrow");
         const string backwardsHello = "sparrow/peek_return/3";
-        check(sparrow.Count(e => e.Hint != "pet_request") == 103 && sparrow.Count(e => e.Hint == "reflection") == 16 &&
+        check(sparrow.Count == 113 && sparrow.Count(e => e.Hint == "reflection") == 16 &&
             catalog.ReplayLine("zh-CN", "sparrow", backwardsHello)?.Text == "刚才那下是倒着打招呼。" &&
-            catalog.Line("en", "sparrow", "sparrow_startle", random, heard: id => id != backwardsHello)?.Id == backwardsHello,
+            catalog.Line("en", "sparrow", "peek_return", random, heard: id => id != backwardsHello)?.Id == backwardsHello,
             "The sparrow guide keeps its original reflections and return joke and adds three translated lines.");
 
         foreach (var (species, trigger, id) in new[] {
@@ -84,15 +90,17 @@ internal static class BubbleTests
         string[] oldWater = ["heron/care_water/4", "heron/care_water/5"];
         later["bubbleGuide"]!["heron"] = new JsonObject
         {
-            ["heard"] = new JsonArray("heron/care_water/3", "heron/care_stretch/4", "heron/roach_start/1", oldWater[0], oldWater[1]),
+            ["heard"] = new JsonArray("heron/care_water/3", "heron/care_stretch/4", "heron/roach_start/1", "heron/scritches/1", "heron/pet_request/1", oldWater[0], oldWater[1]),
             ["affection"] = true, ["celebrated"] = true
         };
         var updated = new BubbleProgress(later);
         check(updated.Affection("crow") && !updated.Pending("crow") && updated.Count("crow") == catalog.BubbleEntries("crow").Count - 1 &&
             !updated.Heard("crow", oldChat) && catalog.ReplayLine("en", "crow", oldChat) is null,
             "Earned affection survives while old chat lines no longer count or replay.");
-        check(updated.Affection("heron") && !updated.Pending("heron") && updated.Count("heron") == 3 &&
+        check(updated.Affection("heron") && !updated.Pending("heron") && updated.Count("heron") == 5 &&
             updated.Heard("heron", "heron/care_water/3") && updated.Heard("heron", "heron/care_stretch/4") &&
+            updated.Heard("heron", "heron/scritches/1") && updated.Heard("heron", "heron/pet_request/1") &&
+            !updated.Heard("heron", "heron/scritches_content/1") &&
             updated.Heard("heron", "heron/roach_start/1") && !updated.Heard("heron", "heron/roach_start/2") &&
             !updated.Heard("heron", "heron/care_stretch/5") && oldWater.All(id => catalog.ReplayLine("zh-CN", "heron", id) is null),
             "An older save keeps the heard state on revised lines, ignores removed reminders and leaves new lines unheard.");

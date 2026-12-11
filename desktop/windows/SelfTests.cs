@@ -18,6 +18,12 @@ internal static class SelfTests
             Check(image.Width >= clip.Width * clip.Frames && image.Height >= clip.Height, clip.Resource);
             Check(Sprites.Frame(clip, 100) < clip.Frames, clip.Resource + " frame");
         }
+        foreach (var state in new[] { "idle", "walk", "fly", "coo", "pet_happy", ScritchPose.Key, BirdTricks.SixSeven })
+        {
+            var clip = sprites.Definition("dove", state);
+            Check(clip.Key == state && clip.Resource == $"sheet/windows-dove/{state}.png" && clip.X == 48 && clip.Y == 86,
+                "Dove uses the chick atlas at the same perch anchor for " + state);
+        }
         sprites.Trim(31);
         Check(sprites.Count == 0, "Unused sheets unload.");
         var monitor = new DisplayTarget("test", new Rectangle(-1440, 0, 1440, 860), 1.5f);

@@ -9,6 +9,7 @@ internal sealed partial class PreviewContext
     private void ShowSettings(int section)
     {
         if (settingsVisible || (measurementMode && measurementPanel != "settings")) return;
+        StopPetChase();
         var target = birdhouse is { Visible: true } house ? DisplayTarget.From(Screen.FromControl(house)) : display;
         var sizeHint = narrowVisual ? new Size(420, 465) : new Size(656, 467);
         var panel = PixelUi.Window(T("Birdblob 设置", "Birdblob 設定", "Birdblob settings"), sizeHint, target, LargeUi);

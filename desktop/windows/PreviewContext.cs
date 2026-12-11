@@ -241,6 +241,7 @@ internal sealed partial class PreviewContext : ApplicationContext
         ambient.Clear();
         company = new();
         dialogueHistory.Clear(); clickBursts.Clear(); delayed.Clear(); sparrowReplies.Clear();
+        clickReplies.Clear();
         motionDialogue.Clear(); lastAmbientSpeaker = null; previousBubbleFrequency = null; nextRoachAt = 0;
         returnPending = false;
         userQuietUntil = activeTime;
@@ -363,13 +364,8 @@ internal sealed partial class PreviewContext : ApplicationContext
                     return;
                 case ClickReaction.Wait:
                     return;
-                case ClickReaction.Dodge:
-                    Interrupt(bird, clearClicks: false);
-                    bird.ClearHeart();
-                    var x = pointerX ?? Cursor.Position.X;
-                    if (motion.Species == "sparrow") { StartSparrowReaction(motion, x); return; }
-                    if (!motion.HopAway(x)) motion.Start("look_around", user: true);
-                    Speak(motion, "repeat");
+                case ClickReaction.Reply:
+                    if (SaveFile.Read(Settings, "bubbles", true)) clickReplies[motion.Id] = activeTime + 7;
                     return;
             }
         }
@@ -412,13 +408,25 @@ internal sealed partial class PreviewContext : ApplicationContext
         }
     }
 
-    private void PetInMode(BirdSpriteWindow bird, bool started)
+    private void PetInMode(BirdSpriteWindow bird, PetFeedback feedback)
     {
-        if (started) Interrupt(bird);
-        if (started || bird.Motion.State != "pet_happy") company.Begin(bird.Motion, 1, true);
-        bird.Motion.Scritches();
+        if (feedback == PetFeedback.DelightSpeech)
+        {
+            Speak(bird.Motion, "scritches_content");
+            return;
+        }
+        if (feedback == PetFeedback.Start)
+        {
+            StopPetChase();
+            Interrupt(bird);
+            petTarget = bird;
+        }
+        if (feedback == PetFeedback.Start || bird.Motion.State != "pet_happy") company.Begin(bird.Motion, 1, true);
+        var playPetSound = feedback is PetFeedback.Delight or PetFeedback.TripleTap;
+        if (playPetSound) audio.Cancel(bird.Motion.Id);
+        bird.Motion.Scritches(playPetSound, longHold: feedback == PetFeedback.Delight);
         bird.Heart();
-        if (started) Speak(bird.Motion, "scritches");
+        if (feedback == PetFeedback.Start) Speak(bird.Motion, "scritches");
     }
 
     private void CallBird(BirdSpriteWindow bird, bool automatic = false)
@@ -542,7 +550,7 @@ internal sealed partial class PreviewContext : ApplicationContext
                 pointerAvoidanceWasEnabled = avoidPointer;
                 foreach (var bird in birds) TickMotion(bird);
                 items.Advance(activeTime, FrameStep, motions, food, shiny);
-                if (petMode) AdvancePetChase(handPressed ? null : pointer, FrameStep);
+                if (petMode) AdvancePetChase(pointer, FrameStep, handPressed);
             }
             if (steps > 0) { AdvanceVoices(); AdvanceCompany(steps * FrameStep); RenderItems(now); }
             foreach (var bird in birds)

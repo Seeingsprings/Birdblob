@@ -26,9 +26,9 @@ internal sealed partial class PreviewContext
         Card(T("小小鸟团子，陪在你身边。", "小小鳥糰子，陪在你身邊。", "Little blobs by your side."),
             T("挑一件小事试试，或者就一起坐一会儿。", "挑一件小事試試，或者就一起坐一會兒。", "Try a little activity, or just sit together."), banner: true);
         Card(T("打个招呼，顺便喂点零食", "打個招呼，順便餵點零食", "Say hello and share a snack"),
-            T("左键轻点打招呼，按住就能拖动。快速点同一只鸟三下可以摸摸；点到第六下，它就会躲开。小黑和小鸥都爱薯条：在「喂食」里拿一根，拖给它们追，松手看谁先抢到。",
-              "左鍵輕點打招呼，按住就能拖動。快速點同一隻鳥三下可以摸摸；點到第六下，牠就會躲開。小黑和小鷗都愛薯條：在「餵食」裡拿一根，拖給牠們追，放手看誰先搶到。",
-              "Click to say hello or hold to drag. Tap the same bird three times quickly to pet it; a sixth tap makes it hop away. Crow and Gull love fries: pick one up under Feed, drag it for them to chase, and let go to see who gets it."));
+            T("左键轻点打招呼，按住就能拖动。快点三下可以摸摸；点到第六下，小鸟会在原地俏皮地回一句。小黑和小鸥都爱薯条：在「喂食」里拿一根，拖给它们追，看谁先抢到。",
+              "左鍵輕點打招呼，按住就能拖動。快點三下可以摸摸；點到第六下，小鳥會在原地俏皮地回一句。小黑和小鷗都愛薯條：在「餵食」裡拿一根，拖給牠們追，看誰先搶到。",
+              "Click to say hello or hold to drag. Three quick taps pet a bird; on the sixth it stays put and makes a playful remark. Crow and Gull love fries: pick one up under Feed and let them race for it."));
         Card(T("把亮晶晶和听过的话留下", "把亮晶晶和聽過的話留下", "Keep the shinies and the things they say"),
             T("小黑捡到的宝物会放进收藏。图鉴里点一条听过的话，桌面上同种的小鸟就会再说一次；灰色条目会提示你怎么听到。",
               "小黑撿到的寶物會放進收藏。圖鑑裡點一條聽過的話，桌面上同種的小鳥就會再說一次；灰色條目會提示你怎麼聽到。",

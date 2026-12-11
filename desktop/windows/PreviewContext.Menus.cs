@@ -9,6 +9,7 @@ internal sealed partial class PreviewContext
     private void ShowBirdMenu(BirdSpriteWindow bird, Point at)
     {
         if (measurementMode || exiting || hidden || desktopMenu.IsOpen || !birds.Contains(bird)) return;
+        StopPetChase();
         CancelStories();
         ResetClickBurst(bird.Motion);
         Action? run;
@@ -21,6 +22,7 @@ internal sealed partial class PreviewContext
     private void ShowTrayMenu(Point at)
     {
         if (exiting) return;
+        StopPetChase();
         CancelStories();
         var run = desktopMenu.Choose(TrayMenu(), at);
         if (!exiting) run?.Invoke();
@@ -41,6 +43,10 @@ internal sealed partial class PreviewContext
         .. (bird.Motion.Species == "heron" ? new MenuChoice[]
         {
             new(T("蟑螂", "Cockroach"), () => Command(bird, BirdTricks.Roach))
+        } : []),
+        .. (bird.Motion.Species == "sparrow" ? new MenuChoice[]
+        {
+            new(T("躲猫猫", "Peekaboo"), () => PlaySparrowPeek(bird))
         } : []),
         Split,
         .. ResidentActions.Movement.Select(s => ResidentChoice(bird, s)),

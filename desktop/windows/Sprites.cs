@@ -38,9 +38,12 @@ internal sealed class Sprites : IDisposable
         {
             var source = species switch { "sparrow" => sparrowManifest, "dove" => doveManifest, _ => manifest };
             Load(species, source.RootElement.GetProperty(species), special: false);
-            if (species != "dove") // The chick atlas includes its own 67 and long-scritch poses.
+            if (species != "dove") // The chick atlas already includes its own 67 and long-scritch poses.
                 Load(species, specialManifest.RootElement.GetProperty(species), special: true);
         }
+        var basis = clips[("crow", "pet_happy")];
+        clips.Add(("crow", ScritchPose.Key), basis with { Key = ScritchPose.Key, Resource = "pose/crow",
+            Frames = ScritchPose.Frames, Fps = ScritchPose.Fps, Loop = false });
     }
 
     private void Load(string species, JsonElement bird, bool special)
@@ -111,11 +114,19 @@ internal sealed class Sprites : IDisposable
     {
         if (!sheets.TryGetValue(clip.Resource, out var sheet))
         {
-            using var stream = Open(clip.Resource);
-            using var source = new Bitmap(stream);
-            if (source.Width < clip.Frames * clip.Width || source.Height < clip.Height)
-                throw new InvalidDataException($"Invalid atlas dimensions: {clip.Resource}");
-            sheet = new(source.Clone(new Rectangle(0, 0, source.Width, source.Height), PixelFormat.Format32bppPArgb));
+            if (clip.Resource == "pose/crow")
+            {
+                var basis = Definition("crow", "pet_happy");
+                sheet = new(ScritchPose.DrawSheet(Get(basis, now), basis));
+            }
+            else
+            {
+                using var stream = Open(clip.Resource);
+                using var source = new Bitmap(stream);
+                if (source.Width < clip.Frames * clip.Width || source.Height < clip.Height)
+                    throw new InvalidDataException($"Invalid atlas dimensions: {clip.Resource}");
+                sheet = new(source.Clone(new Rectangle(0, 0, source.Width, source.Height), PixelFormat.Format32bppPArgb));
+            }
             sheets.Add(clip.Resource, sheet);
         }
         sheet.Used = now;

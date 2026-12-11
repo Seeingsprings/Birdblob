@@ -59,15 +59,19 @@ internal sealed partial class PreviewContext
             Tap(3);
             check(sparrow.HeartVisible && motion.State == "pet_happy", "Three sparrow taps show a petting heart.");
             Tap(3);
-            check(!sparrow.HeartVisible && motion.State == "sparrow_retreat" && !sparrow.Speaking,
-                "Six taps clear the heart and postpone the first joke until the sparrow comes back.");
+            check(sparrow.HeartVisible && motion.State == "pet_happy" && motion.Position == origin,
+                "Six taps keep the sparrow in place and leave the pet heart visible.");
+            var peek = context.BirdMenu(sparrow).Single(choice => choice.Text == "躲猫猫");
+            peek.Run!();
+            check(motion.State == "sparrow_retreat" && !sparrow.Speaking,
+                "The manual Peekaboo action starts the retreat and saves the joke for the return.");
 
             Advance(5);
             Tap(1);
-            check(motion.State == "sparrow_retreat" && motion.Elapsed > 0 && motion.Position.X < origin.X && motion.Position.Y < origin.Y && !sparrow.Speaking,
+            check(motion.State == "sparrow_retreat" && motion.Elapsed > 0 && motion.Position.X != origin.X && motion.Position.Y < origin.Y && !sparrow.Speaking,
                 "The retreat moves away and lifts off even if another tap arrives.");
             Advance(6);
-            check(motion.State == "sparrow_peek" && motion.Facing == 1 && motion.Position.X < origin.X && !sparrow.Speaking,
+            check(motion.State == "sparrow_peek" && motion.Facing == Math.Sign(origin.X - motion.Position.X) && !sparrow.Speaking,
                 "The sparrow pauses at the far perch and turns back before jumping home.");
             Advance(22);
             check(motion.State == "idle" && motion.Position == origin && sparrow.CurrentSpeech == joke &&
@@ -79,13 +83,13 @@ internal sealed partial class PreviewContext
             check(context.ReplayBubble("sparrow", jokeId) is null && sparrow.CurrentSpeech == joke, "The Birdhouse can replay the sparrow’s collected joke.");
 
             context.activeTime += 4;
-            Tap(6);
+            peek.Run!();
             var previous = presented.Count;
             Advance(34);
             check(presented.Count == previous + 1 && presented[^1] != jokeId, "The next retreat uses one different, unheard reaction bubble.");
 
             context.activeTime += 4;
-            Tap(6);
+            peek.Run!();
             Advance(4);
             context.Interrupt(sparrow);
             motion.Drag(origin);

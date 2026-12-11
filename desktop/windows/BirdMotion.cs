@@ -11,6 +11,7 @@ internal sealed class BirdMotion
     private readonly (Rectangle Up, Rectangle Down) roachFootprints;
     private PointF start, goal;
     private double duration;
+    private double? scritchPoseStart;
     private BirdFall? fall;
     private (string Action, bool AutomaticCall)? pending;
     private int hops;
@@ -50,8 +51,10 @@ internal sealed class BirdMotion
     internal double PointerNearbyFor { get; set; }
     internal double PointerAvoidanceReadyAt { get; set; }
     public bool TrickInProgress => BirdTricks.Is(State) || (pending is { } queued && BirdTricks.Is(queued.Action));
-    internal string SpriteState => State == BirdTricks.Roach && !roachUp ? BirdTricks.RoachDown :
+    private bool InScritchPose => State == "pet_happy" && scritchPoseStart is { } since && Elapsed - since < ScritchPose.Duration;
+    internal string SpriteState => InScritchPose ? ScritchPose.Key : State == BirdTricks.Roach && !roachUp ? BirdTricks.RoachDown :
         State == PointerAvoidanceState ? "walk" : State;
+    internal double SpriteElapsed => InScritchPose ? Elapsed - scritchPoseStart!.Value : Elapsed;
     internal bool AtRoachCorner => State == BirdTricks.Roach && Elapsed >= roachRunTime;
     internal bool RoachBottomParked { get; private set; }
     public bool Airborne => fall is not null || State is "hop" or "fly" or "takeoff" or "land" or "sparrow_retreat" or "sparrow_return";
@@ -407,12 +410,13 @@ internal sealed class BirdMotion
         LongCoo = longNote;
     }
 
-    internal void Scritches()
+    internal void Scritches(bool playPetSound = false, bool longHold = false)
     {
         if (State != "pet_happy") Start("pet_happy", user: true);
         petChimePending = false;
         duration = Elapsed + PetPoseDuration;
-        Sound?.Invoke("pet-hum");
+        if (longHold && Species is "crow" or "dove") scritchPoseStart = Elapsed;
+        Sound?.Invoke(playPetSound ? "pet" : "pet-hum");
     }
 
     public void Drag(PointF cursor)
@@ -435,6 +439,7 @@ internal sealed class BirdMotion
     private void Set(string state, double length)
     {
         State = state; duration = length; Elapsed = 0; AutomaticCall = UserAction = TaskDriven = false;
+        scritchPoseStart = null;
         petChimePending = state == "pet_happy";
     }
     internal static float Distance(PointF first, PointF second) =>

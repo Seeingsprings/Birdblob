@@ -61,34 +61,32 @@ internal static class CompanionCalendar
         Parse(SaveFile.Read(save, LastWeekday, ""), out var last) && last >= today;
 }
 
-internal enum ClickReaction { Greet, Pet, Wait, Dodge }
+internal enum ClickReaction { Greet, Pet, Wait, Reply }
 
 internal sealed class BirdClicks
 {
+    private double lastTap = double.NegativeInfinity;
     private readonly Queue<double> recent = new(6);
-    private double dodgeUntil, nextDodge;
-    private bool petted;
+    private bool petted, replied;
 
     internal void Interrupt()
     {
+        lastTap = double.NegativeInfinity;
         recent.Clear();
-        petted = false;
-        dodgeUntil = 0;
+        petted = replied = false;
     }
 
     internal ClickReaction Tap(double now)
     {
-        if (now < dodgeUntil) return ClickReaction.Wait;
+        if (now - lastTap >= 3) Interrupt();
+        lastTap = now;
         while (recent.TryPeek(out var first) && now - first > 3) recent.Dequeue();
-        if (recent.Count == 0) petted = false;
         if (recent.Count == 6) recent.Dequeue();
         recent.Enqueue(now);
-        if (recent.Count == 6 && now >= nextDodge)
+        if (!replied && recent.Count == 6)
         {
-            Interrupt();
-            dodgeUntil = now + .75;
-            nextDodge = now + 8;
-            return ClickReaction.Dodge;
+            replied = true;
+            return ClickReaction.Reply;
         }
         if (petted) return ClickReaction.Wait;
         if (recent.Count < 3) return ClickReaction.Greet;

@@ -42,6 +42,7 @@ internal sealed partial class PreviewContext
 
     private void DropNear(BirdSpriteWindow bird, string kind)
     {
+        ResetClickBurst(bird.Motion);
         StopPetChase();
         CancelStories();
         CancelTrick(bird);

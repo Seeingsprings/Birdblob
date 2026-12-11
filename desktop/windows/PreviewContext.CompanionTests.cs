@@ -130,16 +130,15 @@ internal sealed partial class PreviewContext
     {
         var taps = new BirdClicks();
         check(new[] { 0, .2, .4, .6, .8, 1 }.Select(taps.Tap).SequenceEqual(
-            [ClickReaction.Greet, ClickReaction.Greet, ClickReaction.Pet, ClickReaction.Wait, ClickReaction.Wait, ClickReaction.Dodge]),
-            "One three-tap pet and a sixth-tap dodge are part of the same burst.");
-        check(taps.Tap(1.2) == ClickReaction.Wait && taps.Tap(2) == ClickReaction.Greet &&
-            taps.Tap(2.2) == ClickReaction.Greet && taps.Tap(2.4) == ClickReaction.Pet &&
-            new[] { 2.6, 2.8, 3 }.All(t => taps.Tap(t) == ClickReaction.Wait),
-            "Further taps cannot interrupt the dodge, and its cooldown permits petting without another dodge.");
-        check(taps.Tap(9) == ClickReaction.Greet && taps.Tap(9.2) == ClickReaction.Greet && taps.Tap(12.3) == ClickReaction.Greet,
+            [ClickReaction.Greet, ClickReaction.Greet, ClickReaction.Pet, ClickReaction.Wait, ClickReaction.Wait, ClickReaction.Reply]),
+            "One three-tap pet and one sixth-tap reply are part of the same burst.");
+        check(new[] { 1.2, 2, 2.2, 2.4, 2.6, 2.8, 3 }.All(t => taps.Tap(t) == ClickReaction.Wait) &&
+            new[] { 6, 6.2, 6.4 }.Select(taps.Tap).SequenceEqual([ClickReaction.Greet, ClickReaction.Greet, ClickReaction.Pet]),
+            "Further taps stay quiet until three seconds without clicking.");
+        check(taps.Tap(9.5) == ClickReaction.Greet && taps.Tap(9.7) == ClickReaction.Greet && taps.Tap(12.8) == ClickReaction.Greet,
             "Gaps longer than three seconds expire the old taps.");
         taps.Interrupt();
-        check(taps.Tap(12.4) == ClickReaction.Greet && taps.Tap(12.5) == ClickReaction.Greet,
+        check(taps.Tap(12.9) == ClickReaction.Greet && taps.Tap(13) == ClickReaction.Greet,
             "Interrupting a gesture prevents the next two taps from counting with old taps.");
 
         Settings["muted"] = true;
@@ -157,15 +156,21 @@ internal sealed partial class PreviewContext
         Tap(crow); Tap(crow);
         check(crow.Motion.State == "pet_happy" && crow.HeartVisible && crow.Motion.Elapsed >= .1 && crow.CurrentSpeech == petSpeech,
             "The fourth and fifth clicks keep the existing pet reaction, including its bubble.");
-        var pointer = Cursor.Position.X;
-        var distance = Math.Abs(crow.Motion.Position.X - pointer);
+        var perch = crow.Motion.Position;
         Tap(crow);
-        check(crow.Motion.State == "hop" && !crow.HeartVisible && UsesReaction(crow, "repeat"),
-            "The sixth click clears the heart, hops, and replaces the pet bubble with a protest.");
+        AdvanceClickReplies();
+        check(crow.Motion.State == "pet_happy" && crow.HeartVisible && crow.CurrentSpeech == petSpeech &&
+            clickReplies.ContainsKey(crow.Motion.Id), "The sixth click waits for the pet bubble and keeps the heart.");
         Tap(crow);
-        for (var i = 0; i < 9; i++) crow.Motion.Tick(FrameStep, autonomous: false);
-        check(crow.Motion.State == "hop" && Math.Abs(crow.Motion.Position.X - pointer) > distance,
-            "The dodge continues away from the pointer even with another click.");
+        crow.ClearSpeech();
+        AdvanceClickReplies();
+        check(crow.Motion.State == "pet_happy" && crow.Motion.Position == perch && UsesReaction(crow, "repeat") &&
+            !clickReplies.ContainsKey(crow.Motion.Id) && !UsesReaction(heron, "repeat"),
+            "The reply plays once on the touched bird without moving it.");
+        crow.ClearSpeech();
+        Tap(crow);
+        AdvanceClickReplies();
+        check(!crow.Speaking, "Continued tapping does not queue another reply.");
 
         heron.Motion.TaskPose("eat", 1);
         Tap(heron); Tap(heron); Tap(heron);
@@ -186,8 +191,11 @@ internal sealed partial class PreviewContext
         check(cooBird is null && dove.Motion.State == "pet_happy" && dove.HeartVisible && UsesReaction(dove, "pet"),
             "A third tap on the dove replaces the echo with a pet reaction and bubble.");
         Tap(dove); Tap(dove); Tap(dove);
-        check(cooBird is null && !dove.HeartVisible && UsesReaction(dove, "repeat"),
-            "The sixth tap on the dove shows a protest, rather than an idle coo.");
+        var eatingPerch = dove.Motion.Position;
+        dove.ClearSpeech();
+        AdvanceClickReplies();
+        check(cooBird is null && dove.HeartVisible && dove.Motion.Position == eatingPerch && UsesReaction(dove, "repeat"),
+            "The dove answers the sixth tap in place, without losing its heart or playing an idle coo.");
         Remove(dove);
         Interrupt(crow);
         Interrupt(heron);

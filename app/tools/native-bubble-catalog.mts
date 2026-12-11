@@ -28,10 +28,11 @@ const scheduled = ['morning','midday','evening','care_water','care_stretch','car
 const hints: Record<string,Localized> = {
  idle:['让小鸟自由活动，等它自己开口。','讓小鳥自由活動，等牠自己開口。','Let the bird roam and speak on its own.'],
  click:['左键轻点一只醒着的小鸟。','左鍵輕點一隻醒著的小鳥。','Click a bird while it is awake.'],
- repeat:['快速连续点同一只鸟六下。','快速連續點同一隻鳥六下。','Click the same bird six times quickly.'],
+ repeat:['快速连续点同一只鸟六下，等它说完撒娇的话。','快速連續點同一隻鳥六下，等牠說完撒嬌的話。','Click the same bird six times quickly and wait for its scritches bubble to finish.'],
  pet:['快速点同一只鸟三下，或在鸟舍里摸摸它。','快速點同一隻鳥三下，或在鳥舍裡摸摸牠。','Click the same bird three times quickly or pet it in the birdhouse.'],
  scritches:['右键选择「摸摸」，在小鸟身上轻点或按住左键。','右鍵選擇「摸摸」，在小鳥身上輕點或按住左鍵。','Choose Pet from the bird’s menu, then click or hold the left button over it.'],
- pet_request:['开启「摸摸」后移开鼠标，等小鸟跟过来。','開啟「摸摸」後移開滑鼠，等小鳥跟過來。','Enter Scritches mode, move the pointer away, and wait for the bird to follow.'],
+ scritches_content:['在「摸摸」模式里按住小鸟 3 秒，留在鸟身上等它说完。','在「摸摸」模式裡按住小鳥 3 秒，留在鳥身上等牠說完。','In Scritches mode, hold over the bird for 3 seconds. Stay on the bird until it finishes speaking.'],
+ pet_request:['摸过小鸟后松开左键、移开鼠标，等刚摸过的那只跟过来。','摸過小鳥後鬆開左鍵、移開滑鼠，等剛摸過的那隻跟過來。','Pet the bird, release the left button, then move the pointer away and wait for that bird to catch up.'],
  roach_start:['右键夜师傅，选「蟑螂」看它冲到桌角；白天空闲时，它也可能自己来一趟。','右鍵夜師傅，選「蟑螂」看牠衝到桌角；白天空閒時，牠也可能自己來一趟。','Right-click Master Heron and choose Cockroach to send it dashing into a corner. It may also scuttle on its own during the day.'],
  drag:['按住左键，把小鸟拖起来。','按住左鍵，把小鳥拖起來。','Pick up the bird with the left mouse button.'],
  drop:['拖起小鸟后松手，等它落脚。','拖起小鳥後放手，等牠落腳。','Let the bird land after a drag.'],
@@ -84,7 +85,7 @@ const hints: Record<string,Localized> = {
  content_rest:['开启意愿，让它自己决定休息，并等它醒来。','開啟意願，讓牠自己決定休息，並等牠醒來。','With intentions enabled, let it choose to rest and wake on its own.'],
  reflection:['等栗栗自由活动、自己停下来想事情。','等栗栗自由活動、自己停下來想事情。','Let Chestnut roam and pause to think.'],
  hop_stop:['对栗栗选择「蹦一下」，等它连蹦两下停住。','對栗栗選擇「蹦一下」，等牠連蹦兩下停住。','Choose Hop for Chestnut and wait for the pause after two hops.'],
- peek_return:['快速点栗栗六下，等它退开又蹦回来。','快速點栗栗六下，等牠退開又蹦回來。','Click Chestnut six times quickly and wait for it to hop back.'],
+ peek_return:['右键栗栗，选「躲猫猫」，等它蹦回来。','右鍵栗栗，選「躲貓貓」，等牠蹦回來。','Right-click Chestnut, choose Peekaboo, and wait for it to hop back.'],
  sparrow_chirp:['对栗栗选择「叫一声」。','對栗栗選擇「叫一聲」。','Choose Call for Chestnut.'],
 };
 
@@ -125,6 +126,24 @@ const roachLines: [string,string][] = [
  ['借过借过，桌角有鸟预订！', 'Coming through! This corner is reserved for a bird!'],
 ];
 
+const clickReplies: Record<string, [string, string]> = {
+ 'crow/repeat/1':['嘎，六下！我记在羽毛账本上了。','Caw, six taps! I’ll put them in my feather ledger.'],
+ 'crow/repeat/2':['你的手指也要摸摸吗？嘎。','Does your finger want scritches too? Caw.'],
+ 'crow/repeat/3':['小黑今日份的摸摸，装满一只口袋了。','Today’s scritches filled a whole Crow pocket.'],
+ 'heron/repeat/1':['……六下都数清了。脖子长，记性也长。','…I counted all six. Long neck, long memory.'],
+ 'heron/repeat/2':['这么熟练，手指以前在鱼塘打过工？','Those fingers are quick. Did they work at a fish pond?'],
+ 'heron/repeat/3':['……替我的羽毛谢谢这位技师。','…My feathers thank their very skilled technician.'],
+ 'gull/repeat/1':['第六下免费！前五下也免费。薯条另算。','The sixth is free! So are the first five. Fries are extra.'],
+ 'dove/repeat/1':['咕……这颗团子已经揉匀啦。','Coo… This little dumpling is kneaded just right.'],
+ 'sparrow/repeat/1':['啾，半打摸摸！我数到啦！','Chirp, half a dozen scritches! I counted!'],
+ 'sparrow/repeat/2':['手指舞跳完了吗？栗栗给你鼓掌，啾！','Was that a finger dance? Chestnut applauds! Chirp!'],
+};
+
+import {scritchesLines} from './native-scritches.mts';
+
+const newLines = (species:NativeSpecies) => Object.entries(scritchesLines[species])
+ .map(([event, lines]) => [event, lines.map(([zh,en]):Localized => [zh,zh,en])] as const);
+
 const group = (species:NativeSpecies, event:string) =>
  (species==='sparrow' ? ['hop_stop','peek_return','sparrow_chirp'] : interactions[species]).includes(event) ||
  ['roach_start','shiny_drama','shiny_delight'].includes(event) ? 'habits'
@@ -146,6 +165,9 @@ export function nativeBubbles() {
   const existing = seen.get(signature);
   if(existing) return existing;
   seen.set(signature,id);
+  // Replace the displayed line after resolving its original aliases so saved IDs stay stable.
+  const reply = clickReplies[id];
+  if (reply) text = [reply[0], reply[0], reply[1]];
   catalogue[species].push({id,hint:event,text});
   return id;
  };
@@ -171,8 +193,10 @@ export function nativeBubbles() {
     return retiredBubbles.has(id) ? [] : [add(species,event,id,[variants[0][i],variants[0][i],variants[1][i]])];
    });
   }
-  // A plain idle coo still belongs to the guide, but isn't a protest.
+  // A plain idle coo is not a six-tap response.
   if (species === 'dove') bank.repeat = bank.repeat.filter(id => id.startsWith('dove/repeat/'));
+  // The old gull protest doubled as a drag line. Keep that ID collectible by tapping.
+  if (species === 'gull') bank.drag = bank.drag.filter(id => !id.startsWith('gull/repeat/'));
   for (const [event, variants] of Object.entries(welcomes[species])) {
    slots[event] = variants.length;
    bank[event] = variants.map((text,i)=>add(species,event,`${species}/${event}/${i+1}`,text));
@@ -182,17 +206,21 @@ export function nativeBubbles() {
   append('idle',idleReflections[species]);
   for (const [event, [zh,en]] of Object.entries(extras[species])) append(event, [[zh,zh,en]]);
   if (species==='heron') append('roach_start', roachLines.map(([zh,en])=>[zh,zh,en]));
+  for (const [event, variants] of newLines(species)) append(event, variants);
  }
  const sparrow = banks.sparrow = Object.fromEntries(Object.entries(sparrowBubbles()).map(([event, rows])=>
   [event, rows.map((text,i)=>add('sparrow',event,`sparrow/${event}/${i+1}`,text))]));
  if(catalogue.sparrow.length!==100) throw new Error('Expected 100 distinct sparrow bubbles');
- for (const [event, [zh,en]] of Object.entries(extras.sparrow)) {
+ const appendSparrow = (event:string, rows:Localized[]) => {
   const bank = sparrow[event] ??= [];
-  const id = `sparrow/${event}/${bank.length+1}`;
-  if(add('sparrow',event,id,[zh,zh,en]) !== id) throw new Error(`Duplicate bubble ${id}`);
-  bank.push(id);
- }
- sparrow.sparrow_startle = [...sparrow.repeat, ...sparrow.peek_return];
+  for (const text of rows) {
+   const id = `sparrow/${event}/${bank.length+1}`;
+   if(add('sparrow',event,id,text) !== id) throw new Error(`Duplicate bubble ${id}`);
+   bank.push(id);
+  }
+ };
+ for (const [event, [zh,en]] of Object.entries(extras.sparrow)) appendSparrow(event, [[zh,zh,en]]);
+ for (const [event, variants] of newLines('sparrow')) appendSparrow(event, variants);
  if(revisions.size) throw new Error(`Unknown revised bubbles: ${[...revisions.keys()].join(', ')}`);
  const guide = Object.fromEntries(nativeSpecies.map(species=>[species,catalogue[species].map(entry=>({...entry,group:group(species,entry.hint)}))]));
  return {guide, banks, hints};

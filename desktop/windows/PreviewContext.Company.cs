@@ -8,6 +8,7 @@ internal sealed partial class PreviewContext
     private readonly Dictionary<string, Queue<string>> dialogueHistory = [];
     private readonly Dictionary<string, (double At, string Event)> delayed = [];
     private readonly Dictionary<string, BirdClicks> clickBursts = [];
+    private readonly Dictionary<string, double> clickReplies = [];
     private readonly Dictionary<string, ItemCatalog.DialogueLine> sparrowReplies = [];
     private readonly List<string> recentUnlocks = new(5);
     private double nextSave = 10, userQuietUntil;
@@ -18,6 +19,29 @@ internal sealed partial class PreviewContext
     private void ResetClickBurst(BirdMotion motion)
     {
         if (clickBursts.TryGetValue(motion.Id, out var taps)) taps.Interrupt();
+        clickReplies.Remove(motion.Id);
+    }
+
+    private void AdvanceClickReplies()
+    {
+        if (clickReplies.Count == 0) return;
+        if (hidden || petMode || !SaveFile.Read(Settings, "bubbles", true))
+        {
+            clickReplies.Clear();
+            return;
+        }
+        foreach (var bird in birds)
+        {
+            var motion = bird.Motion;
+            if (!clickReplies.TryGetValue(motion.Id, out var expires)) continue;
+            if (activeTime >= expires || items.IsBusy(motion) || bird.GestureInProgress)
+                clickReplies.Remove(motion.Id);
+            else if (!bird.Speaking && !desktopMenu.IsOpen && !settingsVisible && bird.Visible)
+            {
+                clickReplies.Remove(motion.Id);
+                Speak(motion, "repeat");
+            }
+        }
     }
 
     private bool Speak(BirdMotion motion, string key, double minimum = 0, ItemCatalog.DialogueLine? line = null,
@@ -187,6 +211,13 @@ internal sealed partial class PreviewContext
         if (motion.State == "idle") motion.ClearDragLanding();
     }
 
+    private void PlaySparrowPeek(BirdSpriteWindow bird)
+    {
+        bird.FinishGesture(true);
+        Interrupt(bird);
+        StartSparrowReaction(bird.Motion, Cursor.Position.X);
+    }
+
     private void StartSparrowReaction(BirdMotion motion, float cursorX)
     {
         motion.StartSparrowRetreat(cursorX);
@@ -194,11 +225,9 @@ internal sealed partial class PreviewContext
         var catalog = ItemCatalog.Shared;
         var reply = !bubbleProgress.Heard("sparrow", firstReply)
             ? catalog.ReplayLine(Language, "sparrow", firstReply)
-            : catalog.Line(Language, "sparrow", "sparrow_startle", itemRandom,
+            : catalog.Line(Language, "sparrow", "peek_return", itemRandom,
                 dialogueHistory.GetValueOrDefault(motion.Id), bubbleProgress.Heard);
-        if (reply is null) return;
-        if (reply.Id.StartsWith("sparrow/repeat/", StringComparison.Ordinal)) Speak(motion, "repeat", line: reply);
-        else sparrowReplies[motion.Id] = reply;
+        if (reply is not null) sparrowReplies[motion.Id] = reply;
     }
 
     private void Command(BirdSpriteWindow bird, string action)
@@ -215,8 +244,7 @@ internal sealed partial class PreviewContext
     {
         CancelStories();
         petMode = value;
-        if (value) nextPetRequestAt = activeTime;
-        else StopPetChase();
+        if (!value) StopPetChase();
         foreach (var bird in birds)
         {
             if (!value && bird.InSpeechChannel(PetRequestSpeech)) bird.ClearSpeech();
@@ -226,6 +254,7 @@ internal sealed partial class PreviewContext
 
     private void AdvanceCompany(double elapsed)
     {
+        AdvanceClickReplies();
         if (delayed.Count > 0)
             foreach (var (id, entry) in delayed.ToArray())
             {
