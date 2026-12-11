@@ -23,6 +23,12 @@ internal sealed class LayeredSurface:IDisposable
     public unsafe void Present(nint hwnd,Bitmap canvas,System.Drawing.Point location,bool dirty)
     {
         if(dirty){var data=canvas.LockBits(new Rectangle(0,0,width,height),ImageLockMode.ReadOnly,PixelFormat.Format32bppPArgb);try{for(int y=0;y<height;y++)Buffer.MemoryCopy((byte*)data.Scan0+y*data.Stride,(byte*)bits+y*width*4,width*4,width*4);}finally{canvas.UnlockBits(data);}}
+        Present(hwnd,location);
+    }
+    // The caller disposes this view and its Graphics before disposing the DIB.
+    public Bitmap CreateCanvas()=>new(width,height,width*4,PixelFormat.Format32bppPArgb,bits);
+    public void Present(nint hwnd,System.Drawing.Point location)
+    {
         var at=new Point(location.X,location.Y);var size=new Size(width,height);var origin=new Point(0,0);var blend=new Blend{Alpha=255,Format=1};
         if(!UpdateLayeredWindow(hwnd,0,ref at,ref size,dc,ref origin,0,ref blend,2))throw new Win32Exception(Marshal.GetLastWin32Error());
     }

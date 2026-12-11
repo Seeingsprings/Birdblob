@@ -14,11 +14,19 @@ internal sealed partial class PreviewContext
     private void OpenBirdhouse(bool collection = false, string? birdId = null, bool bubbles = false)
     {
         var requestedPage = collection ? BirdhouseView.Page.Collection : bubbles ? BirdhouseView.Page.Bubbles : BirdhouseView.Page.Residents;
-        if (measurementMode && measurementPanel != (collection ? "collection" : bubbles ? "bubble-guide" : "birdhouse")) return;
-        if (birdhouse is { } open)
+        if (measurementMode && !measurePanelCycling && measurementPanel != (collection ? "collection" : bubbles ? "bubble-guide" : "birdhouse")) return;
+        if (birdhouse is { } open && houseView is { } existing)
         {
-            if (collection || bubbles || birdId is not null) houseView?.ShowPage(requestedPage);
-            if (birdId is not null) houseView?.SelectBird(birdId);
+            if (!open.Visible)
+            {
+                if (measurementMode) ShowMeasurementForm(open, reopening: true); else open.Show();
+                RefreshBirdhouse(birdId);
+                if (existing.CurrentPage == requestedPage) ChangeHousePage();
+                else existing.ShowPage(requestedPage);
+                return;
+            }
+            if (collection || bubbles || birdId is not null) existing.ShowPage(requestedPage);
+            if (birdId is not null) existing.SelectBird(birdId);
             if (open.WindowState == FormWindowState.Minimized) open.WindowState = FormWindowState.Normal;
             open.Activate();
             return;
@@ -48,16 +56,36 @@ internal sealed partial class PreviewContext
         view.SelectionChanged += RefreshGiftButtons;
         view.PageChanged += ChangeHousePage;
         view.ActionRequested += UseResidentAction;
+        panel.FormClosing += (_, e) =>
+        {
+            if (exiting || e.CloseReason != CloseReason.UserClosing) return;
+            e.Cancel = true;
+            desktopMenu.Close();
+            treasurePanel?.SetActive(false);
+            panel.Hide();
+            if (ReferenceEquals(measurementForm, panel)) measurementForm = null;
+        };
         panel.FormClosed += (_, _) =>
         {
             desktopMenu.Close();
-            birdhouse = null; houseView = null; treasurePanel = null; bubblePanel = null;
+            ForgetBirdhouse();
         };
         RefreshBirdhouse(birdId);
         view.ShowPage(requestedPage);
         if (measurementMode) ShowMeasurementForm(panel); else panel.Show();
         RefreshGiftButtons();
     }
+
+    private void DiscardBirdhouse()
+    {
+        if (birdhouse is not { } panel) return;
+        desktopMenu.Close();
+        if (ReferenceEquals(measurementForm, panel)) measurementForm = null;
+        ForgetBirdhouse();
+        panel.Dispose();
+    }
+
+    private void ForgetBirdhouse() => (birdhouse, houseView, treasurePanel, bubblePanel) = (null, null, null, null);
 
     private void ChangeHousePage()
     {

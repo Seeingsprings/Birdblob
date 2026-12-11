@@ -31,6 +31,7 @@ public static class BirdblobPreviewProcessMemory
     [DllImport("kernel32.dll", ExactSpelling = true)] private static extern bool Process32NextW(IntPtr handle, ref ProcessEntry entry);
     [DllImport("psapi.dll", SetLastError = true)] private static extern bool QueryWorkingSet(IntPtr handle, IntPtr buffer, int size);
     [DllImport("psapi.dll", SetLastError = true)] private static extern bool GetProcessMemoryInfo(IntPtr handle, ref Counters counters, uint size);
+    [DllImport("user32.dll")] private static extern uint GetGuiResources(IntPtr handle, uint flags);
 
     public static Dictionary<int, int> Parents()
     {
@@ -67,7 +68,8 @@ public static class BirdblobPreviewProcessMemory
                         if (count < 0 || count > (capacity - 8) / 8) throw new InvalidOperationException("Invalid working-set count.");
                         long pages = 0;
                         for (var i = 0; i < count; i++) if ((Marshal.ReadInt64(buffer, 8 + i * 8) & 256) == 0) pages++;
-                        return new[] { pages * Environment.SystemPageSize, (long)counters.Working.ToUInt64(), (long)counters.Private.ToUInt64() };
+                        return new[] { pages * Environment.SystemPageSize, (long)counters.Working.ToUInt64(),
+                            (long)counters.Private.ToUInt64(), (long)GetGuiResources(handle, 0), GetGuiResources(handle, 1) };
                     }
                     var error = Marshal.GetLastWin32Error();
                     if (error != 24 && error != 122) throw new Win32Exception(error);

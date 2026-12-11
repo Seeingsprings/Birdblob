@@ -192,7 +192,7 @@ internal sealed partial class PreviewContext
         if (redraw)
         {
             foreach (var bird in birds) bird.Motion.PlaceForDisplayChange();
-            birdhouse?.Close();
+            DiscardBirdhouse();
         }
         if (DisplayTarget.From(newScreen) != display) ChangeDisplay(newScreen);
         else if (redraw) RebuildWindows();

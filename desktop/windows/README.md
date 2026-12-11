@@ -105,6 +105,7 @@ try {
 ./desktop/windows/publish-preview.ps1 -OutputDirectory output/native-local
 ./desktop/windows/measure-preview.ps1 -Run companion-frequent -Executable output/native-local/Birdblob.NativePreview.exe -BirdCounts 6 -Warmup 20 -Seconds 320 -FrequentDrops
 ./desktop/windows/measure-full.ps1 -Run candidate-full -Executable output/native-local/Birdblob.NativePreview.exe -IncludeBubbleGuide
+./desktop/windows/measure-preview.ps1 -Run panel-cycle -Executable output/native-local/Birdblob.NativePreview.exe -BirdCounts 6 -Warmup 8 -Seconds 132 -CyclePanels
 ```
 
 要双击测试功能并使用独立存档，可构建本地版：

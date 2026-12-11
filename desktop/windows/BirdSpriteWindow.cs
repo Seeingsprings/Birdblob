@@ -89,9 +89,9 @@ internal sealed class BirdSpriteWindow : Form
         AccessibleName = name;
         ClientSize = new(motion.Scale * 96, motion.Scale * 96);
         Location = SpriteLocation();
-        canvas = new Bitmap(ClientSize.Width, ClientSize.Height, PixelFormat.Format32bppPArgb);
+        surface = new LayeredSurface(ClientSize.Width, ClientSize.Height);
+        canvas = surface.CreateCanvas();
         graphics = Graphics.FromImage(canvas);
-        surface = new LayeredSurface(canvas.Width, canvas.Height);
 
         MouseDown += (_, e) =>
         {
@@ -350,7 +350,7 @@ internal sealed class BirdSpriteWindow : Form
                 graphics.FillRectangle(rose, x + 2 * unit, y + 3 * unit, unit, unit);
             }
         }
-        surface.Present(Handle, canvas, location, dirty);
+        surface.Present(Handle, location);
         (presentedAt, painted) = (location, key);
         if (PetMode) UpdatePetCursor(Cursor.Position);
         Presents++;
@@ -395,9 +395,9 @@ internal sealed class BirdSpriteWindow : Form
         {
             disposed = true;
             FinishGesture(true);
-            surface.Dispose();
             graphics.Dispose();
             canvas.Dispose();
+            surface.Dispose();
             CloseBubble();
             callNote?.Dispose(); callNote = null;
         }

@@ -41,6 +41,9 @@ internal sealed partial class PreviewContext : ApplicationContext
     private readonly bool narrowVisual;
     private readonly int visualSettingsSection;
     private readonly string measurementPanel = "desktop";
+    private readonly bool measurePanelCycling;
+    private int measurementCycles;
+    private double nextMeasurementCycle = 3;
     private bool measurementPanelOpened;
     private volatile bool displayChanged;
     private bool hidden, rebuilding, exiting;
@@ -81,6 +84,7 @@ internal sealed partial class PreviewContext : ApplicationContext
         };
         exitAfter = (diagnostics is not null || Program.LocalPreview) && int.TryParse(Argument(args, "exit-after"), out var limit) ? limit : 0;
         measurementMode = diagnostics is not null && args.Contains("--measure-memory");
+        measurePanelCycling = measurementMode && args.Contains("--measure-panel-cycling");
         visualCheck = measurementMode && args.Contains("--visual-check");
         narrowVisual = visualCheck && args.Contains("--narrow-ui");
         if (visualCheck && int.TryParse(Argument(args, "settings-section"), out var section)) visualSettingsSection = section;
@@ -236,7 +240,7 @@ internal sealed partial class PreviewContext : ApplicationContext
         bubbleProgress = new(data);
         affectionAgainAt.Clear();
         recentUnlocks.Clear();
-        birdhouse?.Close();
+        DiscardBirdhouse();
         items.Reset();
         ambient.Clear();
         company = new();
@@ -516,6 +520,19 @@ internal sealed partial class PreviewContext : ApplicationContext
     {
         var now = clock.Elapsed.TotalSeconds;
         if (exitAfter > 0 && now >= exitAfter) { ExitThread(); return; }
+        if (measurePanelCycling && measurementCycles < 20 && now >= nextMeasurementCycle)
+        {
+            if (birdhouse is not { Visible: true })
+                ShowBirdhouse();
+            else if (houseView!.CurrentPage == BirdhouseView.Page.Residents)
+                houseView.ShowPage(BirdhouseView.Page.Bubbles);
+            else
+            {
+                birdhouse.Close();
+                measurementCycles++;
+            }
+            nextMeasurementCycle = now + 2;
+        }
         if (!measurementPanelOpened && measurementPanel != "desktop")
         {
             measurementPanelOpened = true;
@@ -590,6 +607,7 @@ internal sealed partial class PreviewContext : ApplicationContext
             automaticFoodDrops = items.AutomaticFoodDrops, automaticShinyDrops = items.AutomaticShinyDrops,
             giftCount = items.Gifts.Count, collectionCount = Collection.Count, collectionSlots = ItemCatalog.Shared.Treasures.Length,
             collectionVisible = treasurePanel?.Visible == true,
+            panelCycles = measurementCycles, cyclingPanelOpen = measurePanelCycling && birdhouse?.Visible == true,
             panel = measurementPanel, panelVisible = measurementPanel switch
             {
                 "settings" => settingsVisible && measurementForm?.Visible == true, "birdhouse" => birdhouse?.Visible == true,

@@ -228,6 +228,17 @@ internal sealed partial class PreviewContext
                 !FindButton(collection, "Show Crow again").Enabled, "Existing collection is readable in Birdhouse without a live crow");
             check(new BubbleProgress(store.Load()).Count("crow") == 2, "Removing all birds leaves shared bubble progress in the main save.");
 
+            var house = context.birdhouse!;
+            house.Close();
+            check(!house.IsDisposed && !house.Visible && context.treasurePanel?.Visible == false,
+                "Closing the Birdhouse hides the window and suspends its panels.");
+            context.ShowBirdhouse();
+            check(ReferenceEquals(context.birdhouse, house) && house.Visible && view.CurrentPage == BirdhouseView.Page.Residents,
+                "Reopening reuses the window and shows the resident page.");
+            context.OpenBirdhouse(bubbles: true);
+            check(ReferenceEquals(context.bubblePanel, guide) && lineList.FindString(replayText) >= 0,
+                "The reused guide restores unlocked replay rows.");
+
             InDialog(context.ShowSettings, "Birdblob settings", dialog =>
             {
                 Descendants(dialog).OfType<CheckBox>().Single(x => x.Text == "Show speech bubbles").Checked = false;
