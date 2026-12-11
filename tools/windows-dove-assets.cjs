@@ -92,38 +92,41 @@ module.exports = async function buildDove({root, sharp, W, H, blank, clone, hex,
     if (key !== ' ') set(base, 26 + x, 49 + y, colors[parseInt(key, 16)]);
   }));
 
-  // Move the original eye when the dove looks around; preserve its four-pixel width.
+  // Keep the expression on its own pixel grid so body motion cannot resize it.
   const eyeLeft = 58, eyeTop = 56;
   const eyePixels = [];
+  const faceBase = clone(base);
   for (let y = eyeTop; y < eyeTop + 4; y++) for (let x = eyeLeft; x < eyeLeft + 4; x++) {
     const color = pixel(base, x, y);
-    if (eyeColors.some(eyeColor => color.equals(eyeColor))) eyePixels.push([x, y, color]);
+    if (eyeColors.some(eyeColor => color.equals(eyeColor))) {
+      eyePixels.push([x - eyeLeft, y - eyeTop, color]);
+      set(faceBase, x, y, face);
+    }
   }
 
-  function eyed(lid = 'open', bill = 0, glance = 0) {
-    const dst = clone(base);
-    if (lid !== 'open' || glance) {
-      for (const [x, y] of eyePixels) set(dst, x, y, face);
-      if (lid === 'open') {
-        for (const [x, y, color] of eyePixels) set(dst, x + glance, y, color);
-      } else {
-        const arc = lid === 'closed' ? [2, 3, 3, 2] : [2, 1, 1, 2];
-        arc.forEach((y, x) => set(dst, eyeLeft + x, eyeTop + y, ink));
-        if (lid === 'soft') {
-          set(dst, eyeLeft + 1, eyeTop + 2, ink);
-          set(dst, eyeLeft + 2, eyeTop + 2, ink);
-        }
-        if (lid === 'happy') {
-          set(dst, eyeLeft + 2, eyeTop + 4, cheek);
-          set(dst, eyeLeft + 3, eyeTop + 4, cheek);
-        }
-      }
+  function drawEye(dst, lid, left, top) {
+    if (lid === 'open') {
+      for (const [x, y, color] of eyePixels) set(dst, left + x, top + y, color);
+      return;
     }
-    if (bill) {
-      line(dst, 64, 61, 69, 61, ink);
-      line(dst, 65, 62, 69-bill, 62+bill, ink);
-      line(dst, 65, 62, 68-bill, 61+bill, foot);
+    const arc = lid === 'closed' ? [2, 3, 3, 2] : [2, 1, 1, 2];
+    arc.forEach((y, x) => set(dst, left + x, top + y, ink));
+    if (lid === 'soft') {
+      set(dst, left + 1, top + 2, ink);
+      set(dst, left + 2, top + 2, ink);
     }
+    if (lid === 'happy') {
+      set(dst, left + 2, top + 4, cheek);
+      set(dst, left + 3, top + 4, cheek);
+    }
+  }
+
+  function drawFace(bill) {
+    if (!bill) return faceBase;
+    const dst = clone(faceBase);
+    line(dst, 64, 61, 69, 61, ink);
+    line(dst, 65, 62, 69-bill, 62+bill, ink);
+    line(dst, 65, 62, 68-bill, 61+bill, foot);
     return dst;
   }
 
@@ -152,12 +155,13 @@ module.exports = async function buildDove({root, sharp, W, H, blank, clone, hex,
 
   function body({bend = 0, tilt = 0, nod = 0, stretch = 0, dx = 0, dy = 0,
     step = [0,0,0,0], lid = 'open', bill = 0, glance = 0, wingbeat = null} = {}) {
-    const dst = blank(), src = eyed(lid, bill, glance);
+    const dst = blank(), src = drawFace(bill);
+    const upperAt = y => Math.max(0, Math.min(1, (83 + dy - y) / 31));
+    const frontAt = x => Math.max(0, Math.min(1, (x - 43) / 18));
     if (wingbeat !== null && wingbeat < 3)
       drawWing(dst, 53, 55+dy, 78-wingbeat*10, .48, .45, true);
     for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
-      const upper = Math.max(0, Math.min(1, (83 + dy - y) / 31));
-      const front = Math.max(0, Math.min(1, (x - 43) / 18));
+      const upper = upperAt(y), front = frontAt(x);
       const sx = Math.round(52 + (x - 52 - dx - (tilt + nod * front) * upper) / (1 + stretch * upper));
       const sy = Math.round(y - dy - (bend + nod * front) * upper);
       if (sx >= 0 && sx < W && sy >= 0 && sy < H) {
@@ -165,6 +169,16 @@ module.exports = async function buildDove({root, sharp, W, H, blank, clone, hex,
         if (color[3]) set(dst, x, y, color);
       }
     }
+    // Follow the deformed head with the eye center, then draw the eye at its
+    // original size. Sampling it with the body duplicates or drops pixels.
+    const u = eyeLeft + glance + 1.5, v = eyeTop + 1.5;
+    let eyeX = u + dx, eyeY = v + dy;
+    for (let i = 0; i < 6; i++) {
+      const upper = upperAt(eyeY), front = frontAt(eyeX);
+      eyeX = 52 + dx + (tilt + nod * front) * upper + (u - 52) * (1 + stretch * upper);
+      eyeY = v + dy + (bend + nod * front) * upper;
+    }
+    drawEye(dst, lid, Math.round(eyeX - 1.5), Math.round(eyeY - 1.5));
     if (wingbeat !== null) {
       // Hinge the near wing below the speckled collar. Foreshorten the ends of
       // the stroke so the fan curls back without changing the head or feet.
@@ -184,7 +198,8 @@ module.exports = async function buildDove({root, sharp, W, H, blank, clone, hex,
   function peck(depth) {
     if (!depth) return neutral;
     const dst = clone(neutral);
-    const src = eyed(depth >= 8 ? 'closed' : 'open', depth >= 8 ? 1 : 0);
+    const src = clone(drawFace(depth >= 8 ? 1 : 0));
+    drawEye(src, depth >= 8 ? 'closed' : 'open', eyeLeft, eyeTop);
     const headBottom = 61, join = 76;
     for (let x = 0; x < W; x++) {
       // Translate the head without resampling its one-pixel outline. Blend
