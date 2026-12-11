@@ -39,6 +39,11 @@ internal sealed partial class PreviewContext
         panel.Controls.Add(view);
         view.AddRequested += button => ShowHouseMenu(button, InviteChoices(InviteToHouse));
         view.FlockRequested += button => ShowHouseMenu(button, FlockActions());
+        view.ManageRequested += button =>
+        {
+            if (view.Selected is { } selected && birds.Find(b => b.Motion.Id == selected.Id) is { } bird)
+                ShowHouseMenu(button, ResidentActions.Management.Select(spec => ResidentChoice(bird, spec)).ToArray(), bird);
+        };
         view.RecallRequested += RecallAll;
         view.SelectionChanged += RefreshGiftButtons;
         view.PageChanged += ChangeHousePage;

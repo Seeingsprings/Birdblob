@@ -39,14 +39,14 @@ internal sealed partial class PreviewContext
                 Descendants(view).OfType<ComboBox>().Any(x => x.Visible && x.SelectedIndex == 1),
                 "The narrow picker and the bird context shortcut select the exact resident");
             var walk = FindButton(view, "Walk");
-            var removeButton = FindButton(view, "Remove this bird");
-            check(walk.Visible && removeButton.Visible && walk.Parent!.ClientRectangle.Contains(walk.Bounds) &&
-                removeButton.Parent!.ClientRectangle.Contains(removeButton.Bounds) && walk.Top < removeButton.Top &&
+            var manage = FindButton(view, "Manage ▾");
+            check(walk.Visible && manage.Visible && walk.Parent!.ClientRectangle.Contains(walk.Bounds) &&
+                manage.Parent!.ClientRectangle.Contains(manage.Bounds) && walk.Top < manage.Top &&
                 walk.Parent.Parent is Panel { AutoScroll: true } scroll && scroll.AutoScrollMinSize.Height > scroll.ClientSize.Height &&
-                !Descendants(view).Any(c => c.Text == "More ▾"), "Birdhouse exposes interaction, movement and management on one narrow scrollable page.");
+                !Descendants(view).Any(c => c.Text == "Remove this bird"), "Narrow Birdhouse keeps frequent actions visible and groups management.");
             Capture(context.birdhouse, "birdhouse-narrow.png");
             var actionScroll = (Panel)walk.Parent!.Parent!;
-            actionScroll.ScrollControlIntoView(removeButton);
+            actionScroll.ScrollControlIntoView(manage);
             Capture(context.birdhouse, "birdhouse-actions.png");
             var menu = context.BirdMenu(second);
             check(first.Motion.Species == second.Motion.Species &&
@@ -57,7 +57,7 @@ internal sealed partial class PreviewContext
                 menu.Skip(1).Take(3).Select(x => x.Text).SequenceEqual(["Feed", "Pet", "Call"]) &&
                 menu.Any(x => x.Text == "Walk" && x.Run is not null && x.Children is null),
                 "Right-click identifies the exact resident and exposes actions at the top level.");
-            InDialog(() => FindButton(view, "Rename…").PerformClick(), "Rename", dialog =>
+            InDialog(() => FindItem(ResidentActions.Management.Select(spec => context.ResidentChoice(second, spec)).ToArray(), "Rename…").Run!(), "Rename", dialog =>
             {
                 var input = Descendants(dialog).OfType<TextBox>().Single();
                 check(input.Text == "" && input.PlaceholderText == "Inky", "The rename dialog offers this bird’s localized default.");

@@ -30,9 +30,9 @@ internal sealed partial class PreviewContext
               "左鍵輕點打招呼，按住就能拖動。快點三下可以摸摸；點到第六下，小鳥會在原地俏皮地回一句。小黑和小鷗都愛薯條：在「餵食」裡拿一根，拖給牠們追，看誰先搶到。",
               "Click to say hello or hold to drag. Three quick taps pet a bird; on the sixth it stays put and makes a playful remark. Crow and Gull love fries: pick one up under Feed and let them race for it."));
         Card(T("把亮晶晶和听过的话留下", "把亮晶晶和聽過的話留下", "Keep the shinies and the things they say"),
-            T("小黑捡到的宝物会放进收藏。图鉴里点一条听过的话，桌面上同种的小鸟就会再说一次；灰色条目会提示你怎么听到。",
-              "小黑撿到的寶物會放進收藏。圖鑑裡點一條聽過的話，桌面上同種的小鳥就會再說一次；灰色條目會提示你怎麼聽到。",
-              "Find Crow’s treasures on its shelf. Click a line you’ve heard to replay it with a bird of that species on your desktop. Unheard lines have hints."), links: true);
+            T("小黑捡到的宝物会放进收藏。在图鉴里点一条听过的话，小鸟就会再说一次。切到「全部台词」，也可以点还没听过的话让小鸟预演。预演不解锁台词、不加亲密度，也不改问候记录。",
+              "小黑撿到的寶物會放進收藏。在圖鑑裡點一條聽過的話，小鳥就會再說一次。切到「全部台詞」，也可以點還沒聽過的話讓小鳥預演。預演不解鎖台詞、不加親密度，也不改問候記錄。",
+              "Find Crow’s treasures on its shelf. Click a heard line to hear your bird say it again. In All lines, click an unheard line to let the bird preview it. Previews don’t unlock lines, earn affection, or change greeting history."), links: true);
         Card(T("没空回应也没关系", "沒空回應也沒關係", "Company at your pace"),
             T("小鸟偶尔会提醒你喝水、走走或放松眼睛。想听它说想做什么，可以开启「小鸟意愿」；没空回应也没关系。",
               "小鳥偶爾會提醒你喝水、走走或放鬆眼睛。想聽牠說想做什麼，可以開啟「小鳥意願」；沒空回應也沒關係。",

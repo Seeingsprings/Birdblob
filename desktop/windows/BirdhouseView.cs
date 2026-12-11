@@ -17,6 +17,7 @@ internal sealed class BirdhouseView : Panel
     private readonly Action<Graphics, string, int, int, int> drawSprite;
     private readonly Dictionary<string, (Bitmap Image, Rectangle Ink)> portraits = [];
     private readonly Font titleFont, smallFont, boldFont, metaFont;
+    private readonly ToolTip introHint = new();
     private readonly Panel stage = new(), residents = new(), rail = new(), detail = new(), preview = new();
     private readonly Panel detailScroll = new() { AutoScroll = true };
     private readonly ListBox roster = new()
@@ -26,7 +27,7 @@ internal sealed class BirdhouseView : Panel
     private readonly ComboBox compact = new() { DropDownStyle = ComboBoxStyle.DropDownList };
     private readonly Label title, masthead, count, railTitle, residentName, residentKind, residentRole, residentDay, emptyTitle, emptyHint;
     private readonly FolioIntro residentIntro;
-    private readonly PaperButton add, birdsView, collectionView, bubblesView, flock, recall, help;
+    private readonly PaperButton add, birdsView, collectionView, bubblesView, flock, recall, help, manage;
     private readonly (Label Title, (ResidentActionSpec Spec, PaperButton Button)[] Buttons)[] actionGroups;
     private readonly Rectangle[] actionRules = new Rectangle[3];
     private Control? collection, bubbles, guide;
@@ -35,7 +36,7 @@ internal sealed class BirdhouseView : Panel
     private int occupancy, footerY, dividerY;
     private bool arranging, syncing, hasGift;
 
-    internal event Action<Button>? AddRequested, FlockRequested;
+    internal event Action<Button>? AddRequested, FlockRequested, ManageRequested;
     internal event Action? RecallRequested, SelectionChanged, PageChanged;
     internal event Action<Resident, ResidentActionSpec, Button>? ActionRequested;
     internal Resident? Selected => selected;
@@ -80,11 +81,11 @@ internal sealed class BirdhouseView : Panel
         recall = MakeButton(t("全体召回", "全體召回", "Recall all"), PaperIcon.Recall, _ => RecallRequested?.Invoke());
         flock = MakeButton(t("全体操作 ▾", "全體操作 ▾", "Flock actions ▾"), PaperIcon.More, b => FlockRequested?.Invoke(b));
         help = MakeButton(t("相处指南", "相處指南", "Field notes"), PaperIcon.Book, _ => ShowPage(Page.Guide));
+        manage = MakeButton(t("管理 ▾", "管理 ▾", "Manage ▾"), PaperIcon.More, b => ManageRequested?.Invoke(b));
         actionGroups =
         [
             MakeGroup(t("和它互动", "和牠互動", "INTERACTIONS"), ResidentActions.Interaction),
-            MakeGroup(t("活动与落脚", "活動與落腳", "MOVEMENT & PERCHING"), ResidentActions.Movement),
-            MakeGroup(t("管理这只鸟", "管理這隻鳥", "MANAGE THIS BIRD"), ResidentActions.Management)
+            MakeGroup(t("活动与落脚", "活動與落腳", "MOVEMENT & PERCHING"), ResidentActions.Movement)
         ];
 
         stage.BackColor = residents.BackColor = detailScroll.BackColor = detail.BackColor = rail.BackColor = BackColor;
@@ -108,7 +109,7 @@ internal sealed class BirdhouseView : Panel
         compact.SelectedIndexChanged += (_, _) => SetSelection(compact.SelectedIndex);
         detailScroll.SizeChanged += (_, _) => Arrange();
 
-        detail.Controls.AddRange([preview, residentKind, residentName, residentDay, residentRole, residentIntro]);
+        detail.Controls.AddRange([preview, residentKind, residentName, residentDay, residentRole, residentIntro, manage]);
         foreach (var group in actionGroups)
         {
             detail.Controls.Add(group.Title);
@@ -201,6 +202,8 @@ internal sealed class BirdhouseView : Panel
         residentKind.AccessibleDescription = selected?.Affection == true ? t("它很喜欢你", "牠很喜歡你", "This bird likes you") : "";
         residentRole.Text = selected?.Role ?? "";
         residentIntro.Text = selected?.Intro ?? "";
+        introHint.SetToolTip(residentIntro, residentIntro.Text);
+        manage.Visible = selected is not null;
         UpdateActionVisibility();
         preview.Invalidate();
         residents.Invalidate();
@@ -390,20 +393,20 @@ internal sealed class BirdhouseView : Panel
         {
             var inset = P(12);
             var portraitWidth = P(wide && width >= P(403) ? 160 : wide ? 125 : 112);
-            var portraitHeight = P(wide ? 146 : 101);
+            var portraitHeight = P(wide ? 118 : 90);
             var bioX = inset + portraitWidth + P(wide ? 16 : 12);
             var textWidth = Math.Max(1, width - inset - P(6) - bioX);
             var roleWidth = Math.Min(textWidth, PixelPaper.TextWidth(residentRole.Text, residentRole.Font) + P(14));
             var dayHeight = selected is { CompanionDay: > 0 } ? P(20) : 0;
-            var introTop = P(wide ? 101 : 78) + dayHeight;
-            var introHeight = residentIntro.TextHeight(textWidth) + P(5);
+            var introTop = P(wide ? 86 : 72) + dayHeight;
+            var introHeight = residentIntro.Font.Height + P(5);
             var folioBottom = Math.Max(inset * 2 + portraitHeight, introTop + introHeight + inset);
             folio = new(0, 0, Math.Max(1, width - P(4)), folioBottom);
             preview.SetBounds(inset, inset, portraitWidth, folioBottom - 2 * inset);
             residentKind.SetBounds(bioX, P(wide ? 15 : 12), textWidth, P(19));
             residentName.SetBounds(bioX, P(wide ? 37 : 29), textWidth, P(26));
             residentDay.SetBounds(bioX, P(wide ? 65 : 55), textWidth, dayHeight);
-            residentRole.SetBounds(bioX, P(wide ? 70 : 55) + dayHeight, roleWidth, P(wide ? 23 : 19));
+            residentRole.SetBounds(bioX, P(wide ? 65 : 52) + dayHeight, roleWidth, P(wide ? 20 : 19));
             residentIntro.SetBounds(bioX, introTop, textWidth, Math.Max(1, Math.Min(introHeight, folioBottom - introTop - P(4))));
             var atY = folioBottom + P(10);
             for (var i = 0; i < actionGroups.Length; i++)
@@ -425,7 +428,8 @@ internal sealed class BirdhouseView : Panel
                 }
                 atY += P(43);
             }
-            return atY;
+            manage.SetBounds(0, atY, manage.DesignWidth(), P(31));
+            return atY + P(39);
         }
     }
 
@@ -491,13 +495,8 @@ internal sealed class BirdhouseView : Panel
 
     private sealed class FolioIntro : Label
     {
-        private const TextFormatFlags Wrap = TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding;
-
-        internal int TextHeight(int width) =>
-            TextRenderer.MeasureText(Text, Font, new Size(Math.Max(1, width), int.MaxValue), Wrap).Height;
-
         protected override void OnPaint(PaintEventArgs e) =>
-            TextRenderer.DrawText(e.Graphics, Text, Font, ClientRectangle, ForeColor, Wrap);
+            TextRenderer.DrawText(e.Graphics, Text, Font, ClientRectangle, ForeColor, PixelPaper.OneLine);
     }
 
     private void PaintPreview(object? sender, PaintEventArgs e)
@@ -570,6 +569,7 @@ internal sealed class BirdhouseView : Panel
     {
         base.Dispose(disposing);
         if (!disposing) return;
+        introHint.Dispose();
         titleFont.Dispose(); smallFont.Dispose(); boldFont.Dispose(); metaFont.Dispose();
         foreach (var portrait in portraits.Values) portrait.Image.Dispose();
         portraits.Clear();
