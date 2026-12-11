@@ -4,7 +4,7 @@ internal sealed partial class PreviewContext
 {
     private const string TrickSpeech = "bird-trick";
     private readonly Dictionary<BirdMotion, (string State, string Key)> motionDialogue = [];
-    private double nextAmbientSpeechAt, nextDanceAt, nextRoachAt;
+    private double nextAmbientSpeechAt, nextDanceAt;
     private string? lastAmbientSpeaker;
     private BubbleFrequency? previousBubbleFrequency;
 
@@ -82,26 +82,16 @@ internal sealed partial class PreviewContext
     private void AdvanceTricks(bool available)
     {
         SyncAmbientSpeech();
-        if (nextRoachAt == 0) nextRoachAt = activeTime + AmbientBubbles.Delay(BubbleFrequency.Normal, itemRandom, dance: true);
-        if (!available || LocalNow().Hour is < 7 or >= 19 || !QuietForFlock() ||
+        if (!available || !DanceDue || !QuietForFlock() ||
             birds.Any(b => b.Motion.UserAction)) return;
-        if (!DanceDue && activeTime < nextRoachAt) return;
         var candidates = birds.Where(CanDoTrick).ToArray();
-        if (DanceDue && candidates.Length > 0)
+        if (candidates.Length == 0) return;
+        var bird = candidates[itemRandom.Next(candidates.Length)];
+        if (bird.Speak(SixSevenLine(), BirdTricks.DanceDuration, priority: 1, channel: TrickSpeech))
         {
-            var bird = candidates[itemRandom.Next(candidates.Length)];
-            if (bird.Speak(SixSevenLine(), BirdTricks.DanceDuration, priority: 1, channel: TrickSpeech))
-            {
-                bird.Motion.Start(BirdTricks.SixSeven);
-                nextDanceAt = activeTime + AmbientBubbles.Delay(AmbientBubbles.Read(Settings), itemRandom, dance: true);
-                return;
-            }
+            bird.Motion.Start(BirdTricks.SixSeven);
+            nextDanceAt = activeTime + AmbientBubbles.Delay(AmbientBubbles.Read(Settings), itemRandom, dance: true);
         }
-        if (activeTime < nextRoachAt || candidates.FirstOrDefault(b => b.Motion.Species == "heron" && b.Motion.Roaming == "desktop") is not { } heron) return;
-        const string cue = "roach_start";
-        TryAmbientSpeech(heron.Motion, cue, channel: TrickSpeech);
-        heron.Motion.Start(BirdTricks.Roach);
-        nextRoachAt = activeTime + AmbientBubbles.Delay(BubbleFrequency.Normal, itemRandom, dance: true);
     }
 
     private string SixSevenLine() => T("67！", "67!");

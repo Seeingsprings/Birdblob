@@ -209,7 +209,7 @@ internal sealed class BirdMotion
     public void Start(string action, bool automaticCall = false, bool user = false)
     {
         if (BirdTricks.Is(action) && !BirdTricks.CanPerform(Species, action)) return;
-        if (action == BirdTricks.Roach && ((!user && Roaming != "desktop") ||
+        if (action == BirdTricks.Roach && (!user ||
             !CanFitRoach(roachFootprints.Up) || !CanFitRoach(roachFootprints.Down))) return;
         if (roachPerch is not null) CancelTrick();
         CancelSparrowStartle();

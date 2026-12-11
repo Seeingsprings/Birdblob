@@ -242,7 +242,7 @@ internal sealed partial class PreviewContext : ApplicationContext
         company = new();
         dialogueHistory.Clear(); clickBursts.Clear(); delayed.Clear(); sparrowReplies.Clear();
         clickReplies.Clear();
-        motionDialogue.Clear(); lastAmbientSpeaker = null; previousBubbleFrequency = null; nextRoachAt = 0;
+        motionDialogue.Clear(); lastAmbientSpeaker = null; previousBubbleFrequency = null;
         returnPending = false;
         userQuietUntil = activeTime;
         nextWelcomeCheck = activeTime + 1;

@@ -310,28 +310,28 @@ internal sealed partial class PreviewContext
                 check(context.birds.Single(b => b.Speaking) != firstSpeaker, "The next flock slot can go to another available bird.");
                 foreach (var bird in context.birds) bird.ClearSpeech();
                 context.Settings[AmbientBubbles.Setting] = "off";
-                context.nextRoachAt = context.activeTime - 1;
                 context.localClock = () => thursday.Date.AddHours(19);
                 context.AdvanceTricks(available: true);
                 check(!heron.Motion.TrickInProgress, "Automatic tricks don't start at 19:00.");
                 context.localClock = () => thursday;
-                foreach (var roam in new[] { "nearby", "bottom" })
+                foreach (var roam in new[] { "nearby", "bottom", "desktop" })
                 {
                     heron.Motion.ChangeRoaming(roam);
                     heron.Motion.Start("idle");
+                    heron.Motion.Start(BirdTricks.Roach);
+                    context.activeTime += 1800;
                     context.AdvanceTricks(available: true);
                     check(!heron.Motion.TrickInProgress, $"Automatic corner runs do not start in {roam} mode.");
                 }
-                heron.Motion.ChangeRoaming("desktop");
-                heron.Motion.Start("idle");
-                context.AdvanceTricks(available: true);
                 context.AdvanceRoutineSpeech(available: true);
-                check(!crow.Motion.TrickInProgress && heron.Motion.State == BirdTricks.Roach && !heron.Speaking &&
+                check(!crow.Motion.TrickInProgress && !heron.Motion.TrickInProgress && !heron.Speaking &&
                     double.IsPositiveInfinity(context.nextDanceAt) && double.IsPositiveInfinity(context.nextAmbientSpeechAt),
-                    "Off silences ambient speech and 67, but the desktop heron can still occasionally run to a corner.");
+                    "Off silences ambient speech and 67; the desktop heron does not run without a command.");
+                cockroach.Run!();
+                check(heron.Motion.State == BirdTricks.Roach && heron.Speaking, "The menu still runs and speaks when automatic bubbles are off.");
                 context.HideBirds();
                 check(context.motions.All(m => !m.TrickInProgress) && context.birds.All(b => !b.Speaking),
-                    "Hiding stops an unfinished automatic performance.");
+                    "Hiding stops an unfinished manual performance.");
 
                 void TapPet(BirdSpriteWindow bird, string title) => context.BirdMenu(bird).Single(c => c.Text == title).Run!();
                 void SendAt(uint message, nint button, Point point) => SendMouse(heron, message, button, heron.PointToClient(point));

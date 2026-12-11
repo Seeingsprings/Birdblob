@@ -33,7 +33,7 @@ const hints: Record<string,Localized> = {
  scritches:['右键选择「摸摸」，在小鸟身上轻点或按住左键。','右鍵選擇「摸摸」，在小鳥身上輕點或按住左鍵。','Choose Pet from the bird’s menu, then click or hold the left button over it.'],
  scritches_content:['在「摸摸」模式里按住小鸟 3 秒，留在鸟身上等它说完。','在「摸摸」模式裡按住小鳥 3 秒，留在鳥身上等牠說完。','In Scritches mode, hold over the bird for 3 seconds. Stay on the bird until it finishes speaking.'],
  pet_request:['摸过小鸟后松开左键、移开鼠标，等刚摸过的那只跟过来。','摸過小鳥後鬆開左鍵、移開滑鼠，等剛摸過的那隻跟過來。','Pet the bird, release the left button, then move the pointer away and wait for that bird to catch up.'],
- roach_start:['右键夜师傅，选「蟑螂」看它冲到桌角；白天空闲时，它也可能自己来一趟。','右鍵夜師傅，選「蟑螂」看牠衝到桌角；白天空閒時，牠也可能自己來一趟。','Right-click Master Heron and choose Cockroach to send it dashing into a corner. It may also scuttle on its own during the day.'],
+ roach_start:['右键夜师傅，选「蟑螂」看它冲到桌角。','右鍵夜師傅，選「蟑螂」看牠衝到桌角。','Right-click Master Heron and choose Cockroach to send it dashing into a corner.'],
  drag:['按住左键，把小鸟拖起来。','按住左鍵，把小鳥拖起來。','Pick up the bird with the left mouse button.'],
  drop:['拖起小鸟后松手，等它落脚。','拖起小鳥後放手，等牠落腳。','Let the bird land after a drag.'],
  walk:['在小鸟的右键菜单选择「走走」。','在小鳥的右鍵選單選擇「走走」。','Choose Walk in the bird’s menu.'],
