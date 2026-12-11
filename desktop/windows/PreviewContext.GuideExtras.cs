@@ -24,5 +24,7 @@ internal sealed partial class PreviewContext
             yield return new("special/thursday-milestone", "星期四相伴纪念日",
                 WeekdayLine(species, DayOfWeek.Thursday, 7), "company", Sample: true);
         yield return new("special/67", "67", SixSevenLine(), "habits", Shared: true);
+        yield return new("special/intro", T("初见提示", "First interaction tip"), TipLine(false), "everyday", Shared: true);
+        yield return new("special/pet-tip", T("摸摸提示", "Scritches tip"), TipLine(true), "pet", Shared: true);
     }
 }

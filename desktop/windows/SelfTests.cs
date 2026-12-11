@@ -149,6 +149,7 @@ internal static class SelfTests
         PreviewContext.TestSparrow(output, Check);
         PreviewContext.TestCallNotes(output, Check);
         PreviewContext.TestPlayfulActions(output, Check);
+        PreviewContext.TestCompanionPolish(output, Check);
         PreviewContext.TestShineStory(output, Check);
         PreviewContext.TestContextGreetings(output, Check);
         PreviewContext.TestPointerAvoidance(output, Check);

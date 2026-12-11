@@ -291,6 +291,7 @@ internal sealed partial class PreviewContext : ApplicationContext
         var motion = new BirdMotion(profile, display, scale, new((index + 1f) / (Profiles.Count + 1), 1), random,
             sprites.RoachFootprints);
         if (previouslyParked is not null) motion.RestoreRoachParking(previouslyParked);
+        if (focusMode) motion.SetFocused(true, remember: false);
         ConfigureMotion(motion);
         var bird = new BirdSpriteWindow(motion, sprites, BirdName(motion),
             SaveFile.Read(Settings, "bubbles", true), SaveFile.Read(Settings, "alwaysOnTop", true), measurementMode,
@@ -461,7 +462,7 @@ internal sealed partial class PreviewContext : ApplicationContext
             // Let the final sound finish naturally.
             cooBird = null; coo = null;
         }
-        if (activeTime < nextAmbient) return;
+        if (focusMode || activeTime < nextAmbient) return;
         nextAmbient = activeTime + .25;
         if (!SaveFile.Read(Settings, "autoCalls", true) || birds.Any(b => b.Motion.TrickInProgress)) return;
         var id = ambient.Advance(activeTime, birds.Select(b => b.Motion.Id), id =>
@@ -536,8 +537,8 @@ internal sealed partial class PreviewContext : ApplicationContext
             carry += Math.Clamp(now - last, 0, .1);
             var steps = Math.Min(3, (int)(carry * 30));
             carry -= steps / 30d;
-            var food = AmbientDrops.Read(Settings, shiny: false);
-            var shiny = AmbientDrops.Read(Settings, shiny: true);
+            var food = focusMode ? DropFrequency.Off : AmbientDrops.Read(Settings, shiny: false);
+            var shiny = focusMode ? DropFrequency.Off : AmbientDrops.Read(Settings, shiny: true);
             // Outside the bird, only read the pointer; never take capture for a chase.
             var avoidPointer = steps > 0 && PointerAvoidanceEnabled;
             var pointer = steps > 0 && (petMode || avoidPointer) ? Cursor.Position : (Point?)null;

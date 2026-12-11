@@ -18,7 +18,7 @@ internal sealed partial class PreviewContext
     }
 
     private bool QuietForFlock(BirdSpriteWindow? cooing = null) =>
-        !hidden && !measurementMode && !returnPending && activeTime >= Math.Max(userQuietUntil, welcomeQuietUntil) &&
+        !hidden && !measurementMode && !focusMode && !returnPending && activeTime >= Math.Max(userQuietUntil, welcomeQuietUntil) &&
         !settingsVisible && !desktopMenu.IsOpen && birdhouse?.Visible != true &&
         items.Lure is null && (cooBird is null || cooBird == cooing) &&
         !birds.Any(b => b.GestureInProgress || b.Speaking || b.Motion.TrickInProgress || b.Motion.State == "call");

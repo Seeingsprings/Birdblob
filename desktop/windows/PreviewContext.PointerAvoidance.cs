@@ -12,7 +12,7 @@ internal sealed partial class PreviewContext
     ];
 
     private bool PointerAvoidanceEnabled =>
-        !measurementMode && !hidden && !petMode && !desktopMenu.IsOpen && !settingsVisible &&
+        !measurementMode && !hidden && !petMode && !focusMode && !desktopMenu.IsOpen && !settingsVisible &&
         birdhouse?.Visible != true && items.Lure is null && SaveFile.Read(Settings, AvoidPointerKey, false);
 
     private void AdvancePointerAvoidance(Point? pointer)

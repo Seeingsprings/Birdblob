@@ -25,7 +25,8 @@ internal sealed class BirdMotion
     public JsonObject Profile { get; }
     public string Id => SaveFile.Read(Profile, "id", "");
     public string Species => SaveFile.Read(Profile, "species", "crow");
-    public string Roaming => SaveFile.Read(Profile, "roaming", "nearby");
+    public string Roaming => Focused ? "bottom" : SaveFile.Read(Profile, "roaming", "nearby");
+    internal bool Focused { get; private set; }
     public Rectangle Area { get; }
     public float Dpi { get; }
     public int Scale { get; }
@@ -127,11 +128,36 @@ internal sealed class BirdMotion
 
     public void Remember()
     {
+        BirdNeeds.Write(Profile, Intentions);
+        if (Focused) return;
         var point = roachPerch ?? lurePerch ?? (SparrowStartled ? sparrowOrigin : Dragging ? Home :
             fall is not null || State is "fly" or "hop" or "land" ? goal : Position);
         SaveFile.SetPoint(Profile, "perch", FromScreen(point));
         SaveFile.SetPoint(Profile, "anchor", FromScreen(Home));
-        BirdNeeds.Write(Profile, Intentions);
+    }
+
+    internal void SetFocused(bool value, bool remember = true)
+    {
+        if (Focused == value) return;
+        if (value && remember) Remember();
+        Focused = value;
+        if (value) { ParkForFocus(); return; }
+        var saved = SaveFile.Point(Profile, "perch");
+        Position = Fit(ToScreen(saved ?? FromScreen(Home)));
+        if (Roaming == "bottom") Position = new(Position.X, Ground);
+        Home = Fit(ToScreen(SaveFile.Point(Profile, "anchor") ?? saved ?? FromScreen(Position)));
+        start = goal = Position;
+        pending = null; hops = 0; fall = null;
+        Set("idle", 3);
+    }
+
+    private void ParkForFocus()
+    {
+        CancelTrick();
+        RoachBottomParked = departingRoach = dragLanding = false;
+        pending = null; hops = 0; fall = null; relocate = false;
+        Position = start = goal = Fit(new(Position.X, Ground));
+        Set("idle", 3);
     }
 
     public void PlaceForDisplayChange() => Remember();
@@ -148,7 +174,7 @@ internal sealed class BirdMotion
     public void LookToward(float x) => Facing = x < Position.X ? -1 : 1;
     public void ChangeRoaming(string value)
     {
-        if (value is not ("bottom" or "nearby" or "desktop")) return;
+        if (Focused || value is not ("bottom" or "nearby" or "desktop")) return;
         CancelTrick();
         RoachBottomParked = false;
         pending = null; hops = 0;
@@ -448,7 +474,8 @@ internal sealed class BirdMotion
     public void Tick(double step, bool autonomous = true)
     {
         if (Dragging) return;
-        if (NeedsEnabled) BirdNeeds.Drift(this, step);
+        if (Focused && (State == "idle" && !Reachable(Position) || RoachBottomParked)) ParkForFocus();
+        if (NeedsEnabled && !Focused) BirdNeeds.Drift(this, step);
         if (fall is not null)
         {
             fall.Advance(step, FallStrength, FallBounce);
@@ -552,6 +579,11 @@ internal sealed class BirdMotion
 
     private void ChooseBehavior()
     {
+        if (Focused)
+        {
+            StartCore(random.Next(5) switch { 0 => "preen", 1 => "blink", _ => "idle" }, automaticCall: false, user: false);
+            return;
+        }
         if (random.NextDouble() > .2 + Activity * .8) { Set("idle", 4 + random.NextDouble() * 6); return; }
         var config = ItemCatalog.Shared.Characters[Species];
         var day = DateTime.Now.Hour is >= 7 and < 19;

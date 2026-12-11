@@ -67,6 +67,7 @@ internal sealed partial class PreviewContext
 
     private void OnSpeechPresented(BirdSpriteWindow bird, string id)
     {
+        if (RecordTip(id)) return;
         if (ContextGreetings.RecordPresented(data, id))
         {
             if (ContextGreetings.TryToken(ContextGreetings.Kind.Calendar, id, out var calendarDay) &&
@@ -248,6 +249,7 @@ internal sealed partial class PreviewContext
         foreach (var bird in birds)
         {
             if (!value && bird.InSpeechChannel(PetRequestSpeech)) bird.ClearSpeech();
+            if (!value && bird.InSpeechChannel(PetTip)) bird.ClearSpeech();
             ResetClickBurst(bird.Motion); bird.PetMode = value;
         }
     }
@@ -262,14 +264,15 @@ internal sealed partial class PreviewContext
                 delayed.Remove(id);
                 if (motions.Find(b => b.Id == id) is { } bird) Speak(bird, entry.Event);
             }
-        var canSchedule = !desktopMenu.IsOpen && items.Lure?.Held != true && activeTime >= userQuietUntil && !birds.Any(b => b.GestureInProgress);
+        var canSchedule = !focusMode && !desktopMenu.IsOpen && items.Lure?.Held != true && activeTime >= userQuietUntil && !birds.Any(b => b.GestureInProgress);
         var bubbles = SaveFile.Read(Settings, "bubbles", true);
         AdvanceWelcome(canSchedule && bubbles);
+        AdvanceTips(canSchedule);
         var companyQuiet = canSchedule && activeTime >= welcomeQuietUntil;
         if (companyQuiet && bubbles)
             foreach (var motion in motions)
                 if (bubbleProgress.Pending(motion.Species) && CompanyAvailable(motion) && SpeakAffection(motion, first: true)) break;
-        company.Advance(elapsed, activeTime, motions, SaveFile.Read(Settings, "needsEnabled", false), bubbles,
+        if (!focusMode) company.Advance(elapsed, activeTime, motions, SaveFile.Read(Settings, "needsEnabled", false), bubbles,
             b => companyQuiet && CompanyAvailable(b), SpeakForCompany, LocalNow, data,
             (species, key) => ItemCatalog.Shared.HasUnheard(species, key, id => bubbleProgress.Heard(species, id)), () => SaveCheckpoint(),
             SpeakWeekday, companyQuiet ? TryContextGreeting : null);

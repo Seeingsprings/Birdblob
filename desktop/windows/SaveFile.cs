@@ -114,7 +114,13 @@ internal sealed class SaveFile(string directory, bool sparrowPreview = false)
         return Parse(reader.ReadToEnd());
     }
 
-    public JsonObject Load() => File.Exists(Pathname) ? ReadFrom(Pathname) : Defaults(sparrowPreview);
+    public JsonObject Load()
+    {
+        if (File.Exists(Pathname)) return ReadFrom(Pathname);
+        var fresh = Defaults(sparrowPreview);
+        fresh["introTipPending"] = true;
+        return fresh;
+    }
     public JsonObject Reset(JsonObject settings) => FreshProgress(settings, sparrowPreview);
 
     private static void AtomicWrite(string destination, string contents)

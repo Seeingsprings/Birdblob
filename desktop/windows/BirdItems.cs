@@ -106,6 +106,17 @@ internal sealed class BirdItems(Random random, Func<JsonArray> collection)
             if (item.Contest is { } contest) CancelRace(item, contest);
     }
 
+    internal void SuspendAutomatic(double now)
+    {
+        Hide();
+        foreach (var item in drops.Where(d => d.Ambient).ToArray())
+        {
+            if (item.Handler is { } handler) Interrupt(handler, now, user: false);
+            drops.Remove(item);
+        }
+        foodFrequency = shinyFrequency = DropFrequency.Off;
+    }
+
     private void CancelRace(Drop item, Race race)
     {
         foreach (var runner in race.Runners.Where(r => race.Includes(r.Bird))) Release(runner.Bird, race.Lure);

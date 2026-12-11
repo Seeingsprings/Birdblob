@@ -25,6 +25,7 @@ internal sealed partial class PreviewContext
             return;
         }
         follower.CancelPetReply();
+        if (focusMode) return;
         petHandAwaySince ??= activeTime;
         if (handPressed || follower.GestureInProgress)
         {

@@ -68,7 +68,8 @@ internal sealed partial class PreviewContext
             new(T("鸟舍…", "鳥舍…", "Birdhouse…"), ShowBirdhouse, Icon: PaperIcon.House),
             Split,
             ScritchesChoice(),
-            new(T("安静模式", "安靜模式", "Quiet mode"), ToggleMute, Checked: SaveFile.Read(Settings, "muted", false), Icon: PaperIcon.Call),
+            new(T("专注模式", "Focus mode"), () => SetFocusMode(!focusMode), Checked: focusMode, Icon: PaperIcon.Perch),
+            new(T("静音", "Mute"), ToggleMute, Checked: SaveFile.Read(Settings, "muted", false), Icon: PaperIcon.Call),
             new(T("暂时隐藏", "暫時隱藏", "Hide birds"), HideBirds, Enabled: birds.Count > 0 && !hidden),
             new(T("显示器", "顯示器", "Display"), Children: Screen.AllScreens.Select((screen, i) =>
                 new MenuChoice(T($"显示器 {i + 1}", $"顯示器 {i + 1}", $"Display {i + 1}"),
@@ -133,6 +134,7 @@ internal sealed partial class PreviewContext
             ResidentAction.Crouch => Motion("crouch_down"),
             ResidentAction.Rest => Motion("sleep"),
             ResidentAction.Recall => Direct(() => Recall(bird)),
+            ResidentAction.Roam when focusMode => new(T("退出专注后可调整活动范围", "Leave Focus mode to change roaming"), Enabled: false, Icon: spec.Icon),
             ResidentAction.Roam => new(title, Children:
             [
                 Roam("bottom", T("只在底部", "只在底部", "Bottom only")),
@@ -172,7 +174,7 @@ internal sealed partial class PreviewContext
         {
             foreach (var bird in birds) SetRoaming(bird, "nearby", persist: false);
             Save();
-        }, Enabled: birds.Count > 0)
+        }, Enabled: birds.Count > 0 && !focusMode)
     ];
 
 }

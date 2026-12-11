@@ -28,6 +28,9 @@ internal sealed partial class PreviewContext
                     !SaveFile.Read(storage.Load()["profiles"]![1], "welcomePending", false) &&
                     new BubbleProgress(storage.Load()).Heard("heron", "heron/first_meeting/1"),
                     "A first meeting survives restart and keeps other timed welcomes quiet for thirty seconds.");
+                firstRun.AdvanceTips(true);
+                crow.PresentSpeech(firstRun.clock.Elapsed.TotalSeconds, []);
+                crow.ClearSpeech();
                 firstRun.Add("dove");
                 firstRun.timer.Stop();
                 AdvanceGreeting(firstRun, firstRun.birds[2]);
