@@ -164,10 +164,11 @@ internal sealed class BirdhouseView : Panel
         finally { compact.EndUpdate(); roster.EndUpdate(); syncing = false; }
 
         occupancy = entries.Count;
-        add.Enabled = occupancy < 6;
+        add.Enabled = occupancy < SaveFile.MaxBirds;
         add.AccessibleDescription = add.Enabled ? "" : t("鸟舍已满", "鳥舍已滿", "Birdhouse is full");
         recall.Enabled = occupancy > 0;
-        count.Text = t($"{occupancy} / 6 只小鸟", $"{occupancy} / 6 隻小鳥", $"{occupancy} / 6 birds");
+        count.Text = t($"{occupancy} / {SaveFile.MaxBirds} 只小鸟", $"{occupancy} / {SaveFile.MaxBirds} 隻小鳥",
+            $"{occupancy} / {SaveFile.MaxBirds} birds");
         Invalidate(capacityMarks);
         SetSelection(roster.SelectedIndex);
     }
@@ -312,8 +313,9 @@ internal sealed class BirdhouseView : Panel
             var below = right - countWidth < bubblesView.Right + P(7);
             count.SetBounds(right - countWidth, P(below ? 114 : 81), countWidth, P(below ? 21 : 31));
             count.TextAlign = ContentAlignment.MiddleRight;
-            capacityMarks = new(right - countWidth - P(61), P(below ? 119 : 91), P(54), P(10));
-            if (!below && capacityMarks.Left < bubblesView.Right + P(7)) capacityMarks = Rectangle.Empty;
+            var markWidth = P((SaveFile.MaxBirds - 1) * 9 + 6);
+            capacityMarks = new(count.Left - P(7) - markWidth, P(below ? 119 : 91), markWidth, P(10));
+            if (capacityMarks.Left < (below ? margin : bubblesView.Right + P(7))) capacityMarks = Rectangle.Empty;
             dividerY = P(below ? 138 : 113);
 
             footerY = Math.Max(P(122), Height - P(50));
@@ -447,7 +449,7 @@ internal sealed class BirdhouseView : Panel
         PixelPaper.Rule(g, P(18), footerY, Math.Max(1, Width - P(36)), px, PixelPaper.Line);
 
         if (capacityMarks.IsEmpty) return;
-        for (var i = 0; i < 6; i++)
+        for (var i = 0; i < SaveFile.MaxBirds; i++)
         {
             var dot = new Rectangle(capacityMarks.X + P(i * 9), capacityMarks.Y + P(2), P(6), P(6));
             PixelPaper.Card(g, dot, i < occupancy ? PixelPaper.DarkSage : PixelPaper.Sheet, PixelPaper.Outline, px);

@@ -10,6 +10,7 @@ internal sealed class SaveFile(string directory, bool sparrowPreview = false)
     internal bool SparrowPreview => sparrowPreview;
     public static readonly string[] Species = ["crow", "heron", "gull", "dove", "sparrow"];
     public const int NicknameMaxLength = 16;
+    internal const int MaxBirds = 10;
     private const int MaximumBytes = 1024 * 1024;
     private static readonly JsonSerializerOptions Format = new() { WriteIndented = true };
     public string Pathname => Path.Combine(directory, "birdblob-preview.v2.json");
@@ -36,9 +37,9 @@ internal sealed class SaveFile(string directory, bool sparrowPreview = false)
         if (JsonNode.Parse(json) is not JsonObject value ||
             value["version"]?.GetValue<int>() is not 2 ||
             value["settings"] is not JsonObject settings || settings["birds"] is not JsonArray birds ||
-            birds.Count > 6 || birds.Any(b => !Species.Contains(b?.GetValue<string>())) ||
+            birds.Count > MaxBirds || birds.Any(b => !Species.Contains(b?.GetValue<string>())) ||
             value["collection"] is not JsonArray)
-            throw new InvalidDataException("Expected a Birdblob v2 save with up to six known birds.");
+            throw new InvalidDataException($"Expected a Birdblob v2 save with up to {MaxBirds} known birds.");
         if (value["profiles"] is { } existing && existing is not JsonArray)
             throw new InvalidDataException("The profiles field must be an array.");
         var source = value["profiles"] as JsonArray;

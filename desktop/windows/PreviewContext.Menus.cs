@@ -88,12 +88,13 @@ internal sealed partial class PreviewContext
     }
 
     private MenuChoice AddBirdChoice() => new(
-        Profiles.Count >= 6 ? T("添加小鸟（已满 6 只）", "新增小鳥（已滿 6 隻）", "Add a bird (6 of 6)") :
-            T("添加小鸟", "新增小鳥", "Add a bird"), Children: InviteChoices(Add), Enabled: Profiles.Count < 6, Icon: PaperIcon.Add);
+        CanInvite ? T("添加小鸟", "Add a bird") :
+            T($"添加小鸟（已满 {SaveFile.MaxBirds} 只）", $"Add a bird ({SaveFile.MaxBirds} of {SaveFile.MaxBirds})"),
+        Children: InviteChoices(Add), Enabled: CanInvite, Icon: PaperIcon.Add);
 
     private MenuChoice[] InviteChoices(Action<string> invite) =>
         SaveFile.Species.Select(species => new MenuChoice(SpeciesName(species), () => invite(species),
-            Enabled: Profiles.Count < 6, Icon: PaperIcon.Bird)).ToArray();
+            Enabled: CanInvite, Icon: PaperIcon.Bird)).ToArray();
 
     private MenuChoice ScritchesChoice(bool shortLabel = false) =>
         new(shortLabel ? petMode ? T("结束摸摸", "End scritches") : T("摸摸", "Pet") : T("摸摸模式", "Scritches mode"),
@@ -162,7 +163,7 @@ internal sealed partial class PreviewContext
             {
                 var recipient = birds.Find(b => b.Motion.Species == food.Species)
                     ?? birds.Find(b => food.EdibleBy.Contains(b.Motion.Species));
-                if (recipient is null && birds.Count < 6)
+                if (recipient is null && CanInvite)
                 {
                     Add(food.Species);
                     recipient = birds.Find(b => b.Motion.Species == food.Species);
