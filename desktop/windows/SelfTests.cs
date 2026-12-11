@@ -145,6 +145,7 @@ internal static class SelfTests
         PreviewContext.TestPlayfulActions(output, Check);
         PreviewContext.TestShineStory(output, Check);
         PreviewContext.TestContextGreetings(output, Check);
+        PreviewContext.TestPointerAvoidance(output, Check);
         PreviewContext.TestNightmareMorning(output, Check);
         File.WriteAllText(Path.Combine(output, "self-test-results.json"), JsonSerializer.Serialize(new { passed = true, checks }));
     }

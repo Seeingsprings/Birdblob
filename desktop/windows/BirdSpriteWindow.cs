@@ -173,17 +173,32 @@ internal sealed class BirdSpriteWindow : Form
         if (Cursor != cursor) Cursor = cursor;
     }
 
-    internal bool OnBody(Point screen)
+    internal bool OnBody(Point screen) => NearBody(screen, 0);
+
+    internal bool NearBody(Point screen, int radius)
     {
         if (!Visible || painted is not { } pose) return false;
         var (key, frame, facing, _, _) = pose;
         var clip = sprites.Definition(Motion.Species, key);
-        var xAt = screen.X - presentedAt.X - offsetX;
-        var yAt = screen.Y - presentedAt.Y - offsetY;
-        var x = clip.X + (int)Math.Floor((double)(facing == 1 ? xAt : -xAt - 1) / Motion.Scale);
-        var y = clip.Y + (int)Math.Floor((double)yAt / Motion.Scale);
-        return (uint)x < (uint)clip.Width && (uint)y < (uint)clip.Height &&
-            sprites.Get(clip, now).GetPixel(frame * clip.Width + x, y).A >= 128;
+        var dx = screen.X - presentedAt.X - offsetX;
+        var dy = screen.Y - presentedAt.Y - offsetY;
+        var xAt = facing == 1 ? dx : -dx - 1;
+        var scale = Motion.Scale;
+        if (xAt < -clip.X * scale - radius || xAt >= (clip.Width - clip.X) * scale + radius ||
+            dy < -clip.Y * scale - radius || dy >= (clip.Height - clip.Y) * scale + radius) return false;
+        var bitmap = sprites.Get(clip, now);
+        bool Hit(int xOffset, int yOffset)
+        {
+            var x = clip.X + (int)Math.Floor((double)(xAt + xOffset) / scale);
+            var y = clip.Y + (int)Math.Floor((double)(dy + yOffset) / scale);
+            return (uint)x < (uint)clip.Width && (uint)y < (uint)clip.Height &&
+                bitmap.GetPixel(frame * clip.Width + x, y).A >= 128;
+        }
+        if (Hit(0, 0)) return true;
+        if (radius <= 0) return false;
+        var diagonal = (int)(radius * .7071);
+        return Hit(radius, 0) || Hit(-radius, 0) || Hit(0, radius) || Hit(0, -radius) ||
+            Hit(diagonal, diagonal) || Hit(diagonal, -diagonal) || Hit(-diagonal, diagonal) || Hit(-diagonal, -diagonal);
     }
 
     public bool Speak(string message, double seconds = 3, bool protect = false, int priority = 3, double minimum = 0,

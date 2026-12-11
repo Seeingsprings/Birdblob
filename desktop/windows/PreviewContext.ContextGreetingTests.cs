@@ -14,18 +14,21 @@ internal sealed partial class PreviewContext
         var termDay = At(2026, 4, 5);
         var termKey = DateOnly.FromDateTime(termDay);
         var spring = At(2026, 2, 17);
-        check(ContextGreetings.CalendarLine(spring.AddDays(-1), zh)?.Contains("除夕") == true &&
-            ContextGreetings.CalendarLine(spring, zh)?.Contains("春节") == true &&
+        check(ContextGreetings.CalendarLine(spring.AddDays(-1), zh) == ContextGreetings.CalendarPreviewLine("除夕", zh) &&
+            ContextGreetings.CalendarLine(spring, zh) == ContextGreetings.CalendarPreviewLine("春节", zh) &&
             ContextGreetings.CalendarLine(spring, en) is null, "Short lunar year end and new year are two correct days and only greet Chinese locales.");
-        check(ContextGreetings.CalendarLine(At(2009, 5, 28), zh)?.Contains("端午") == true &&
-            ContextGreetings.CalendarLine(At(2009, 6, 27), zh)?.Contains("端午") != true, "The same lunar date in a leap month does not repeat Dragon Boat Festival.");
+        check(ContextGreetings.CalendarLine(At(2009, 5, 28), zh) == ContextGreetings.CalendarPreviewLine("端午节", zh) &&
+            ContextGreetings.Calendar(At(2009, 6, 27), zh)?.Entries.Any(entry => entry.Id == "dragon-boat") != true,
+            "The same lunar date in a leap month does not repeat Dragon Boat Festival.");
         var termLine = ContextGreetings.CalendarLine(termDay, zh);
-        check(termLine is not null && termLine.Split("清明").Length == 2 && ContextGreetings.CalendarLine(termDay, en) is null,
-            "Qingming is one bubble, and English does not get the Chinese solar terms.");
+        check(termLine == "今天是清明。想起谁，就慢慢想吧，我陪你坐一会儿。" && ContextGreetings.CalendarLine(termDay, en) is null,
+            "Qingming is one quiet, icon-free bubble, and English does not get the Chinese solar terms.");
         var october = ContextGreetings.CalendarLine(At(2020, 10, 1), zh);
-        check(october?.Contains("国庆节、中秋节") == true, "Two festivals on the same day share one line.");
-        check(ContextGreetings.CalendarLine(At(2026, 12, 25), zh)?.Contains("圣诞节") == true &&
-            ContextGreetings.CalendarLine(At(2026, 12, 25), en)?.Contains("Christmas") == true &&
+        check(october?.Split('\n').SequenceEqual(new[] { "国庆节", "中秋节" }.Select(name => ContextGreetings.CalendarPreviewLine(name, zh))) == true,
+            "Two festivals on the same day preserve both full lines in one bubble.");
+        check(ContextGreetings.CalendarLine(At(2026, 12, 25), zh)?.StartsWith("🎄 圣诞节快乐！树顶") == true &&
+            ContextGreetings.CalendarLine(At(2026, 12, 25), en)?.StartsWith("🎄 Merry Christmas! That star") == true &&
+            ContextGreetings.CalendarLine(At(2026, 10, 31), en)?.StartsWith("🎃 Happy Halloween! No treats?") == true &&
             ContextGreetings.CalendarLine(At(2026, 12, 25, 23), en) is null, "Western holidays are localized and only presented during the day.");
         var expectedTerms = "小寒 大寒 立春 雨水 惊蛰 春分 清明 谷雨 立夏 小满 芒种 夏至 小暑 大暑 立秋 处暑 白露 秋分 寒露 霜降 立冬 小雪 大雪 冬至".Split(' ');
         var guide = ContextGreetings.Guide(zh).ToArray();
@@ -33,10 +36,17 @@ internal sealed partial class PreviewContext
             guide.Count(entry => entry.Zh == "清明") == 1 && guide.Select(entry => entry.Id).Distinct().Count() == 37 &&
             ContextGreetings.Guide(en).Count() == 4 && guide.Any(entry => entry.Id == "labour-day"),
             "The guide adds Labour Day, keeps all 24 terms, and has one Qingming entry and four English entries.");
-        var yearLines = Enumerable.Range(0, 365).Select(n => ContextGreetings.CalendarLine(At(2026, 1, 1).AddDays(n), zh)).OfType<string>().ToArray();
-        check(expectedTerms.All(term => yearLines.Count(line => line.Contains(term, StringComparison.Ordinal)) == 1),
+        check(guide.Select(entry => entry.Line(zh)).Distinct().Count() == 37 &&
+            guide.All(entry => (entry.Icon.Length == 0) == (entry.Id == "qingming")) &&
+            guide.All(entry => entry.ChineseLine[..entry.ChineseLine.IndexOfAny(['，', '。', '！', '？'])]
+                .Contains(entry.Zh.TrimEnd('节'), StringComparison.Ordinal)),
+            "All 37 greetings have their own voice; only Qingming leaves out decoration.");
+        var yearTerms = Enumerable.Range(0, 365).SelectMany(n =>
+            ContextGreetings.Calendar(At(2026, 1, 1).AddDays(n), zh, terms)?.Entries ?? []).ToArray();
+        check(expectedTerms.All(term => yearTerms.Count(entry => entry.Zh == term) == 1),
             "All 24 terms greet exactly once in a complete standard Chinese calendar year.");
-        check(ContextGreetings.CalendarLine(At(2026, 12, 22), zh)?.Contains("冬至") == true, "Winter Solstice matches the reference date.");
+        check(ContextGreetings.Calendar(At(2026, 12, 22), zh)?.Entries.Any(entry => entry.Id == "dongzhi") == true,
+            "Winter Solstice matches the reference date.");
         string[] On(DateTime time, CalendarGreetingCategories selected, string locale = zh) =>
             ContextGreetings.Calendar(time, locale, selected)?.Entries.Select(entry => entry.Id).ToArray() ?? [];
         foreach (var choice in new[] { terms, mainland, terms | mainland, all })
@@ -110,25 +120,41 @@ internal sealed partial class PreviewContext
                 Step(2);
                 var speaker = context.birds.Single(b => b.Speaking);
                 var combined = new[] { "national-day", "mid-autumn" };
-                check(speaker.CurrentSpeech?.Contains("国庆节、中秋节") == true &&
+                check(speaker.CurrentSpeech == october &&
                     !ContextGreetings.Seen(storage.Load(), calendar, doubleDay) && combined.All(id => !ContextGreetings.Heard(context.data, id)),
                     "Queuing the combined line does not unlock either entry or write the day's greeting.");
                 speaker.ClearSpeech();
                 Step(31);
-                Present(calendar);
+                Present(calendar, "double-holiday.png");
                 var seen = storage.Load();
                 check(ContextGreetings.Seen(seen, calendar, doubleDay) && combined.All(id => ContextGreetings.Heard(seen, id)) &&
                     JsonNode.DeepEquals(seen["bubbleGuide"], save["bubbleGuide"]) && context.bubbleProgress.Affection("crow"),
                     "One presentation saves both holiday entries and doesn't touch a bird's existing guide or affection.");
                 context.OpenBirdhouse(bubbles: true);
                 var panel = context.bubblePanel!;
-                var category = panel.Controls.OfType<ComboBox>().Single();
+                var category = panel.Controls.OfType<ComboBox>().Single(box => box.Items.Contains("节气与节日"));
                 category.SelectedIndex = category.Items.IndexOf("节气与节日");
                 var entries = panel.Controls.OfType<Panel>().SelectMany(p => p.Controls.OfType<ListBox>()).Single();
-                check(entries.Items.Count == 37 && entries.Items.Cast<object>().Count(row => row.ToString()!.Contains("点按重放")) == 2,
-                    "The seasonal category shows all its entries and offers replay on just the two unlocked holidays.");
+                check(entries.Items.Count == 2 && entries.Items.Cast<object>().All(row => row.ToString()!.Contains("点按重放")),
+                    "The shared seasonal category starts with just its two unlocked holidays.");
+                var visibility = panel.Controls.OfType<ComboBox>().Single(box => box.Items.Contains("全部台词"));
+                visibility.SelectedIndex = 1;
+                check(entries.Items.Count == 35 && entries.Items.Cast<object>().All(row => !row.ToString()!.Contains("点按重放")),
+                    "The unheard seasonal list contains the remaining hints without replay.");
+                visibility.SelectedIndex = 2;
+                var christmas = ContextGreetings.CalendarPreviewLine("圣诞节", zh);
+                check(entries.Items.Count == 37 && entries.Items.Cast<object>().Any(row => row.ToString()!.StartsWith(christmas)),
+                    "All lines exposes the full text of unheard seasonal greetings.");
+                check(context.ReplayBubble(ContextGreetings.GuideKey, "christmas", preview: true) is null &&
+                    context.birds.Single(b => b.Speaking).CurrentSpeech == christmas,
+                    "An unheard seasonal line can be previewed.");
+                var preview = context.birds.Single(b => b.Speaking);
+                preview.PresentSpeech(context.clock.Elapsed.TotalSeconds, []);
+                preview.ClearSpeech();
+                check(!ContextGreetings.Heard(context.data, "christmas"), "Previewing Christmas does not unlock it.");
+                visibility.SelectedIndex = 0;
                 check(context.ReplayBubble(ContextGreetings.GuideKey, "national-day") is null &&
-                    context.birds.Single(b => b.Speaking).CurrentSpeech?.Contains("国庆节") == true,
+                    context.birds.Single(b => b.Speaking).CurrentSpeech == ContextGreetings.CalendarPreviewLine("国庆节", zh),
                     "An available bird can replay an unlocked entry on the desktop.");
                 var replay = context.birds.Single(b => b.Speaking);
                 replay.PresentSpeech(context.clock.Elapsed.TotalSeconds, []);
@@ -143,7 +169,7 @@ internal sealed partial class PreviewContext
                 check(!context.birds.Any(b => b.Speaking), "A Qingming greeting is absent when only Western holidays are enabled.");
                 ContextGreetings.WriteCategories(context.Settings, terms | mainland);
                 Step(31);
-                Present(calendar);
+                Present(calendar, "qingming.png");
                 check(ContextGreetings.Seen(storage.Load(), calendar, termKey) && ContextGreetings.Heard(storage.Load(), "qingming"),
                     "Qingming unlocks a single entry.");
 
@@ -173,10 +199,19 @@ internal sealed partial class PreviewContext
             finally { context.ExitThread(); }
 
             void Step(double amount) { context.activeTime += amount; context.AdvanceCompany(1); }
-            void Present(ContextGreetings.Kind kind)
+            void Present(ContextGreetings.Kind kind, string? frame = null)
             {
                 var bird = context.birds.Single(b => b.InSpeechChannel(ContextGreetings.Channel(kind)));
-                bird.PresentSpeech(context.clock.Elapsed.TotalSeconds, []);
+                var now = context.clock.Elapsed.TotalSeconds;
+                var positions = new List<Rectangle>();
+                bird.Render(now);
+                bird.PresentSpeech(now, positions);
+                if (frame is not null)
+                {
+                    var screenshots = Path.Combine(output, "screenshots");
+                    Directory.CreateDirectory(screenshots);
+                    SaveGreetingScreenshot(bird, positions.Single(), suite, Path.Combine(screenshots, frame));
+                }
                 bird.ClearSpeech();
             }
         }

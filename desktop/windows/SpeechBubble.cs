@@ -12,6 +12,8 @@ internal sealed class SpeechBubble(string text, float dpi, bool large, bool top,
     private Bitmap? bitmap;
     private LayeredSurface? surface;
     private BubbleLine line;
+    private Font? emojiFont;
+    private (string Icon, string Words, float Width, float Height)[]? paragraphs;
     private Rectangle previous;
     private int previousTail = int.MinValue;
     private bool previousAbove;
@@ -30,6 +32,34 @@ internal sealed class SpeechBubble(string text, float dpi, bool large, bool top,
 
     private BubbleLine Preferred(Rectangle area) => wrapped
         ? FitWrapped(text, font, area.Size, Pad, Tail, dpi) : FitLine(text, font, area.Size, Pad, Tail, dpi);
+
+    private BubbleLine MeasureBubble(Rectangle area)
+    {
+        if (!wrapped) return Preferred(area);
+        var parts = text.Split('\n').Select(ContextGreetings.SplitIcon).ToArray();
+        if (parts.All(part => part.Icon.Length == 0)) return Preferred(area);
+        using var scratch = new Bitmap(1, 1);
+        using var g = Graphics.FromImage(scratch);
+        g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+        using var format = WrappedFormat();
+        var max = Math.Max(1, Math.Min(area.Width - 2 * Edge, (int)Math.Round(420 * dpi)));
+        var iconSpace = font.Size + 6 * dpi;
+        var side = 4 + 2 * Pad;
+        if (max - side - iconSpace < 10 * dpi) return Preferred(area);
+        var partsWithSizes = parts.Select(part =>
+        {
+            var indent = part.Icon.Length == 0 ? 0 : iconSpace;
+            var room = new SizeF(max - side - indent, area.Height);
+            var size = g.MeasureString(part.Words, font, room, format, out var fit, out _);
+            return (part.Icon, part.Words, Width: Math.Min(room.Width, size.Width) + indent, size.Height, Fits: fit == part.Words.Length);
+        }).ToArray();
+        var height = partsWithSizes.Sum(part => part.Height) + (parts.Length - 1) * 4 * dpi + MathF.Ceiling(13 * dpi) + Tail + 5;
+        if (height > area.Height - 2 * Edge || partsWithSizes.Any(part => !part.Fits)) return Preferred(area);
+        paragraphs = partsWithSizes.Select(part => (part.Icon, part.Words, part.Width, part.Height)).ToArray();
+        emojiFont = new("Segoe UI Emoji", font.Size, GraphicsUnit.Pixel);
+        return new(text, new(Math.Min(max, (int)Math.Ceiling(partsWithSizes.Max(part => part.Width) + 2 * dpi) + side),
+            (int)Math.Ceiling(height)));
+    }
 
     internal static BubbleLine FitWrapped(string text, Font font, Size area, int pad, int tail, float dpi)
     {
@@ -101,7 +131,7 @@ internal sealed class SpeechBubble(string text, float dpi, bool large, bool top,
 
     internal Rectangle Present(Point head, Rectangle area, List<Rectangle> used)
     {
-        if (bitmap is null) line = Preferred(area);
+        if (bitmap is null) line = MeasureBubble(area);
         var size = line.Size;
         var position = Place(head, area, size, used);
         var above = position.Top + size.Height / 2 < head.Y;
@@ -137,7 +167,26 @@ internal sealed class SpeechBubble(string text, float dpi, bool large, bool top,
             using var ink = new SolidBrush(PixelUi.Ink);
             using var format = wrapped ? WrappedFormat() : SingleLineFormat();
             format.Alignment = StringAlignment.Center; format.LineAlignment = StringAlignment.Center;
-            if (line.Text.Length > 0) g.DrawString(line.Text, font, ink, RectangleF.Inflate(body, -Pad, -1), format);
+            var textRoom = RectangleF.Inflate(body, -Pad, -1);
+            if (paragraphs is { } layout)
+            {
+                var gap = 4 * dpi;
+                var y = textRoom.Y + (textRoom.Height - layout.Sum(part => part.Height) - (layout.Length - 1) * gap) / 2;
+                format.Alignment = StringAlignment.Near;
+                format.LineAlignment = StringAlignment.Near;
+                foreach (var part in layout)
+                {
+                    var x = textRoom.X;
+                    if (part.Icon.Length > 0)
+                    {
+                        g.DrawString(part.Icon, emojiFont!, ink, new PointF(x, y));
+                        x += font.Size + 6 * dpi;
+                    }
+                    g.DrawString(part.Words, font, ink, new RectangleF(x, y, textRoom.Right - x, part.Height + 1), format);
+                    y += part.Height + gap;
+                }
+            }
+            else if (line.Text.Length > 0) g.DrawString(line.Text, font, ink, textRoom, format);
             void AddTail(float y)
             {
                 var sign = above ? -1 : 1;
@@ -189,7 +238,7 @@ internal sealed class SpeechBubble(string text, float dpi, bool large, bool top,
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing && !disposed) { disposed = true; font.Dispose(); surface?.Dispose(); bitmap?.Dispose(); }
+        if (disposing && !disposed) { disposed = true; font.Dispose(); emojiFont?.Dispose(); surface?.Dispose(); bitmap?.Dispose(); }
         base.Dispose(disposing);
     }
 }

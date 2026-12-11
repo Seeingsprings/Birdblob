@@ -46,8 +46,12 @@ internal sealed class BirdMotion
     public bool NeedsEnabled { get; set; }
     public double[] Intentions { get; }
     public bool SparrowStartled => State is "sparrow_retreat" or "sparrow_peek" or "sparrow_return";
+    internal const string PointerAvoidanceState = "pointer_avoidance";
+    internal double PointerNearbyFor { get; set; }
+    internal double PointerAvoidanceReadyAt { get; set; }
     public bool TrickInProgress => BirdTricks.Is(State) || (pending is { } queued && BirdTricks.Is(queued.Action));
-    internal string SpriteState => State == BirdTricks.Roach && !roachUp ? BirdTricks.RoachDown : State;
+    internal string SpriteState => State == BirdTricks.Roach && !roachUp ? BirdTricks.RoachDown :
+        State == PointerAvoidanceState ? "walk" : State;
     internal bool AtRoachCorner => State == BirdTricks.Roach && Elapsed >= roachRunTime;
     internal bool RoachBottomParked { get; private set; }
     public bool Airborne => fall is not null || State is "hop" or "fly" or "takeoff" or "land" or "sparrow_retreat" or "sparrow_return";
@@ -370,6 +374,20 @@ internal sealed class BirdMotion
         TaskDriven = true;
     }
 
+    internal void StepAwayFromPointer(PointF target)
+    {
+        start = Position;
+        goal = target;
+        LookToward(target.X);
+        Set(PointerAvoidanceState, Math.Clamp(Distance(start, goal) / (135 * Dpi), .35, .8));
+    }
+
+    internal void CancelPointerAvoidance()
+    {
+        PointerNearbyFor = 0;
+        if (State == PointerAvoidanceState) Set("idle", 2);
+    }
+
     public void Follow(PointF target, double speed, double elapsed, bool freeNearby = false)
     {
         if (RoachBottomParked) return;
@@ -445,11 +463,11 @@ internal sealed class BirdMotion
         if (State is "fly" or "takeoff" && previous < .15 && Elapsed >= .15) Sound?.Invoke("flap");
         var t = (float)Math.Clamp(Elapsed / duration, 0, 1);
         var hopping = State is "hop" or "sparrow_retreat" or "sparrow_return";
-        if (hopping || State is "walk" or "fly" or "land" or "run" or "fries_escape" or "shiny_excite")
+        if (hopping || State is "walk" or "fly" or "land" or "run" or "fries_escape" or "shiny_excite" or PointerAvoidanceState)
         {
             var hopT = Math.Clamp((t - .15f) / .65f, 0, 1);
             var p = hopping ? hopT : t;
-            var u = hopping || State == "fly" ? p * p * (3 - 2 * p) : p;
+            var u = hopping || State is "fly" or PointerAvoidanceState ? p * p * (3 - 2 * p) : p;
             var lift = State switch
             {
                 "hop" => Math.Min(ItemCatalog.Shared.Characters[Species].HopLift * Dpi, Math.Max(0, start.Y - Ceiling)),

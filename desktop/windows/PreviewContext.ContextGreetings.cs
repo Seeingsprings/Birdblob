@@ -35,9 +35,7 @@ internal sealed partial class PreviewContext
         {
             nextDesktopActivityProbe = activeTime + 15;
             if (recentDesktopActivity())
-                return SpeakContextGreeting(speaker, ContextGreetings.Kind.Night, tonight, T(
-                    "还没睡呀？有心事的话，我陪你一会儿。",
-                    "Still awake? If something’s on your mind, I can sit with you."));
+                return SpeakContextGreeting(speaker, ContextGreetings.Kind.Night, tonight, NightCareLine());
         }
 
         if (calendarDue)
@@ -61,12 +59,22 @@ internal sealed partial class PreviewContext
         return false;
     }
 
+    private string NightCareLine() => T("还没睡呀？有心事的话，我陪你一会儿。",
+        "Still awake? If something’s on your mind, I can sit with you.");
+
     private bool SpeakNightmare(BirdSpriteWindow bird, string channel, string? id = null) =>
         bird.Speak(ContextGreetings.NightmareLine(bird.Motion.Species, Language), 18, priority: 2,
             id: id, channel: channel, wrapped: true);
 
-    private bool SpeakContextGreeting(BirdSpriteWindow speaker, ContextGreetings.Kind kind, DateOnly date, string line) =>
-        speaker.Speak(line, SpeechSeconds(line), priority: 0, id: ContextGreetings.Token(kind, date), channel: ContextGreetings.Channel(kind));
+    private bool SpeakContextGreeting(BirdSpriteWindow speaker, ContextGreetings.Kind kind, DateOnly date, string line)
+    {
+        var seasonal = kind == ContextGreetings.Kind.Calendar;
+        return speaker.Speak(line, seasonal ? SeasonalSpeechSeconds(line) : SpeechSeconds(line), priority: 0,
+            id: ContextGreetings.Token(kind, date), channel: ContextGreetings.Channel(kind), wrapped: seasonal);
+    }
+
+    private double SeasonalSpeechSeconds(string line) => Math.Clamp(
+        line.Length / (Language == "en" ? 15.0 : 5.0) + 2, 6, 24);
 
     private void ClearContextGreeting(ContextGreetings.Kind kind)
     {
@@ -78,7 +86,7 @@ internal sealed partial class PreviewContext
     private BirdSpriteWindow? GreetingPreviewSpeaker()
     {
         if (!Program.LocalPreview || hidden || !SaveFile.Read(Settings, "bubbles", true)) return null;
-        var selected = houseView?.Selected?.Id;
+        var selected = birdhouse is { Visible: true } ? houseView?.Selected?.Id : null;
         return birds.Find(b => b.Visible && b.Motion.Id == selected) ?? birds.Find(b => b.Visible);
     }
 
@@ -98,7 +106,7 @@ internal sealed partial class PreviewContext
         else
         {
             var line = ContextGreetings.CalendarPreviewLine(holiday, Language);
-            bird.Speak(line, SpeechSeconds(line), channel: GreetingPreviewChannel);
+            bird.Speak(line, SeasonalSpeechSeconds(line), channel: GreetingPreviewChannel, wrapped: true);
         }
     }
 }

@@ -42,6 +42,7 @@ internal sealed partial class PreviewContext
         size.SelectedIndex = Math.Clamp(SaveFile.Read(Settings, "scale", 3), 2, 4) - 2;
         PixelUi.SizePicker(size);
         var activity = Percent("activity", .6, T("活动程度", "活動程度", "Activity"));
+        var avoidPointer = Toggle(AvoidPointerKey, T("小鸟避开鼠标", "小鳥避開滑鼠", "Birds give the pointer space"), false);
         var strength = Percent("fallStrength", .5, T("下落力度", "下落力道", "Fall strength"));
         var bounce = Percent("fallBounce", .15, T("落地回弹", "落地回彈", "Fall bounce"));
         var screens = Screen.AllScreens;
@@ -87,6 +88,10 @@ internal sealed partial class PreviewContext
         Note(T("可多选，按电脑日期离线问候。", "Uses your computer’s date offline."));
         Section(T("移动与下落", "移動與下落", "Movement and landing"), T("调整活动和落地手感。", "調整活動和落地手感。", "Find a pace and landing that feel right."));
         Row(T("活动程度 (%)", "活動程度 (%)", "Activity (%)"), activity);
+        Span(avoidPointer);
+        Note(T("鼠标在小鸟身边停一会儿，它会在自己的活动范围内挪开一点。",
+            "滑鼠在小鳥身邊停一會兒，牠會在自己的活動範圍內挪開一點。",
+            "Birds step aside within their roaming range when the pointer lingers nearby."));
         Row(T("下落力度 (%)", "下落力道 (%)", "Fall strength (%)"), strength);
         Row(T("落地回弹 (%)", "落地回彈 (%)", "Fall bounce (%)"), bounce);
         Row(T("试落一下", "試落一下", "Drop preview"), BuildFallPreview(panel, strength, bounce));
@@ -158,6 +163,7 @@ internal sealed partial class PreviewContext
         Settings.Remove("careReminders");
         Settings["uiSize"] = large.Checked ? "large" : "standard";
         Settings["activity"] = (double)activity.Value / 100;
+        Settings[AvoidPointerKey] = avoidPointer.Checked;
         Settings["fallStrength"] = (double)strength.Value / 100;
         Settings["fallBounce"] = (double)bounce.Value / 100;
         Settings["scale"] = newSize;

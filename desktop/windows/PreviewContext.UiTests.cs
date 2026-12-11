@@ -129,14 +129,18 @@ internal sealed partial class PreviewContext
             FindButton(view, "Bubble guide").PerformClick();
             var guide = context.bubblePanel!;
             var lineList = Descendants(guide).OfType<ListBox>().Single();
-            var total = lineList.Items.Count;
+            var total = ItemCatalog.Shared.BubbleEntries("crow").Count;
             check(guide.Visible && Descendants(guide).Any(c => c.Text.StartsWith("Heard 2 / ")) &&
-                lineList.Items.Cast<object>().Any(x => x.ToString()!.StartsWith("Not heard yet.")), "The narrow guide shows earned lines and hints without revealing unheard text.");
+                lineList.Items.Count == 2 && lineList.Items[0]!.ToString()!.StartsWith(ItemCatalog.Shared.ReplayLine("en", "crow", otherId)!.Text + ". New this session"),
+                "The narrow guide defaults to heard lines and puts the newest unlock first.");
             first.ClearSpeech(); second.ClearSpeech();
+            var filter = Descendants(guide).OfType<ComboBox>().Single(c => c.AccessibleName == "Dialogue visibility");
+            filter.SelectedIndex = 1;
             ClickRow(lineList, 0);
             check(!first.Speaking && !second.Speaking, "Clicking an unheard row cannot replay a hidden line.");
+            filter.SelectedIndex = 0;
             var replayText = ItemCatalog.Shared.ReplayLine("en", "crow", heardId)!.Text;
-            var replayIndex = lineList.FindStringExact($"{replayText}. Everyday interactions · Replay");
+            var replayIndex = lineList.FindString($"{replayText}. New this session");
             check(replayIndex >= 0, "The current language appears on an earned replay row.");
             var historyBefore = context.dialogueHistory.GetValueOrDefault(second.Motion.Id)?.ToArray() ?? [];
             ClickRow(lineList, replayIndex);
@@ -152,8 +156,43 @@ internal sealed partial class PreviewContext
             check(Descendants(guide).Any(c => c.Text == "This bird is busy. Try again when it’s free.") && !first.Speaking && !second.Speaking,
                 "Replay offers a hint instead of waking or interrupting residents.");
             first.Motion.Start("idle"); second.Motion.Start("idle");
-            Descendants(guide).OfType<CheckBox>().Single().Checked = true;
+            filter.SelectedIndex = 2;
+            var unheardLine = ItemCatalog.Shared.BubbleEntries("crow").First(e => !context.bubbleProgress.Heard("crow", e.Id));
+            var unheardText = ItemCatalog.Localize("en", unheardLine.Text);
+            var longLine = ContextGreetings.NightmareLine("crow", "en");
+            var longIndex = lineList.FindString(longLine);
+            check(lineList.Items.Count > total && lineList.FindString(unheardText) >= 0 && longIndex >= 0 &&
+                Descendants(guide).Any(c => c.Text.StartsWith($"Heard 2 / {total}")),
+                "All lines includes unheard text and non-counting specials while progress uses the original total.");
+            var windowCount = Application.OpenForms.Count;
+            ClickRow(lineList, longIndex);
+            check(Application.OpenForms.Count == windowCount && !Descendants(guide).OfType<TextBoxBase>().Any() &&
+                Descendants(guide).Any(c => c.Text.Contains("or change greeting history")),
+                "A single click previews on the desktop with no separate reader or inline preview pane.");
+            Capture(context.birdhouse, "bubble-guide-all-lines.png");
+            var specialSpeaker = context.birds.Single(b => b.Speaking);
+            specialSpeaker.PresentSpeech(context.clock.Elapsed.TotalSeconds, []);
+            check(specialSpeaker.CurrentSpeech == longLine && context.bubbleProgress.Count("crow") == 2,
+                "Previewing the long line displays its current species and preserves progress.");
+            specialSpeaker.ClearSpeech();
+            lineList.SelectedIndex = lineList.FindString(unheardText);
+            var enter = Message.Create(lineList.Handle, 0x0100, (nint)Keys.Enter, 0);
+            if (!lineList.PreProcessMessage(ref enter)) SendMessageW(lineList.Handle, 0x0100, (nint)Keys.Enter, 0);
+            check(context.birds.Any(b => b.CurrentSpeech == unheardText), "Enter previews an unheard collectible.");
+            var previewSpeaker = context.birds.Single(b => b.Speaking);
+            previewSpeaker.PresentSpeech(context.clock.Elapsed.TotalSeconds, []);
+            previewSpeaker.ClearSpeech();
+            check(!context.bubbleProgress.Heard("crow", unheardLine.Id) && context.bubbleProgress.Affection("crow") &&
+                context.SaveCheckpoint() && !new BubbleProgress(store.Load()).Heard("crow", unheardLine.Id),
+                "The preview does not count toward unlocks or affection, even after saving.");
+            filter.SelectedIndex = 1;
             check(lineList.Items.Count == total - 2, "The filter hides heard lines.");
+            var category = Descendants(guide).OfType<ComboBox>().Single(c => c.AccessibleName == "Dialogue category");
+            category.SelectedItem = "Scritches";
+            check(lineList.Items.Count > 0 && lineList.Items.Count < total - 2 &&
+                lineList.Items.Cast<object>().All(x => x.ToString()!.StartsWith("Scritches.")),
+                "Selecting Scritches narrows hints to pet interactions.");
+            category.SelectedIndex = 0;
             FindItem(menu, "Remove this bird").Run!();
             check(context.birds.SequenceEqual([first]) && store.Load()["profiles"]!.AsArray().Single()!["id"]!.GetValue<string>() == first.Motion.Id,
                 "One menu choice immediately removes the exact same-species resident.");
@@ -168,8 +207,8 @@ internal sealed partial class PreviewContext
                 "A full flock disables both invitation entry points with the capacity visible");
             foreach (var bird in context.birds.ToArray()) context.Remove(bird);
             check(FindItem(context.TrayMenu(), "Add a bird").Enabled, "Tray invitation is available after removing the last bird");
-            Descendants(guide).OfType<CheckBox>().Single().Checked = false;
-            replayIndex = lineList.FindStringExact($"{replayText}. Everyday interactions · Replay");
+            filter.SelectedIndex = 0;
+            replayIndex = lineList.FindString($"{replayText}. New this session");
             check(replayIndex >= 0, "Clearing the filter restores the earned replay row.");
             // Mouse replay is covered above. Removing the last resident can change the
             // focused window, so check the missing-resident outcome without a synthetic click.
@@ -228,6 +267,10 @@ internal sealed partial class PreviewContext
                 check(food.SelectedIndex == 0 && shiny.SelectedIndex == 2, "Frequency controls show the defaults for an existing save.");
                 food.SelectedIndex = 3;
                 shiny.SelectedIndex = 0;
+                Descendants(dialog).OfType<SettingsDeck>().Single().OpenSection(3);
+                var avoidPointer = options.Single(x => x.Text == "Birds give the pointer space");
+                check(avoidPointer.Visible && !avoidPointer.Checked, "Pointer avoidance is a separate opt-in for existing profiles.");
+                avoidPointer.Checked = true;
                 dialog.AcceptButton!.PerformClick();
             });
             check(ContextGreetings.ReadCategories(store.Load()["settings"]!.AsObject()) ==
@@ -235,7 +278,8 @@ internal sealed partial class PreviewContext
                 "The two chosen greeting categories persist when the dialog is saved in English.");
             var savedPreferences = store.Load()["settings"]!.AsObject();
             check(!SaveFile.Read(savedPreferences, "bubbles", true) && AmbientDrops.Read(savedPreferences, false) == DropFrequency.Frequent &&
-                AmbientDrops.Read(savedPreferences, true) == DropFrequency.Off, "Settings persist the two independent frequencies.");
+                AmbientDrops.Read(savedPreferences, true) == DropFrequency.Off && SaveFile.Read(savedPreferences, AvoidPointerKey, false),
+                "Settings retain the two independent frequencies and pointer avoidance.");
             check(context.ReplayBubble("crow", heardId) == "Turn on speech bubbles in Settings.", "Replay respects the saved bubbles setting.");
 
             var retained = context.data;

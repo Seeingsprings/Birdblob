@@ -73,7 +73,7 @@ internal sealed partial class PreviewContext
             if (bubblePanel is null)
             {
                 bubblePanel = new BubbleGuidePanel(T, Language, SpeciesName, () => bubbleProgress,
-                    id => ContextGreetings.Heard(data, id), ReplayBubble, view.Selected?.Species);
+                    id => ContextGreetings.Heard(data, id), ReplayBubble, view.Selected?.Species, () => recentUnlocks, GuideExtras);
                 view.AttachPage(BirdhouseView.Page.Bubbles, bubblePanel);
             }
             else bubblePanel.RefreshProgress();
@@ -146,24 +146,29 @@ internal sealed partial class PreviewContext
         RenderItems(clock.Elapsed.TotalSeconds);
     }
 
-    private string? ReplayBubble(string species, string id)
+    private string? ReplayBubble(string species, string id, bool preview = false)
     {
         var seasonal = species == ContextGreetings.GuideKey;
-        var message = seasonal
-            ? ContextGreetings.Heard(data, id) ? ContextGreetings.Guide(Language).FirstOrDefault(e => e.Id == id)?.Line(Language) : null
-            : bubbleProgress.Heard(species, id) ? ItemCatalog.Shared.ReplayLine(Language, species, id)?.Text : null;
+        var extra = preview && !seasonal && id.StartsWith("special/", StringComparison.Ordinal)
+            ? GuideExtras(species).FirstOrDefault(e => e.Id == id) : null;
+        var message = extra?.Text ?? (seasonal
+            ? preview || ContextGreetings.Heard(data, id) ? ContextGreetings.Guide(Language).FirstOrDefault(e => e.Id == id)?.Line(Language) : null
+            : preview || bubbleProgress.Heard(species, id) ? ItemCatalog.Shared.ReplayLine(Language, species, id)?.Text : null);
         if (message is null) return null;
         if (!SaveFile.Read(Settings, "bubbles", true))
             return T("先在设置里打开气泡。", "先在設定裡開啟氣泡。", "Turn on speech bubbles in Settings.");
-        var residents = birds.Where(b => b.Visible && (seasonal || b.Motion.Species == species)).ToArray();
+        var shared = seasonal || extra?.Shared == true;
+        var residents = birds.Where(b => b.Visible && (shared || b.Motion.Species == species)).ToArray();
         if (residents.Length == 0)
-            return seasonal ? T("先请一只小鸟到桌面。", "First bring a bird to the desktop.")
+            return shared ? T("先请一只小鸟到桌面。", "First bring a bird to the desktop.")
                 : T("先把这个鸟种请到桌面。", "先把這個鳥種請到桌面。", "First bring a bird of this species to the desktop.");
         var selectedId = houseView?.Selected?.Id;
         foreach (var bird in residents.OrderByDescending(b => b.Motion.Id == selectedId))
         {
             if (!CanSpeakOnDesktop(bird, "replay")) continue;
-            if (bird.Speak(message, SpeechSeconds(message), channel: "replay")) return null;
+            // Rendering a guide audition never emits a presentation ID or earns progress.
+            if (bird.Speak(message, extra?.Duration ?? (seasonal ? SeasonalSpeechSeconds(message) : SpeechSeconds(message)), channel: "replay",
+                wrapped: seasonal || preview || extra?.Duration is not null)) return null;
         }
         return T("小鸟正忙，等它有空再试。", "小鳥正忙，等牠有空再試。", "This bird is busy. Try again when it’s free.");
     }

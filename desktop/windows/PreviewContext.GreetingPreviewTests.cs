@@ -35,8 +35,14 @@ internal sealed partial class PreviewContext
                 "All three greetings are available on an ordinary afternoon with the calendar off.");
             var screenshots = Path.Combine(output, "screenshots");
             Directory.CreateDirectory(screenshots);
-            Show(choices[0], crow, "圣诞节", "christmas");
-            Show(choices[1], crow, "春节", "spring-festival");
+            Show(choices[0], crow, "🎄 圣诞节快乐！树顶", "christmas");
+            Show(choices[1], crow, "🧧 春节快乐！我的红包", "spring-festival");
+            crow.ClearSpeech();
+            check(context.ReplayBubble(ContextGreetings.GuideKey, "halloween", preview: true) is null,
+                "Halloween can be previewed from the guide with holiday greetings turned off.");
+            var halloween = new List<Rectangle>();
+            crow.PresentSpeech(now, halloween);
+            SaveGreetingScreenshot(crow, halloween.Single(), suite, Path.Combine(screenshots, "halloween.png"));
             Show(choices[2], crow, "可我们是乌鸦呀", null);
             context.OpenBirdhouse(birdId: heron.Motion.Id);
             Show(choices[2], heron, "可我们是夜鹭呀", "nightmare");

@@ -90,7 +90,7 @@ internal sealed partial class PreviewContext
         if (DanceDue && candidates.Length > 0)
         {
             var bird = candidates[itemRandom.Next(candidates.Length)];
-            if (bird.Speak(T("67！", "67!"), BirdTricks.DanceDuration, priority: 1, channel: TrickSpeech))
+            if (bird.Speak(SixSevenLine(), BirdTricks.DanceDuration, priority: 1, channel: TrickSpeech))
             {
                 bird.Motion.Start(BirdTricks.SixSeven);
                 nextDanceAt = activeTime + AmbientBubbles.Delay(AmbientBubbles.Read(Settings), itemRandom, dance: true);
@@ -103,4 +103,6 @@ internal sealed partial class PreviewContext
         heron.Motion.Start(BirdTricks.Roach);
         nextRoachAt = activeTime + AmbientBubbles.Delay(BubbleFrequency.Normal, itemRandom, dance: true);
     }
+
+    private string SixSevenLine() => T("67！", "67!");
 }

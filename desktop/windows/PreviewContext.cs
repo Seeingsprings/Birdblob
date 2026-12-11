@@ -235,6 +235,7 @@ internal sealed partial class PreviewContext : ApplicationContext
         data = loaded;
         bubbleProgress = new(data);
         affectionAgainAt.Clear();
+        recentUnlocks.Clear();
         birdhouse?.Close();
         items.Reset();
         ambient.Clear();
@@ -472,7 +473,14 @@ internal sealed partial class PreviewContext : ApplicationContext
         StopAllVoices();
         items.Hide();
         ClearItemWindows();
-        foreach (var bird in birds) { ResetClickBurst(bird.Motion); bird.Motion.CancelSparrowStartle(); CancelTrick(bird); bird.Hide(); }
+        foreach (var bird in birds)
+        {
+            bird.Motion.CancelPointerAvoidance();
+            ResetClickBurst(bird.Motion);
+            bird.Motion.CancelSparrowStartle();
+            CancelTrick(bird);
+            bird.Hide();
+        }
         UpdateTimer();
         Report();
     }
@@ -523,13 +531,18 @@ internal sealed partial class PreviewContext : ApplicationContext
             var food = AmbientDrops.Read(Settings, shiny: false);
             var shiny = AmbientDrops.Read(Settings, shiny: true);
             // Outside the bird, only read the pointer; never take capture for a chase.
-            var hand = steps > 0 && petMode && Control.MouseButtons == MouseButtons.None ? Cursor.Position : (Point?)null;
+            var avoidPointer = steps > 0 && PointerAvoidanceEnabled;
+            var pointer = steps > 0 && (petMode || avoidPointer) ? Cursor.Position : (Point?)null;
+            var handPressed = pointer.HasValue && Control.MouseButtons != MouseButtons.None;
             for (var i = 0; i < steps; i++)
             {
                 activeTime += FrameStep;
+                if (avoidPointer || pointerAvoidanceWasEnabled)
+                    AdvancePointerAvoidance(avoidPointer && !handPressed ? pointer : null);
+                pointerAvoidanceWasEnabled = avoidPointer;
                 foreach (var bird in birds) TickMotion(bird);
                 items.Advance(activeTime, FrameStep, motions, food, shiny);
-                if (petMode) AdvancePetChase(hand, FrameStep);
+                if (petMode) AdvancePetChase(handPressed ? null : pointer, FrameStep);
             }
             if (steps > 0) { AdvanceVoices(); AdvanceCompany(steps * FrameStep); RenderItems(now); }
             foreach (var bird in birds)

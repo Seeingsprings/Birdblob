@@ -9,6 +9,7 @@ internal sealed partial class PreviewContext
     private readonly Dictionary<string, (double At, string Event)> delayed = [];
     private readonly Dictionary<string, BirdClicks> clickBursts = [];
     private readonly Dictionary<string, ItemCatalog.DialogueLine> sparrowReplies = [];
+    private readonly List<string> recentUnlocks = new(5);
     private double nextSave = 10, userQuietUntil;
     private bool petMode, settingsVisible;
     private const double FrameStep = 1d / 30;
@@ -48,7 +49,12 @@ internal sealed partial class PreviewContext
                 pendingCalendar is { } greeting && greeting.Day == calendarDay && greeting.Speaker == bird)
             {
                 pendingCalendar = null;
-                if (ContextGreetings.Observe(data, greeting.Entries)) bubblePanel?.RefreshProgress();
+                var newEntries = greeting.Entries.Where(e => !ContextGreetings.Heard(data, e.Id)).ToArray();
+                if (ContextGreetings.Observe(data, greeting.Entries))
+                {
+                    foreach (var entry in newEntries) MarkRecent(entry.Id);
+                    if (bubblePanel is { Visible: true }) bubblePanel.RefreshProgress();
+                }
             }
             if (ContextGreetings.TryToken(ContextGreetings.Kind.Nightmare, id, out var morning))
                 bird.Motion.Profile[ContextGreetings.Channel(ContextGreetings.Kind.Nightmare)] = CompanionCalendar.Key(morning);
@@ -78,15 +84,26 @@ internal sealed partial class PreviewContext
             bird.Motion.Profile.Remove("welcomePending");
         if (id.StartsWith($"{species}/return_visit/", StringComparison.Ordinal)) returnPending = false;
         var heard = bubbleProgress.Observe(species, id);
+        if (heard) MarkRecent(id);
         if (heard && bubblePanel is { Visible: true }) bubblePanel.RefreshProgress();
         var earnedHeart = heard && bubbleProgress.Pending(species);
         if (earnedHeart) RefreshBirdhouse();
         if (firstMeeting || earnedHeart) Save(report: false);
     }
 
+    private void MarkRecent(string id)
+    {
+        recentUnlocks.Remove(id);
+        recentUnlocks.Insert(0, id);
+        if (recentUnlocks.Count > 5) recentUnlocks.RemoveAt(5);
+    }
+
     private bool SpeakAffection(BirdMotion motion, bool first)
     {
-        var line = motion.Species switch
+        return Speak(motion, "affection", line: new(first ? "affection-unlock" : "affection-pet", AffectionLine(motion.Species)));
+    }
+
+    private string AffectionLine(string species) => species switch
         {
             "crow" => T("最亮的宝物？是你呀，嘎。", "最亮的寶物？是你呀，嘎。", "My brightest treasure? That’s you. Caw."),
             "heron" => T("……等等，是你。站我旁边吧。", "……等等，是你。站我旁邊吧。", "…Oh, it’s you. Come stand with me."),
@@ -94,8 +111,6 @@ internal sealed partial class PreviewContext
             "sparrow" => T("现在你转过头，我也不躲啦。", "現在你轉過頭，我也不躲啦。", "You can turn around now. I won’t hop away."),
             _ => T("以前都是自己咕。现在有人听啦。", "以前都是自己咕。現在有人聽啦。", "I used to coo all by myself. Now someone’s listening.")
         };
-        return Speak(motion, "affection", line: new(first ? "affection-unlock" : "affection-pet", line));
-    }
 
     private void ConfigureMotion(BirdMotion motion)
     {
@@ -261,15 +276,20 @@ internal sealed partial class PreviewContext
     {
         if (measurementMode || returnPending || motions.Any(AwaitsFirstMeeting) || birds.Any(b => b.Speaking)) return false;
         var week = day.DayOfWeek;
-        var dayName = "星期" + "日一二三四五六"[(int)week];
         var days = CompanionCalendar.Day(bird.Profile, day);
+        return Speak(bird, "weekday", line: new("weekday/" + CompanionCalendar.Key(day), WeekdayLine(bird.Species, week, days)));
+    }
+
+    private string WeekdayLine(string species, DayOfWeek week, int days)
+    {
+        var dayName = "星期" + "日一二三四五六"[(int)week];
         var milestone = CompanionCalendar.Milestone(days);
-        var message = week == DayOfWeek.Thursday && Language == "zh-CN"
+        return week == DayOfWeek.Thursday && Language == "zh-CN"
             ? milestone
                 ? $"星期四啦，陪你的第 {days} 天！V我50粒小米？不给也陪你，啾。"
                 : "星期四啦，V我50粒小米？不给也陪你，啾。"
             : milestone ? T($"{dayName}，是我们一起的第 {days} 天呀。", $"{dayName}，是我們一起的第 {days} 天呀。",
-                $"{week}, and day {days} together.") : bird.Species switch
+                $"{week}, and day {days} together.") : species switch
             {
                 "crow" => T($"{dayName}！今天也分你一点亮晶晶。", $"{dayName}！今天也分你一點亮晶晶。",
                     $"Happy {week}! I saved you a little sparkle."),
@@ -282,7 +302,6 @@ internal sealed partial class PreviewContext
                 _ => T($"{dayName}呀。今天我们可以慢慢来，咕。", $"{dayName}呀。今天我們可以慢慢來，咕。",
                     $"It’s {week}. We can take it slow. Coo.")
             };
-        return Speak(bird, "weekday", line: new("weekday/" + CompanionCalendar.Key(day), message));
     }
     private bool SpeakForCompany(BirdMotion bird, string key, double minimum) =>
         key.StartsWith("content_", StringComparison.Ordinal) ? TryAmbientSpeech(bird, key, minimum: minimum)
