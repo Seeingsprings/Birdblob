@@ -141,6 +141,7 @@ internal static class SelfTests
         try { storage.Write(SaveFile.Parse("""{"version":2,"settings":{"birds":["owl"]},"collection":[]}""")); }
         catch (InvalidDataException) { checks++; }
         Check(storage.Load()["profiles"]!.AsArray().Count == 0, "Invalid data did not replace the save.");
+        FlockLimitUpgradeTests.Run(output, Check);
         ItemTests.Run(Check, sprites);
         BubbleTests.Run(Check);
         FullTests.Run(output, Check);

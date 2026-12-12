@@ -202,34 +202,27 @@ internal sealed partial class PreviewContext
                 context.ResidentName(context.birds[0]) == "Pip", "Switching species preserves the resident’s custom nickname.");
             context.Add("crow");
             check(context.ResidentName(context.birds[^1]) == "Inky", "A new bird does not inherit a removed bird’s nickname.");
-            for (var i = context.birds.Count; i < 9; i++) context.Add("crow");
+            for (var i = context.birds.Count; i < 5; i++) context.Add("crow");
             check(FindButton(view, "Add a bird ▾").Enabled &&
-                Descendants(view).Any(c => c.Text == "9 / 10 birds"), "The tenth spot is available in the Birdhouse.");
+                Descendants(view).Any(c => c.Text == "5 / 6 birds"), "The sixth spot is available in the Birdhouse.");
             FindItem(context.InviteChoices(context.InviteToHouse), context.SpeciesName("dove")).Run!();
-            var tenth = context.birds[^1];
-            context.Rename(tenth, "Ten");
+            var sixth = context.birds[^1];
+            context.Rename(sixth, "Six");
             var fullSave = store.Load();
-            check(context.birds.Count == 10 && view.Selected?.Id == tenth.Motion.Id &&
-                fullSave["profiles"]!.AsArray().Count == 10 &&
-                SaveFile.Read(fullSave["profiles"]![9], "nickname", "") == "Ten",
-                "The invitation creates a tenth bird and keeps its own nickname on disk.");
-            check(!FindItem(context.TrayMenu(), "Add a bird (10 of 10)").Enabled && !FindButton(view, "Add a bird ▾").Enabled &&
-                Descendants(view).Any(c => c.Visible && c.Text == "10 / 10 birds"),
-                "The narrow Birdhouse shows 10 / 10 and both invitation entry points are disabled.");
+            check(context.birds.Count == 6 && view.Selected?.Id == sixth.Motion.Id &&
+                fullSave["profiles"]!.AsArray().Count == 6 &&
+                SaveFile.Read(fullSave["profiles"]![5], "nickname", "") == "Six",
+                "The invitation creates a sixth bird and keeps its own nickname on disk.");
+            check(!FindItem(context.TrayMenu(), "Add a bird (6 / 6)").Enabled && !FindButton(view, "Add a bird ▾").Enabled &&
+                Descendants(view).Any(c => c.Visible && c.Text == "6 / 6 birds"),
+                "The narrow Birdhouse shows 6 / 6 and both invitation entry points are disabled.");
             context.InviteToHouse("dove");
-            check(context.birds.Count == 10 && store.Load()["profiles"]!.AsArray().Count == 10,
-                "Calling the invite action directly cannot add an eleventh bird.");
-            fullSave["settings"]!["birds"]!.AsArray().Add("crow");
-            try
-            {
-                SaveFile.Parse(fullSave.ToJsonString());
-                check(false, "The save reader accepted an eleventh bird.");
-            }
-            catch (InvalidDataException) { check(true, "The save reader rejects an eleventh bird."); }
+            check(context.birds.Count == 6 && store.Load()["profiles"]!.AsArray().Count == 6,
+                "Calling the invite action directly cannot add a seventh bird.");
             Capture(context.birdhouse, "birdhouse-full.png");
-            context.Remove(tenth);
+            context.Remove(sixth);
             check(FindItem(context.TrayMenu(), "Add a bird").Enabled && FindButton(view, "Add a bird ▾").Enabled,
-                "Removing one bird makes the tenth space available again.");
+                "Removing one bird makes the sixth space available again.");
             foreach (var bird in context.birds.ToArray()) context.Remove(bird);
             check(FindItem(context.TrayMenu(), "Add a bird").Enabled, "Tray invitation is available after removing the last bird");
             filter.SelectedIndex = 0;

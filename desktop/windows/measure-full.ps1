@@ -23,7 +23,7 @@ $warmup = if ($Smoke) { 10 } else { 60 }
 $desktopSeconds = if ($Smoke) { 14 } else { 1800 }
 $panelSeconds = if ($Smoke) { 14 } else { 600 }
 $desktopRepetitions = if ($Smoke) { 1 } else { 2 }
-$desktopCounts = if ($Smoke) { @(10) } else { @(2,3,4,5,6,10) }
+$desktopCounts = if ($Smoke) { @(6) } else { @(2,3,4,5,6) }
 
 function Save-RunStatus($status, $current) {
     $tmp = $summaryFile + '.tmp'
@@ -59,7 +59,7 @@ foreach ($scenario in $scenarios) {
     Save-RunStatus 'running' $scenario
     $seconds = if ($scenario -eq 'desktop') { $desktopSeconds } else { $panelSeconds }
     $repetitions = if ($scenario -eq 'desktop') { $desktopRepetitions } else { 1 }
-    $counts = if ($scenario -eq 'desktop') { $desktopCounts } else { @(10) }
+    $counts = if ($scenario -eq 'desktop') { $desktopCounts } else { @(6) }
     $failed = $null
     try {
         if ((Get-FileHash -LiteralPath $binary -Algorithm SHA256).Hash -ne $hash) { throw 'Measured binary changed.' }

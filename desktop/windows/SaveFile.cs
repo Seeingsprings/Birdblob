@@ -10,7 +10,8 @@ internal sealed class SaveFile(string directory, bool sparrowPreview = false)
     internal bool SparrowPreview => sparrowPreview;
     public static readonly string[] Species = ["crow", "heron", "gull", "dove", "sparrow"];
     public const int NicknameMaxLength = 16;
-    internal const int MaxBirds = 10;
+    internal const int MaxBirds = 6;
+    private const int Rc20MaxBirds = 10;
     private const int MaximumBytes = 1024 * 1024;
     private static readonly JsonSerializerOptions Format = new() { WriteIndented = true };
     public string Pathname => Path.Combine(directory, "birdblob-preview.v2.json");
@@ -32,14 +33,16 @@ internal sealed class SaveFile(string directory, bool sparrowPreview = false)
         return fresh;
     }
 
-    public static JsonObject Parse(string json)
+    public static JsonObject Parse(string json) => Parse(json, MaxBirds);
+
+    private static JsonObject Parse(string json, int maxBirds)
     {
         if (JsonNode.Parse(json) is not JsonObject value ||
             value["version"]?.GetValue<int>() is not 2 ||
             value["settings"] is not JsonObject settings || settings["birds"] is not JsonArray birds ||
-            birds.Count > MaxBirds || birds.Any(b => !Species.Contains(b?.GetValue<string>())) ||
+            birds.Count > maxBirds || birds.Any(b => !Species.Contains(b?.GetValue<string>())) ||
             value["collection"] is not JsonArray)
-            throw new InvalidDataException($"Expected a Birdblob v2 save with up to {MaxBirds} known birds.");
+            throw new InvalidDataException($"Expected a Birdblob v2 save with up to {maxBirds} known birds.");
         if (value["profiles"] is { } existing && existing is not JsonArray)
             throw new InvalidDataException("The profiles field must be an array.");
         var source = value["profiles"] as JsonArray;
@@ -107,30 +110,83 @@ internal sealed class SaveFile(string directory, bool sparrowPreview = false)
     public static void SetPoint(JsonObject profile, string key, PointF point) =>
         profile[key] = new JsonObject { ["x"] = point.X, ["y"] = point.Y };
 
-    private static JsonObject ReadFrom(string filename)
+    private static byte[] ReadSnapshot(string filename)
     {
         using var stream = new FileStream(filename, FileMode.Open, FileAccess.Read, FileShare.Read);
         if (stream.Length > MaximumBytes) throw new InvalidDataException("Save file is larger than 1 MB.");
-        using var reader = new StreamReader(stream, new UTF8Encoding(false, true));
-        return Parse(reader.ReadToEnd());
+        var bytes = new byte[(int)stream.Length];
+        stream.ReadExactly(bytes);
+        return bytes;
     }
 
-    public JsonObject Load()
+    private static JsonObject ParseSnapshot(byte[] bytes, int maxBirds)
     {
-        if (File.Exists(Pathname)) return ReadFrom(Pathname);
+        using var reader = new StreamReader(new MemoryStream(bytes, writable: false), new UTF8Encoding(false, true));
+        return Parse(reader.ReadToEnd(), maxBirds);
+    }
+
+    public JsonObject Load() => File.Exists(Pathname) ? ParseSnapshot(ReadSnapshot(Pathname), MaxBirds) : NewProfile();
+
+    internal JsonObject? LoadForStartup(Func<JsonObject, int[]?> chooseResidents)
+    {
+        if (!File.Exists(Pathname)) return NewProfile();
+        var original = ReadSnapshot(Pathname);
+        var data = ParseSnapshot(original, Rc20MaxBirds);
+        var profiles = data["profiles"]!.AsArray();
+        if (profiles.Count <= MaxBirds) return data;
+
+        var selected = chooseResidents(data);
+        if (selected is null) return null;
+        if (selected.Length != MaxBirds || selected.Distinct().Count() != MaxBirds ||
+            selected.Any(index => index < 0 || index >= profiles.Count))
+            throw new InvalidDataException($"Choose exactly {MaxBirds} different birds.");
+
+        var kept = selected.Order().Select(index => profiles[index]!.DeepClone()).ToArray();
+        data["profiles"] = new JsonArray(kept);
+        var settings = data["settings"]!.AsObject();
+        settings["birds"] = new JsonArray(kept.Select(profile => JsonValue.Create(Read(profile, "species", ""))).ToArray());
+        var upgraded = JsonSerializer.SerializeToUtf8Bytes(data, Format);
+        var english = Read(settings, "language", "zh-CN") == "en";
+        var backup = Path.Combine(directory, $"birdblob-preview.v2.before-six-birds-{Guid.NewGuid():N}.json");
+        try
+        {
+            if (!ReadSnapshot(Pathname).AsSpan().SequenceEqual(original))
+                throw new IOException(english ? "The save changed while you were choosing birds." : "选择小鸟时，存档已被其他程序更改。");
+            AtomicWrite(backup, path => WriteDurable(path, original), overwrite: false);
+            AtomicWrite(Pathname, path => WriteDurable(path, upgraded));
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            var message = english
+                ? "Could not complete the birdhouse upgrade. The app did not replace your original save."
+                : "鸟舍升级未完成。应用没有替换原存档。";
+            throw new IOException($"{message}{Environment.NewLine}{error.Message}", error);
+        }
+        return data;
+    }
+
+    private JsonObject NewProfile()
+    {
         var fresh = Defaults(sparrowPreview);
         fresh["introTipPending"] = true;
         return fresh;
     }
     public JsonObject Reset(JsonObject settings) => FreshProgress(settings, sparrowPreview);
 
-    private static void AtomicWrite(string destination, string contents)
+    private static void WriteDurable(string path, byte[] bytes)
+    {
+        using var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+        stream.Write(bytes);
+        stream.Flush(flushToDisk: true);
+    }
+
+    private static void AtomicWrite(string destination, Action<string> write, bool overwrite = true)
     {
         var temporary = destination + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
-            File.WriteAllText(temporary, contents);
-            File.Move(temporary, destination, overwrite: true);
+            write(temporary);
+            File.Move(temporary, destination, overwrite);
         }
         finally { File.Delete(temporary); }
     }
@@ -138,6 +194,6 @@ internal sealed class SaveFile(string directory, bool sparrowPreview = false)
     public void Write(JsonObject data)
     {
         Directory.CreateDirectory(directory);
-        AtomicWrite(Pathname, data.ToJsonString(Format));
+        AtomicWrite(Pathname, path => File.WriteAllText(path, data.ToJsonString(Format)));
     }
 }

@@ -66,10 +66,15 @@ internal static class Program
             var save = new SaveFile(directory, SparrowPreview && diagnostics is null);
             if (diagnostics is not null)
                 Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
-            using var context = new PreviewContext(save, diagnostics, args);
-            try { Application.Run(context); }
+            try
+            {
+                var data = save.LoadForStartup(FlockLimitUpgradeDialog.Select);
+                if (data is null) return 0;
+                using var context = new PreviewContext(save, diagnostics, args, data);
+                Application.Run(context);
+                return 0;
+            }
             finally { mutex.ReleaseMutex(); }
-            return 0;
         }
         catch (Exception error)
         {

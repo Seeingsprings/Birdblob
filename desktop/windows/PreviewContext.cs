@@ -48,7 +48,7 @@ internal sealed partial class PreviewContext : ApplicationContext
     private volatile bool displayChanged;
     private bool hidden, rebuilding, exiting;
 
-    internal PreviewContext(SaveFile storage, string? diagnostics, string[] args)
+    internal PreviewContext(SaveFile storage, string? diagnostics, string[] args, JsonObject? initialData = null)
     {
         this.diagnostics = diagnostics;
         this.storage = storage;
@@ -57,7 +57,7 @@ internal sealed partial class PreviewContext : ApplicationContext
         itemRandom = diagnostics is null ? new() : new(482);
         ambient = new(voiceRandom);
         display = DisplayTarget.From(Screen.PrimaryScreen ?? Screen.AllScreens[0]);
-        data = storage.Load();
+        data = initialData ?? storage.Load();
         bubbleProgress = new(data);
         items = new(itemRandom, () => Collection);
         items.ExternalBusy = motion => birds.Any(b => b.Motion == motion && (b.GestureInProgress || b == cooBird ||

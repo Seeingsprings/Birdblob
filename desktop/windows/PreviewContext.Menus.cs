@@ -89,7 +89,7 @@ internal sealed partial class PreviewContext
 
     private MenuChoice AddBirdChoice() => new(
         CanInvite ? T("添加小鸟", "Add a bird") :
-            T($"添加小鸟（已满 {SaveFile.MaxBirds} 只）", $"Add a bird ({SaveFile.MaxBirds} of {SaveFile.MaxBirds})"),
+            T($"添加小鸟（{SaveFile.MaxBirds} / {SaveFile.MaxBirds}，已满）", $"Add a bird ({SaveFile.MaxBirds} / {SaveFile.MaxBirds})"),
         Children: InviteChoices(Add), Enabled: CanInvite, Icon: PaperIcon.Add);
 
     private MenuChoice[] InviteChoices(Action<string> invite) =>
