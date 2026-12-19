@@ -16,7 +16,8 @@ if ($LocalTest -and ($SparrowPreview -or $UpdateQa -or !$OutputDirectory -or $Ve
 if ($LocalTest -and (Test-Path -LiteralPath (Join-Path $previewOut 'Birdblob.NativePreview.exe'))) {
     throw 'Choose a new directory for the local test; an executable already exists at this destination.'
 }
-$testFlags = if ($LocalTest) { @('-p:BirdblobLocalPreview=true', '-p:EnableCompressionInSingleFile=true') } else { @('-p:BirdblobLocalPreview=false') }
+$testFlags = @('-p:BirdblobLocalPreview=false')
+if ($LocalTest) { $testFlags = @('-p:BirdblobLocalPreview=true', '-p:EnableCompressionInSingleFile=true') }
 $versionArgs = @()
 if ($Version) { $versionArgs += "-p:Version=$Version" }
 & $Dotnet publish (Join-Path $PSScriptRoot 'Birdblob.Windows.csproj') -c Release -r win-x64 --self-contained true -o $previewOut '-p:PublishSingleFile=true' '-p:IncludeNativeLibrariesForSelfExtract=true' '-p:DebugType=None' $previewFlag $updateFlag @testFlags @versionArgs --nologo

@@ -68,7 +68,11 @@
 
 本地测试版可以右键托盘图标，选「预览问候」查看圣诞节、春节和「你醒啦？」。圣诞节预览也会临时戴帽。预览不改变日期、装束设置或图鉴进度。
 
-### 安装版更新（尚未发布）
+### `v0.10.0`：First Flight
+
+首个正式版通过 Windows x64 ZIP 和离线网页 Demo 分发。解压到新目录即可手动升级，存档沿用 `%LOCALAPPDATA%\Birdblob Native`。详见[发行说明](../../docs/releases/v0.10.0.md)。
+
+### 安装版更新（后续版本）
 
 Windows x64 正式安装版在「设置 → 更新」显示当前版本，可手动检查或关闭自动检查。发现新版本后，只有选择「更新并重启」才会下载和安装。现有 ZIP 用户需要手动换装一次：先退出旧版，再运行安装程序。新版继续读取 `%LOCALAPPDATA%\Birdblob Native`，无需搬动存档。ZIP 和离线 HTML Demo 仍按原方式分发。
 
@@ -97,7 +101,7 @@ try {
 ./desktop/windows/pack-update.ps1 -Version 0.10.0 -Vpk $vpk -WebDemo output/Birdblob-Web-Demo.html
 ```
 
-脚本只在本机生成文件。需要发布时，用 GitHub Release 草稿集中上传 `assets` 中的 `Birdblob-win-x64-Setup.exe`、`releases.win-x64.json`、对应的 `*-full.nupkg`、ZIP 和 HTML；检查版本与附件齐全后才发布。正式版不标记为 pre-release。首个正式安装版用 `v0.10.0`、标题 **Birdblob — First Flight**；如果下一版是修复版，可用 `v0.10.1`、标题 **Birdblob — Hotfix**。不要上传 QA 包或替换已经发布的更新包。
+脚本只在本机生成文件。后续发行安装版时，用 GitHub Release 草稿集中上传 `assets` 中的 `Birdblob-win-x64-Setup.exe`、`releases.win-x64.json`、对应的 `*-full.nupkg`、ZIP 和 HTML；检查版本与附件齐全后才发布。正式版不标记为 pre-release。不要上传 QA 包或替换已经发布的更新包。
 
 运行自包含 Windows x64 `Birdblob.NativePreview.exe`，不用安装 .NET。存档沿用 `%LOCALAPPDATA%\Birdblob Native`。双击托盘图标打开鸟舍。Web 和离线 HTML 仍可独立构建。
 
