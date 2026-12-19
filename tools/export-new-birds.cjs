@@ -5,6 +5,7 @@
 const fs=require('node:fs'),path=require('node:path');
 const sharp=require('./image-module.cjs')();
 const root=path.resolve(__dirname,'../assets/birds');
+const review=path.resolve(__dirname,'../output/art-review');
 const palettes={
  gull:['16151f','292d3e','41485b','667186','8994a6','a8b0bc','c5cbd0','dce0e1','edf0ee','fafbf5','8d713a','a88a46','b29353','d0b46a','e3bc62','f1d187'],
  dove:['16151f','302f36','4c4b52','65616a','80777a','9c9294','b5adb1','d0cbd0','eee9e5','fff8eb','756c68','92817a','b49a94','c9afaa','86676d','a06e79']
@@ -119,6 +120,7 @@ function inspect(data,width,height){
  return {left,right,top,bottom,width:right-left+1,height:bottom-top+1,opaque,partialAlpha,colors:used.size};
 }
 (async()=>{
+ fs.mkdirSync(review,{recursive:true});
  const reports=[],originals=[];
  for(const name of ['crow','night-heron-rest']){
   const data=await sharp(path.join(root,name+'.png')).ensureAlpha().raw().toBuffer();
@@ -153,7 +155,7 @@ function inspect(data,width,height){
   if(metrics.bottom!==85||metrics.partialAlpha||metrics.colors>16||metrics.height>heightLimit||metrics.width>widthLimit)throw Error(`${kind}: ${JSON.stringify(metrics)}`);
   if(Math.abs(metrics.opaque/occupiedTarget-1)>.08)throw Error(`${kind}: occupied area does not match its size specification: ${JSON.stringify({metrics,occupiedTarget,source})}`);
   await sharp(out,{raw:{width:96,height:96,channels:4}}).png().toFile(path.join(root,kind+'.png'));
-  await sharp(out,{raw:{width:96,height:96,channels:4}}).resize(768,768,{kernel:'nearest'}).png().toFile(path.join(root,kind+'@8x.png'));
+  await sharp(out,{raw:{width:96,height:96,channels:4}}).resize(768,768,{kernel:'nearest'}).png().toFile(path.join(review,kind+'@8x.png'));
   reports.push({species:kind,source:specs[kind].source,frame:[96,96],...metrics,baseline:85,anchor:[48,86],alpha:[0,255],facing:'right',occupiedTarget,areaRatio:metrics.opaque/targetArea,targetRatio:metrics.opaque/occupiedTarget});
   rendered.push({name:kind,data:out});
  }
@@ -161,7 +163,6 @@ function inspect(data,width,height){
  const old=JSON.parse(fs.readFileSync(path.join(root,'palettes.json')));fs.writeFileSync(path.join(root,'palettes.json'),JSON.stringify({...old,...palettes},null,2)+'\n');
  const birds=[...originals,...rendered],pixels=Buffer.alloc(96*4*96*4);
  birds.forEach((b,column)=>{for(let y=0;y<96;y++)b.data.copy(pixels,(y*384+column*96)*4,y*96*4,(y+1)*96*4)});
- const review=path.resolve(root,'../../output/art-review');fs.mkdirSync(review,{recursive:true});
  await sharp(pixels,{raw:{width:384,height:96,channels:4}}).png().toFile(path.join(review,'four-birds-scale.png'));
  await sharp(pixels,{raw:{width:384,height:96,channels:4}}).resize(1536,384,{kernel:'nearest'}).png().toFile(path.join(review,'four-birds-scale@4x.png'));
  await sharp(pixels,{raw:{width:384,height:96,channels:4}}).flatten({background:'#e8e6da'}).resize(1536,384,{kernel:'nearest'}).png().toFile(path.join(review,'four-birds-scale-background.png'));

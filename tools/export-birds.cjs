@@ -8,6 +8,7 @@ const sharp = require(process.env.BIRD_IMAGE_MODULES
   ? path.join(process.env.BIRD_IMAGE_MODULES, 'sharp') : 'sharp');
 
 const root = path.resolve(__dirname, '../assets/birds');
+const review = path.resolve(__dirname, '../output/art-review');
 const size = 96;
 const baseline = 85;
 const sourcePixelsPerPixel = 16;
@@ -60,6 +61,7 @@ async function write(name, data, width = size, height = size) {
 }
 
 (async () => {
+  fs.mkdirSync(review, {recursive: true});
   const source = await Promise.all(names.map((name) =>
     read(name === 'night-heron-tall' ? 'night-heron-tall-v2' : name)));
   const heronCenter = (source[1].bounds.left + source[1].bounds.right) / 2;
@@ -77,7 +79,7 @@ async function write(name, data, width = size, height = size) {
     await write(names[i] + '.png', frames[i]);
     await sharp(frames[i], {raw: {width: size, height: size, channels: 4}})
       .resize(768, 768, {kernel: 'nearest'}).png()
-      .toFile(path.join(root, names[i] + '@8x.png'));
+      .toFile(path.join(review, names[i] + '@8x.png'));
     const used = new Set();
     let lowest = -1, highest = size, left = size, right = -1, partialAlpha = 0;
     for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
@@ -106,7 +108,7 @@ async function write(name, data, width = size, height = size) {
     await write(file + '.png', data, width, size);
     await sharp(data, {raw: {width, height: size, channels: 4}})
       .resize(width * 4, size * 4, {kernel: 'nearest'}).png()
-      .toFile(path.join(root, file + '@4x.png'));
+      .toFile(path.join(review, file + '@4x.png'));
   }
   await sheet('night-heron-poses', [1, 2, 3]);
   await sheet('all-characters', [0, 1, 2, 3]);

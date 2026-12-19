@@ -265,6 +265,8 @@ function validateFrames(species, state, frames, fixedBase) {
     colors: colors.size, partialAlpha, edgePixels, fixedBase: Boolean(fixedBase)});
 }
 async function spriteAssets() {
+  const reviewRoot = path.join(root, 'output/art-review');
+  fs.mkdirSync(reviewRoot, {recursive: true});
   const crow = await png('crow'), rest = await png('night-heron-rest');
   const curious = await png('night-heron-curious'), tall = await png('night-heron-tall');
   const neck = [rest,
@@ -337,7 +339,7 @@ async function spriteAssets() {
     if(species==='dove'){const coo=[0,.4,.8,1,.65,0].map(p=>upperWarp(src,{sx:1+p*.055,sy:1+p*.015,dy:-Math.round(p)}));definitions.coo=[coo,10,false,'idle'];}
     const inspect=[...walk,...hop,src,folded,...flap,src],columns=4,rows=Math.ceil(inspect.length/columns),grid=Buffer.alloc(W*columns*H*rows*4);
     for(let f=0;f<inspect.length;f++)for(let y=0;y<H;y++)inspect[f].copy(grid,((Math.floor(f/columns)*H+y)*W*columns+(f%columns)*W)*4,y*W*4,(y+1)*W*4);
-    await sharp(grid,{raw:{width:W*columns,height:H*rows,channels:4}}).resize(W*columns*2,H*rows*2,{kernel:'nearest'}).png().toFile(path.join(root,'assets/animation-source',species+'-motion-preview.png'));
+    await sharp(grid,{raw:{width:W*columns,height:H*rows,channels:4}}).resize(W*columns*2,H*rows*2,{kernel:'nearest'}).png().toFile(path.join(reviewRoot,species+'-motion-preview.png'));
     fs.mkdirSync(path.join(gameRoot, species), {recursive: true});
     manifest[species] = {name: ({crow:'小黑',heron:'夜师傅',gull:'小鸥',dove:'咕咕咕'})[species], animations: {}};
     for (const [state, [frames, fps, loop, next, soundFrames]] of Object.entries(definitions)) {
@@ -354,7 +356,7 @@ async function spriteAssets() {
   fs.writeFileSync(path.join(gameRoot, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
   const previews = [...neck, ...neck.slice(1, -1).reverse()];
   await sharp(sheetPixels(previews), {raw: {width: W * previews.length, height: H, channels: 4}})
-    .png().toFile(path.join(gameRoot, 'neck-cycle-inspection.png'));
+    .png().toFile(path.join(reviewRoot, 'neck-cycle-inspection.png'));
   return manifest;
 }
 
