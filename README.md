@@ -20,9 +20,9 @@ Birdblob 是一款 Windows 像素桌宠。写东西、画画或发呆的时候�
 
 从预览版升级时，先退出旧版，并备份 `%LOCALAPPDATA%\Birdblob Native`。把新版 ZIP 解压到新目录再启动，就会继续读取原来的存档。这一版通过 ZIP 手动升级。
 
-![Windows 桌宠实机：四只像素小鸟站成一排，小黑旁边放着亮晶晶，夜师傅冒出关心你的气泡](docs/screenshots/desktop-birds.png)
+![Windows 版的五种像素小鸟：小黑、夜师傅、小鸥、咕咕咕和栗栗](docs/screenshots/desktop-birds.png)
 
-<sub>小鸟、气泡和道具都来自 Windows 实机窗口，这里合在同一张底色上展示。</sub>
+<sub>五只小鸟取自 Windows 正式版的实机画面，在同一张底色上并排展示。</sub>
 
 ## 认识五只小鸟
 
@@ -36,7 +36,7 @@ Birdblob 是一款 Windows 像素桌宠。写东西、画画或发呆的时候�
 
 在鸟舍里可以给每只小鸟单独改昵称、邀请新成员或召回小鸟，昵称下会记着你们相识的第几天。Windows 桌面最多住六只，可以邀请同一种鸟。它们可以留在落脚点附近、沿屏幕底边走，也可以在整个桌面自由活动。
 
-[![Windows 鸟舍实机：左侧是小鸟名单，右侧是小黑的立绘、陪伴天数和互动按钮](docs/screenshots/birdhouse.png)](docs/screenshots/birdhouse.png)
+[![Windows 鸟舍实机：左侧列出五只小鸟，右侧是小黑的立绘、陪伴天数和互动按钮](docs/screenshots/birdhouse.png)](docs/screenshots/birdhouse.png)
 
 ## 一起玩什么？
 
@@ -48,7 +48,9 @@ Birdblob 是一款 Windows 像素桌宠。写东西、画画或发呆的时候�
 
 | 小黑的收藏 | 气泡图鉴 |
 | --- | --- |
-| [![实机收藏页：十六种宝物，包括旧硬币、玻璃珠、星星碎片和小银勺](docs/screenshots/collection.png)](docs/screenshots/collection.png) | [![实机图鉴：台词重放入口和未听台词的触发提示](docs/screenshots/bubble-guide.png)](docs/screenshots/bubble-guide.png) |
+| [![实机收藏页：十六种宝物，包括旧硬币、玻璃珠、星星碎片和小银勺](docs/screenshots/collection.png)](docs/screenshots/collection.png) | [![英文界面的气泡图鉴：选中 All lines（全部台词），可点选台词预演](docs/screenshots/bubble-guide.png)](docs/screenshots/bubble-guide.png) |
+
+[![实机装束页：戴着圣诞帽的斑鸠，以及全部戴帽和全部摘帽按钮](docs/screenshots/outfits.png)](docs/screenshots/outfits.png)
 
 ## 按自己的节奏相处
 
@@ -56,7 +58,9 @@ Birdblob 是一款 Windows 像素桌宠。写东西、画画或发呆的时候�
 
 如果小鸟挡住了你正在看的内容，可以在「设置 → 移动与下落」开启「小鸟避开鼠标」。专注模式会暂停主动走动、鸟鸣和气泡，仍可以手动摸摸和喂食。
 
-[![Windows 陪伴设置实机：食物和亮晶晶的频率、小鸟意愿与休息提醒说明](docs/screenshots/companion-settings.png)](docs/screenshots/companion-settings.png)
+| 陪伴设置 | 移动与下落 |
+| --- | --- |
+| [![Windows 陪伴设置：气泡频率、自动出现食物和亮晶晶的选项](docs/screenshots/companion-settings.png)](docs/screenshots/companion-settings.png) | [![Windows 移动与下落设置：小鸟避开鼠标的选项](docs/screenshots/movement-settings.png)](docs/screenshots/movement-settings.png) |
 
 还可以调节小鸟大小、界面文字、活动程度和音量，或试听鸟叫。当前源码提供简体中文和 English；原用繁体中文的存档会切换到简体中文。昵称、落脚点、收藏和图鉴会自动保存在本机（`%LOCALAPPDATA%\Birdblob Native`）。想重新开始，可以在「设置 → 游戏进度」重置进度，已有的设置会保留。
 
