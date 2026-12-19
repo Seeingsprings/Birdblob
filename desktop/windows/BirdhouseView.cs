@@ -5,10 +5,10 @@ namespace Birdblob.Windows;
 
 internal sealed class BirdhouseView : Panel
 {
-    internal enum Page { Residents, Collection, Bubbles, Guide }
+    internal enum Page { Residents, Collection, Bubbles, Outfits, Guide }
 
     internal sealed record Resident(string Id, string Species, string Name, string Kind, string Role, string Intro,
-        bool Affection = false, int CompanionDay = 0)
+        bool Affection = false, int CompanionDay = 0, bool ChristmasHat = false)
     {
         public override string ToString() => Name == Kind ? Name : $"{Name} · {Kind}";
     }
@@ -27,10 +27,10 @@ internal sealed class BirdhouseView : Panel
     private readonly ComboBox compact = new() { DropDownStyle = ComboBoxStyle.DropDownList };
     private readonly Label title, masthead, count, railTitle, residentName, residentKind, residentRole, residentDay, emptyTitle, emptyHint;
     private readonly FolioIntro residentIntro;
-    private readonly PaperButton add, birdsView, collectionView, bubblesView, flock, recall, help, manage;
+    private readonly PaperButton add, birdsView, collectionView, bubblesView, outfitsView, flock, recall, help, manage;
     private readonly (Label Title, (ResidentActionSpec Spec, PaperButton Button)[] Buttons)[] actionGroups;
     private readonly Rectangle[] actionRules = new Rectangle[3];
-    private Control? collection, bubbles, guide;
+    private Control? collection, bubbles, outfits, guide;
     private Resident? selected;
     private Rectangle badge, folio, capacityMarks, emptyStamp;
     private int occupancy, footerY, dividerY;
@@ -40,6 +40,7 @@ internal sealed class BirdhouseView : Panel
     internal event Action? RecallRequested, SelectionChanged, PageChanged;
     internal event Action<Resident, ResidentActionSpec, Button>? ActionRequested;
     internal Resident? Selected => selected;
+    internal IReadOnlyList<Resident> Flock { get; private set; } = [];
     internal Page CurrentPage { get; private set; }
     internal bool CollectionShown => CurrentPage == Page.Collection;
     internal bool HasGuide => guide is not null;
@@ -78,6 +79,7 @@ internal sealed class BirdhouseView : Panel
         collectionView = MakeButton(t("小黑的收藏", "小黑的收藏", "Crow’s collection"), PaperIcon.Shelf, _ => ShowPage(Page.Collection), PaperButton.Kind.Tab);
         collectionView.AccessibleName = collectionView.Text;
         bubblesView = MakeButton(t("气泡图鉴", "氣泡圖鑑", "Bubble guide"), PaperIcon.Book, _ => ShowPage(Page.Bubbles), PaperButton.Kind.Tab);
+        outfitsView = MakeButton(t("装束", "裝束", "Outfits"), PaperIcon.Hat, _ => ShowPage(Page.Outfits), PaperButton.Kind.Tab);
         recall = MakeButton(t("全体召回", "全體召回", "Recall all"), PaperIcon.Recall, _ => RecallRequested?.Invoke());
         flock = MakeButton(t("全体操作 ▾", "全體操作 ▾", "Flock actions ▾"), PaperIcon.More, b => FlockRequested?.Invoke(b));
         help = MakeButton(t("相处指南", "相處指南", "Field notes"), PaperIcon.Book, _ => ShowPage(Page.Guide));
@@ -119,7 +121,7 @@ internal sealed class BirdhouseView : Panel
         rail.Controls.AddRange([railTitle, roster]);
         residents.Controls.AddRange([rail, compact, detailScroll, emptyTitle, emptyHint]);
         stage.Controls.Add(residents);
-        Controls.AddRange([add, birdsView, collectionView, bubblesView, stage, recall, flock, help, title, masthead, count]);
+        Controls.AddRange([add, birdsView, collectionView, bubblesView, outfitsView, stage, recall, flock, help, title, masthead, count]);
         SetNavigation();
     }
 
@@ -130,6 +132,7 @@ internal sealed class BirdhouseView : Panel
         residents.Visible = page == Page.Residents;
         if (collection is not null) collection.Visible = page == Page.Collection;
         if (bubbles is not null) bubbles.Visible = page == Page.Bubbles;
+        if (outfits is not null) outfits.Visible = page == Page.Outfits;
         if (guide is not null) guide.Visible = page == Page.Guide;
         SetNavigation();
         PageChanged?.Invoke();
@@ -140,6 +143,7 @@ internal sealed class BirdhouseView : Panel
     {
         if (page == Page.Collection) collection = view;
         else if (page == Page.Bubbles) bubbles = view;
+        else if (page == Page.Outfits) outfits = view;
         else if (page == Page.Guide) guide = view;
         else throw new ArgumentOutOfRangeException(nameof(page));
         view.Dock = DockStyle.Fill;
@@ -149,6 +153,7 @@ internal sealed class BirdhouseView : Panel
 
     internal void UpdateFlock(IReadOnlyList<Resident> entries, string? preferredId = null)
     {
+        Flock = entries;
         var id = preferredId ?? selected?.Id;
         var fallback = Math.Clamp(roster.SelectedIndex, 0, Math.Max(0, entries.Count - 1));
         var index = entries.Select((bird, i) => (bird.Id, i)).Where(x => x.Id == id).Select(x => x.i).FirstOrDefault(fallback);
@@ -217,6 +222,7 @@ internal sealed class BirdhouseView : Panel
         birdsView.Selected = CurrentPage == Page.Residents;
         collectionView.Selected = CollectionShown;
         bubblesView.Selected = CurrentPage == Page.Bubbles;
+        outfitsView.Selected = CurrentPage == Page.Outfits;
         help.Selected = CurrentPage == Page.Guide;
     }
 
@@ -292,30 +298,37 @@ internal sealed class BirdhouseView : Panel
             var titleWidth = Math.Max(P(90), TextRenderer.MeasureText(title.Text, title.Font).Width + P(3));
             title.SetBounds(headX, P(34), titleWidth, P(29));
             add.SetBounds(right - addWidth, P(23), addWidth, P(40));
-            var tabWidth = birdsView.DesignWidth(64);
             var tabGap = P(5);
-            var bubblesWidth = bubblesView.DesignWidth();
-            var tabRoom = Math.Max(3, right - margin - 2 * tabGap);
+            var tabRoom = Math.Max(4, right - margin - 3 * tabGap);
             var fullCollection = t("小黑的收藏", "小黑的收藏", "Crow’s collection");
-            if (collectionView.Text != fullCollection) collectionView.Text = fullCollection;
-            if (tabWidth + collectionView.DesignWidth() + bubblesWidth > tabRoom) collectionView.Text = t("收藏", "收藏", "Collection");
-            var collectionWidth = collectionView.DesignWidth();
-            if (tabWidth + collectionWidth + bubblesWidth > tabRoom)
+            collectionView.Text = fullCollection;
+            var birdsWidth = birdsView.DesignWidth(64);
+            var bubblesWidth = bubblesView.DesignWidth();
+            var outfitsWidth = outfitsView.DesignWidth();
+            var labelsWidth = birdsWidth + bubblesWidth + outfitsWidth;
+            if (labelsWidth + collectionView.DesignWidth() > tabRoom)
+                collectionView.Text = t("收藏", "收藏", "Collection");
+            var tabs = new[] { birdsView, collectionView, bubblesView, outfitsView };
+            int[] tabWidths = [birdsWidth, collectionView.DesignWidth(), bubblesWidth, outfitsWidth];
+            var totalWidth = tabWidths.Sum();
+            if (totalWidth > tabRoom)
             {
-                tabWidth = Math.Min(tabWidth, tabRoom / 3);
-                collectionWidth = Math.Min(collectionWidth, (tabRoom - tabWidth) / 2);
-                bubblesWidth = Math.Min(bubblesWidth, tabRoom - tabWidth - collectionWidth);
+                for (var i = 0; i < tabWidths.Length; i++)
+                    tabWidths[i] = Math.Max(1, tabWidths[i] * tabRoom / totalWidth);
             }
-            birdsView.SetBounds(margin, P(81), tabWidth, P(31));
-            collectionView.SetBounds(birdsView.Right + tabGap, P(81), collectionWidth, P(31));
-            bubblesView.SetBounds(collectionView.Right + tabGap, P(81), bubblesWidth, P(31));
+            var tabX = margin;
+            for (var i = 0; i < tabs.Length; i++)
+            {
+                tabs[i].SetBounds(tabX, P(81), tabWidths[i], P(31));
+                tabX = tabs[i].Right + tabGap;
+            }
             var countWidth = TextRenderer.MeasureText(count.Text, count.Font).Width + P(3);
-            var below = right - countWidth < bubblesView.Right + P(7);
+            var below = right - countWidth < outfitsView.Right + P(7);
             count.SetBounds(right - countWidth, P(below ? 114 : 81), countWidth, P(below ? 21 : 31));
             count.TextAlign = ContentAlignment.MiddleRight;
             var markWidth = P((SaveFile.MaxBirds - 1) * 9 + 6);
             capacityMarks = new(count.Left - P(7) - markWidth, P(below ? 119 : 91), markWidth, P(10));
-            if (capacityMarks.Left < (below ? margin : bubblesView.Right + P(7))) capacityMarks = Rectangle.Empty;
+            if (capacityMarks.Left < (below ? margin : outfitsView.Right + P(7))) capacityMarks = Rectangle.Empty;
             dividerY = P(below ? 138 : 113);
 
             footerY = Math.Max(P(122), Height - P(50));

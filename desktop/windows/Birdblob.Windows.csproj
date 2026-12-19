@@ -41,5 +41,6 @@
     <EmbeddedResource Include="../../assets/windows/special/manifest.json" LogicalName="special-manifest.json" />
     <EmbeddedResource Include="../../assets/windows/special/sheet/*.png" LogicalName="sheet/special/%(Filename)%(Extension)" Exclude="../../assets/windows/special/sheet/dove-special_67.png" />
     <EmbeddedResource Include="../../assets/windows/special/cursor/*.cur" LogicalName="cursor/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../assets/windows/outfits/*.png;../../assets/windows/outfits/*.json" LogicalName="outfits/%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

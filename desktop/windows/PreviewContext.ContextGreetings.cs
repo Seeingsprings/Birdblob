@@ -46,7 +46,8 @@ internal sealed partial class PreviewContext
                 calendarCacheKey = key;
                 cachedCalendar = ContextGreetings.Calendar(local, language, categories);
             }
-            if (cachedCalendar is { } greeting && SpeakContextGreeting(speaker, ContextGreetings.Kind.Calendar, today, greeting.Text))
+            if (cachedCalendar is { } greeting && SpeakContextGreeting(speaker, ContextGreetings.Kind.Calendar, today,
+                greeting.Text, christmas: greeting.Entries.Any(entry => entry.Id == ContextGreetings.ChristmasId)))
             {
                 pendingCalendar = (speaker, today, greeting.Entries);
                 return true;
@@ -66,11 +67,13 @@ internal sealed partial class PreviewContext
         bird.Speak(ContextGreetings.NightmareLine(bird.Motion.Species, Language), 18, priority: 2,
             id: id, channel: channel, wrapped: true);
 
-    private bool SpeakContextGreeting(BirdSpriteWindow speaker, ContextGreetings.Kind kind, DateOnly date, string line)
+    private bool SpeakContextGreeting(BirdSpriteWindow speaker, ContextGreetings.Kind kind, DateOnly date,
+        string line, bool christmas = false)
     {
         var seasonal = kind == ContextGreetings.Kind.Calendar;
         return speaker.Speak(line, seasonal ? SeasonalSpeechSeconds(line) : SpeechSeconds(line), priority: 0,
-            id: ContextGreetings.Token(kind, date), channel: ContextGreetings.Channel(kind), wrapped: seasonal);
+            id: ContextGreetings.Token(kind, date), channel: ContextGreetings.Channel(kind), wrapped: seasonal,
+            christmasGreeting: christmas);
     }
 
     private double SeasonalSpeechSeconds(string line) => Math.Clamp(
@@ -106,7 +109,8 @@ internal sealed partial class PreviewContext
         else
         {
             var line = ContextGreetings.CalendarPreviewLine(holiday, Language);
-            bird.Speak(line, SeasonalSpeechSeconds(line), channel: GreetingPreviewChannel, wrapped: true);
+            bird.Speak(line, SeasonalSpeechSeconds(line), channel: GreetingPreviewChannel, wrapped: true,
+                christmasGreeting: holiday == "圣诞节");
         }
     }
 }

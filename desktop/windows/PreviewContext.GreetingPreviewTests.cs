@@ -36,7 +36,9 @@ internal sealed partial class PreviewContext
             var screenshots = Path.Combine(output, "screenshots");
             Directory.CreateDirectory(screenshots);
             Show(choices[0], crow, "🎄 圣诞节快乐！树顶", "christmas");
+            check(context.birds.All(b => b.GreetingHat), "Christmas preview also dresses the flock outside December 25.");
             Show(choices[1], crow, "🧧 春节快乐！我的红包", "spring-festival");
+            check(context.birds.All(b => !b.GreetingHat), "Replacing the preview ends the temporary Christmas outfit.");
             crow.ClearSpeech();
             check(context.ReplayBubble(ContextGreetings.GuideKey, "halloween", preview: true) is null,
                 "Halloween can be previewed from the guide with holiday greetings turned off.");
@@ -67,6 +69,7 @@ internal sealed partial class PreviewContext
                 {
                     choice.Run!();
                     var positions = new List<Rectangle>();
+                    context.RenderFlock(now);
                     bird.PresentSpeech(now, positions);
                     check(bird.InSpeechChannel(GreetingPreviewChannel) && bird.CurrentSpeech?.Contains(fragment) == true &&
                         positions.Count == 1, $"The actual {choice.Text} bubble can be replayed for the chosen bird.");
@@ -87,10 +90,8 @@ internal sealed partial class PreviewContext
         bird.SaveSpeechFrame(speechPath);
         using var sprite = new Bitmap(spritePath);
         using var bubble = new Bitmap(speechPath);
-        var scale = bird.Motion.Scale;
         var ink = InkBounds(sprite, new Rectangle(0, 0, sprite.Width, sprite.Height));
-        var spriteOrigin = Point.Round(bird.Motion.Position);
-        spriteOrigin.Offset(-48 * scale, -86 * scale);
+        var spriteOrigin = bird.FrameOrigin;
         ink.Offset(spriteOrigin);
         var crop = Rectangle.Union(ink, speech);
         crop.Inflate(22, 20);

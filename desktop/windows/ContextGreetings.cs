@@ -19,6 +19,7 @@ internal static class ContextGreetings
     private const string CategorySetting = "calendarGreetingCategories";
     private const string LegacyCalendar = "calendarGreetings", LegacyNight = "lateNightGreetings";
     internal const string GuideKey = "seasonal";
+    internal const string ChristmasId = "christmas";
     private const string GuideProgress = "calendarBubbleGuide";
     private const string Dates = "contextGreetingDates";
     private const string Prefix = "context/";
@@ -53,7 +54,7 @@ internal static class ContextGreetings
         new("national-day", "国庆节", "国庆节快乐！想出去就走走，想在家歇着，我给你留个座。", "🍂", Mainland),
         new("halloween", "万圣节", "万圣节快乐！不给零食我就把白布掀开……嘿，底下还是我呀。", "🎃",
             Western, "Halloween", "Happy Halloween! No treats? Then I’ll lift the sheet… Surprise, it’s still me under here."),
-        new("christmas", "圣诞节", "圣诞节快乐！树顶的星星够不着。来，我陪你在树下坐会儿。", "🎄",
+        new(ChristmasId, "圣诞节", "圣诞节快乐！树顶的星星够不着。来，我陪你在树下坐会儿。", "🎄",
             Western, "Christmas", "Merry Christmas! That star at the top is awfully high. Want to sit with me under the tree?"),
         new("lunar-eve", "除夕", "除夕好呀。今晚先吃几口喜欢的菜，这一年的事不用赶着想明白。", "🥟", Mainland),
         new("spring-festival", "春节", "春节快乐！我的红包不用太大，刚好能装下三粒小米就行。", "🧧", Mainland),

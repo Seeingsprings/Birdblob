@@ -22,6 +22,7 @@ internal sealed class Sprites : IDisposable
     private readonly Dictionary<(string, string), Clip> clips = new();
     private readonly Dictionary<string, Sheet> sheets = new(StringComparer.Ordinal);
     private readonly Dictionary<int, Cursor> palms = [];
+    private readonly BirdOutfits outfits = new();
 
     private static readonly Assembly Assets = typeof(Sprites).Assembly;
     private static readonly Dictionary<string, string> ResourceNames = Assets.GetManifestResourceNames()
@@ -115,6 +116,8 @@ internal sealed class Sprites : IDisposable
         return clip.Loop ? frame % clip.Frames : Math.Min(clip.Frames - 1, frame);
     }
     public IEnumerable<Clip> Definitions => clips.Values;
+    internal IEnumerable<(string Species, Clip Clip)> OutfitPoses =>
+        clips.Select(entry => (entry.Key.Item1, entry.Value));
 
     public Bitmap Get(Clip clip, double now)
     {
@@ -178,6 +181,23 @@ internal sealed class Sprites : IDisposable
         graphics.DrawImage(Get(clip, now), new Rectangle(-clip.X * scale, -clip.Y * scale, clip.Width * scale, clip.Height * scale),
             frame * clip.Width, 0, clip.Width, clip.Height, GraphicsUnit.Pixel);
         graphics.Restore(previous);
+    }
+
+    internal Rectangle ChristmasHatBounds(string species, Clip pose, int frame, int scale, int x, int y, int facing)
+    {
+        if (!BirdOutfits.ShowsHat(pose.Key)) return Rectangle.Empty;
+        var art = BirdOutfits.Art(species);
+        var brim = outfits.Brim(species, pose, frame, scale, x, y, facing);
+        return new(brim.X - (facing == 1 ? art.X : art.Width - art.X) * scale,
+            brim.Y - art.Y * scale, art.Width * scale, art.Height * scale);
+    }
+
+    internal void DrawChristmasHat(Graphics graphics, string species, Clip pose, int frame, int scale,
+        int x, int y, int facing, double now)
+    {
+        if (!BirdOutfits.ShowsHat(pose.Key)) return;
+        var brim = outfits.Brim(species, pose, frame, scale, x, y, facing);
+        Draw(graphics, BirdOutfits.Art(species), 0, scale, brim.X, brim.Y, facing, now);
     }
 
     [DllImport("user32.dll", ExactSpelling = true, SetLastError = true)]

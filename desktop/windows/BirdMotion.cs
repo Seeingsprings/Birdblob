@@ -78,7 +78,7 @@ internal sealed class BirdMotion
     }
 
     private float Ground => Area.Bottom - 15 * Dpi;
-    private float Ceiling => Math.Min(Ground, Area.Top + 85 * Scale + 8 * Dpi);
+    private float Ceiling => Math.Min(Ground, Area.Top + (85 + BirdOutfits.Headroom(Species)) * Scale + 8 * Dpi);
     private PointF ToScreen(PointF p) => new(Area.Left + p.X * Area.Width, Area.Top + p.Y * (Ground - Area.Top));
     private PointF FromScreen(PointF p) => new(Math.Clamp((p.X - Area.Left) / Area.Width, 0, 1),
         Math.Clamp((p.Y - Area.Top) / Math.Max(1, Ground - Area.Top), 0, 1));

@@ -4,7 +4,7 @@ namespace Birdblob.Windows;
 
 internal enum PaperIcon
 {
-    None, Add, Remove, Bird, House, Shelf, Feed, Pet, Call, More, Recall, Book, Settings, Sparkle, Perch, Leaf, ChevronDown, Check
+    None, Add, Remove, Bird, House, Shelf, Feed, Pet, Call, More, Recall, Book, Settings, Sparkle, Perch, Leaf, ChevronDown, Check, Hat
 }
 
 internal static class PixelPaper
@@ -43,6 +43,7 @@ internal static class PixelPaper
         PaperIcon.Leaf => ["........###", "......##..#", "....##...#.", "...#....#..", "..#...##...", "..#.##.....", "..##.......", ".#.........", "#.........."],
         PaperIcon.ChevronDown => [".......", "#.....#", ".#...#.", "..#.#..", "...#..."],
         PaperIcon.Check => ["...........", "...........", ".........#.", "........##.", ".......##..", ".#....##...", ".##..##....", "..####.....", "...##......"],
+        PaperIcon.Hat => ["...###.....", "..#...#....", "..#....#...", ".##.....#..", "##.#....#..", "....#....#.", "...#######.", "...#.....#.", "...#######."],
         _ => []
     };
 

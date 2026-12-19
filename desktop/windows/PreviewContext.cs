@@ -163,8 +163,10 @@ internal sealed partial class PreviewContext : ApplicationContext
 
     private void AppendProfile(string species)
     {
-        Profiles.Add(new JsonObject { ["id"] = "native-" + Guid.NewGuid().ToString("N"), ["species"] = species,
-            ["roaming"] = "nearby", ["welcomePending"] = true, [CompanionCalendar.Joined] = CompanionCalendar.Key(Today()) });
+        var profile = new JsonObject { ["id"] = "native-" + Guid.NewGuid().ToString("N"), ["species"] = species,
+            ["roaming"] = "nearby", ["welcomePending"] = true, [CompanionCalendar.Joined] = CompanionCalendar.Key(Today()) };
+        BirdOutfits.SetHat(profile, BirdOutfits.HatForInvite(data, species));
+        Profiles.Add(profile);
         Settings["birds"]!.AsArray().Add(species);
     }
 
@@ -206,9 +208,9 @@ internal sealed partial class PreviewContext : ApplicationContext
         Report();
     }
 
-    private bool Save(bool report = true)
+    private bool Save(bool report = true, JsonObject? snapshot = null)
     {
-        try { storage.Write(data); }
+        try { storage.Write(snapshot ?? data); }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
             if (diagnostics is not null) throw;
@@ -504,9 +506,21 @@ internal sealed partial class PreviewContext : ApplicationContext
         hidden = false;
         var now = clock.Elapsed.TotalSeconds;
         RenderItems(now);
-        foreach (var bird in birds) { bird.Show(); bird.Render(now); }
+        foreach (var bird in birds) bird.Show();
+        RenderFlock(now);
         UpdateTimer();
         Report();
+    }
+
+    private void RenderFlock(double now, bool fullFrame = true)
+    {
+        var christmas = birds.Any(bird => bird.ChristmasGreetingAt(now));
+        foreach (var bird in birds)
+            if (fullFrame || bird.Motion.Dragging || bird.GreetingHat != christmas)
+            {
+                bird.GreetingHat = christmas;
+                bird.Render(now);
+            }
     }
 
     private void UpdateTimer()
@@ -572,8 +586,7 @@ internal sealed partial class PreviewContext : ApplicationContext
                 if (petMode) AdvancePetChase(pointer, FrameStep, handPressed);
             }
             if (steps > 0) { AdvanceVoices(); AdvanceCompany(steps * FrameStep); RenderItems(now); }
-            foreach (var bird in birds)
-                if (steps > 0 || bird.Motion.Dragging) bird.Render(now);
+            RenderFlock(now, fullFrame: steps > 0);
             if (steps > 0 && birds.Any(b => b.Speaking))
             {
                 occupiedSpeech.Clear();

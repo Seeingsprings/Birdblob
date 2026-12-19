@@ -19,7 +19,7 @@ internal sealed class BirdSpriteWindow : Form
     private readonly bool mousePassThrough;
     private readonly bool largeSpeech;
     private readonly int offsetY, offsetX;
-    private (string, int, int, bool, string?)? painted;
+    private (string Pose, int Frame, int Facing, bool Heart, string? Carried, bool Hat)? painted;
     private CallNoteWindow? callNote;
     private double? noteStarted;
     private SpeechBubble? bubble;
@@ -34,7 +34,7 @@ internal sealed class BirdSpriteWindow : Form
     private double speechUntil, speechProtectedUntil, heartUntil, nextPetFeedback, now;
     private int speechPriority;
     private string? speech, pendingSpeechId, speechChannel;
-    private bool speechWrapped, presentedWrapped;
+    private bool speechWrapped, presentedWrapped, christmasSpeech;
     public BirdMotion Motion { get; }
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     internal string? Carried { get; set; }
@@ -65,6 +65,9 @@ internal sealed class BirdSpriteWindow : Form
     internal string? CurrentSpeech => Speaking ? speech : null;
     internal bool InSpeechChannel(string channel) => Speaking && speechChannel == channel;
     internal bool HasPresented(string channel) => InSpeechChannel(channel) && pendingSpeechId is null;
+    internal bool ChristmasGreetingAt(double time) => Visible && christmasSpeech && speech is not null && speechUntil > time;
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    internal bool GreetingHat { get; set; }
     public event Action<BirdSpriteWindow>? ActivatedBird, Repositioned, DragStarted;
     internal event Action<BirdSpriteWindow, PetFeedback>? PettedBird;
     internal event Action<BirdSpriteWindow, Point>? ContextRequested;
@@ -77,8 +80,9 @@ internal sealed class BirdSpriteWindow : Form
         this.bubbles = bubbles;
         this.mousePassThrough = mousePassThrough;
         largeSpeech = large;
+        var headroom = BirdOutfits.Headroom(motion.Species);
         offsetX = motion.Scale * 48;
-        offsetY = motion.Scale * 86;
+        offsetY = motion.Scale * (86 + headroom);
         FormBorderStyle = FormBorderStyle.None;
         StartPosition = FormStartPosition.Manual;
         AutoScaleMode = AutoScaleMode.None;
@@ -87,7 +91,7 @@ internal sealed class BirdSpriteWindow : Form
         ShowInTaskbar = false;
         Text = "Birdblob Preview · " + name;
         AccessibleName = name;
-        ClientSize = new(motion.Scale * 96, motion.Scale * 96);
+        ClientSize = new(motion.Scale * 96, motion.Scale * (96 + headroom));
         Location = SpriteLocation();
         surface = new LayeredSurface(ClientSize.Width, ClientSize.Height);
         canvas = surface.CreateCanvas();
@@ -257,7 +261,7 @@ internal sealed class BirdSpriteWindow : Form
     internal bool NearBody(Point screen, int radius)
     {
         if (!Visible || painted is not { } pose) return false;
-        var (key, frame, facing, _, _) = pose;
+        var (key, frame, facing, _, _, _) = pose;
         var clip = sprites.Definition(Motion.Species, key);
         var dx = screen.X - presentedAt.X - offsetX;
         var dy = screen.Y - presentedAt.Y - offsetY;
@@ -281,10 +285,11 @@ internal sealed class BirdSpriteWindow : Form
     }
 
     public bool Speak(string message, double seconds = 3, bool protect = false, int priority = 3, double minimum = 0,
-        string? id = null, string? channel = null, bool wrapped = false)
+        string? id = null, string? channel = null, bool wrapped = false, bool christmasGreeting = false)
     {
         if (!bubbles || now < speechProtectedUntil || (Speaking && priority < speechPriority)) return false;
         speech = message;
+        christmasSpeech = christmasGreeting;
         speechWrapped = wrapped;
         pendingSpeechId = id;
         speechChannel = channel;
@@ -297,6 +302,7 @@ internal sealed class BirdSpriteWindow : Form
     public void ClearSpeech()
     {
         speech = pendingSpeechId = speechChannel = null;
+        christmasSpeech = false;
         speechUntil = speechProtectedUntil = 0;
         CloseBubble();
     }
@@ -327,7 +333,8 @@ internal sealed class BirdSpriteWindow : Form
         var frame = Motion.AtRoachCorner ? 0 : clip.Key == "coo" ? CooPhrase.Frame(Motion.Elapsed, Motion.LongCoo) :
             Sprites.Frame(clip, Motion.SpriteElapsed);
         var heart = HeartVisible;
-        var key = (clip.Key, frame, Motion.Facing, heart, Carried);
+        var hat = (GreetingHat || BirdOutfits.WearsHat(Motion.Profile)) && BirdOutfits.ShowsHat(clip.Key);
+        var key = (clip.Key, frame, Motion.Facing, heart, Carried, hat);
         var location = SpriteLocation();
         var dirty = painted != key;
         if (!dirty && presentedAt == location) return;
@@ -335,6 +342,8 @@ internal sealed class BirdSpriteWindow : Form
         {
             graphics.Clear(Color.Transparent);
             sprites.Draw(graphics, clip, frame, Motion.Scale, offsetX, offsetY, Motion.Facing, time);
+            if (hat)
+                sprites.DrawChristmasHat(graphics, Motion.Species, clip, frame, Motion.Scale, offsetX, offsetY, Motion.Facing, time);
             if (Carried is { } item)
                 ItemCatalog.Shared.Draw(graphics, item, offsetX + Motion.Facing * (Motion.Species == "gull" ? 26 : 25) * Motion.Scale,
                     offsetY - 34 * Motion.Scale, Math.Max(1, (int)Math.Round(2 * Motion.Dpi)));
@@ -357,6 +366,7 @@ internal sealed class BirdSpriteWindow : Form
     }
 
     public void SaveFrame(string filename) => canvas.Save(filename, ImageFormat.Png);
+    internal Point FrameOrigin => presentedAt;
 
     internal void PresentSpeech(double time, List<Rectangle> occupied)
     {
@@ -378,6 +388,13 @@ internal sealed class BirdSpriteWindow : Form
         }
         var head = Point.Round(new PointF(Motion.Position.X + Motion.Facing * Motion.Scale * 6,
             Motion.Position.Y - (float)height * Motion.Scale));
+        if (painted is { Hat: true } pose)
+        {
+            var clip = sprites.Definition(Motion.Species, pose.Pose);
+            var hat = sprites.ChristmasHatBounds(Motion.Species, clip, pose.Frame, Motion.Scale,
+                presentedAt.X + offsetX, presentedAt.Y + offsetY, pose.Facing);
+            head.Y = Math.Min(head.Y, hat.Top - Motion.Scale);
+        }
         occupied.Add(bubble.Present(head, Motion.Area, occupied));
         if (pendingSpeechId is { } id)
         {

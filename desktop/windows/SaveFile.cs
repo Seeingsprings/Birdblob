@@ -67,6 +67,7 @@ internal sealed class SaveFile(string directory, bool sparrowPreview = false)
                 ? Read(profile, "nickname", "") : Read(settings["nicknames"], species, ""));
             if (nickname.Length == 0) profile.Remove("nickname");
             else profile["nickname"] = nickname;
+            if (!BirdOutfits.WearsHat(profile)) profile.Remove(BirdOutfits.Field);
             var roaming = Read(profile, "roaming", "nearby");
             profile["roaming"] = roaming is "bottom" or "nearby" or "desktop" ? roaming : "nearby";
             foreach (var key in new[] { "perch", "anchor" })
@@ -78,6 +79,7 @@ internal sealed class SaveFile(string directory, bool sparrowPreview = false)
             profiles.Add(profile);
         }
         value["profiles"] = profiles;
+        BirdOutfits.NormalizeInvites(value);
         settings.Remove("nicknames");
         // Older previews saved the selected city's coordinates and the last weather greeting.
         settings.Remove("weatherGreetings");

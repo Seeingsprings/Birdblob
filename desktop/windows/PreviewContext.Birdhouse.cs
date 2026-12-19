@@ -1,3 +1,5 @@
+using System.Text.Json.Nodes;
+
 namespace Birdblob.Windows;
 
 internal sealed partial class PreviewContext
@@ -6,6 +8,7 @@ internal sealed partial class PreviewContext
     private BirdhouseView? houseView;
     private TreasurePanel? treasurePanel;
     private BubbleGuidePanel? bubblePanel;
+    private OutfitPanel? outfitPanel;
 
     private bool LargeUi => SaveFile.Read(Settings, "uiSize", "standard") == "large";
 
@@ -54,6 +57,7 @@ internal sealed partial class PreviewContext
         };
         view.RecallRequested += RecallAll;
         view.SelectionChanged += RefreshGiftButtons;
+        view.SelectionChanged += RefreshOutfitPage;
         view.PageChanged += ChangeHousePage;
         view.ActionRequested += UseResidentAction;
         panel.FormClosing += (_, e) =>
@@ -85,7 +89,7 @@ internal sealed partial class PreviewContext
         panel.Dispose();
     }
 
-    private void ForgetBirdhouse() => (birdhouse, houseView, treasurePanel, bubblePanel) = (null, null, null, null);
+    private void ForgetBirdhouse() => (birdhouse, houseView, treasurePanel, bubblePanel, outfitPanel) = (null, null, null, null, null);
 
     private void ChangeHousePage()
     {
@@ -113,8 +117,68 @@ internal sealed partial class PreviewContext
         }
         if (view.CurrentPage == BirdhouseView.Page.Guide && !view.HasGuide)
             view.AttachPage(BirdhouseView.Page.Guide, BuildFieldNotes(view));
+        if (view.CurrentPage == BirdhouseView.Page.Outfits)
+        {
+            if (outfitPanel is null)
+            {
+                outfitPanel = new OutfitPanel(T, view.SelectBird, SetChristmasHat,
+                    wear => ChangeOutfits(birds, SaveFile.Species, wear), DrawOutfitPortrait);
+                view.AttachPage(BirdhouseView.Page.Outfits, outfitPanel);
+            }
+            RefreshOutfitPage();
+        }
         treasurePanel?.SetActive(view.CollectionShown);
         RefreshGiftButtons();
+    }
+
+    private void RefreshOutfitPage()
+    {
+        if (houseView is not { } view || outfitPanel is not { } panel) return;
+        var entries = view.Flock.Select(bird =>
+            new OutfitPanel.Entry(bird.Id, bird.Species, bird.ToString(), bird.ChristmasHat)).ToList();
+        foreach (var species in SaveFile.Species.Where(species => !view.Flock.Any(bird => bird.Species == species)))
+        {
+            var name = SpeciesName(species);
+            entries.Add(new(null, species, T($"{name} · 尚未邀请", $"{name} · 尚未邀請", $"{name} · Not invited"),
+                BirdOutfits.HatForInvite(data, species)));
+        }
+        panel.RefreshChoices(entries, view.Selected?.Id);
+    }
+
+    private void DrawOutfitPortrait(Graphics graphics, OutfitPanel.Entry bird, int x, int y, int scale)
+    {
+        var idle = sprites.Definition(bird.Species, "idle");
+        var now = clock.Elapsed.TotalSeconds;
+        sprites.Draw(graphics, idle, 0, scale, x, y, 1, now);
+        if (bird.ChristmasHat) sprites.DrawChristmasHat(graphics, bird.Species, idle, 0, scale, x, y, 1, now);
+    }
+
+    private void SetChristmasHat(OutfitPanel.Entry entry, bool wear)
+    {
+        if (entry.ResidentId is null) ChangeOutfits([], [entry.Species], wear);
+        else if (birds.Find(b => b.Motion.Id == entry.ResidentId) is { } bird) ChangeOutfits([bird], [], wear);
+    }
+
+    private void ChangeOutfits(IReadOnlyList<BirdSpriteWindow> residents, IReadOnlyList<string> species, bool wear)
+    {
+        var changed = residents.Where(bird => BirdOutfits.WearsHat(bird.Motion.Profile) != wear)
+            .Select(bird => birds.IndexOf(bird)).ToArray();
+        var presets = species.Where(kind => BirdOutfits.HatForInvite(data, kind) != wear).ToArray();
+        if (changed.Length == 0 && presets.Length == 0) return;
+
+        // Save all choices together before changing the previews or the live birds.
+        var snapshot = (JsonObject)data.DeepClone();
+        Apply(snapshot);
+        if (!Save(snapshot: snapshot)) return;
+        Apply(data);
+        if (changed.Length > 0) RenderFlock(clock.Elapsed.TotalSeconds);
+        RefreshBirdhouse();
+
+        void Apply(JsonObject save)
+        {
+            foreach (var index in changed) BirdOutfits.SetHat(save["profiles"]![index]!.AsObject(), wear);
+            foreach (var kind in presets) BirdOutfits.SetInviteHat(save, kind, wear);
+        }
     }
 
     private void RecallTreasureDiscovery()
@@ -136,7 +200,7 @@ internal sealed partial class PreviewContext
             var (role, intro) = (character.Role, character.Intro);
             return new BirdhouseView.Resident(bird.Motion.Id, species, ResidentName(bird), SpeciesName(species),
                 T(role[0], role[1], role[2]), T(intro[0], intro[1], intro[2]), bubbleProgress.Affection(species),
-                CompanionCalendar.Day(bird.Motion.Profile, today));
+                CompanionCalendar.Day(bird.Motion.Profile, today), BirdOutfits.WearsHat(bird.Motion.Profile));
         }).ToArray(), preferredId);
         treasurePanel?.RefreshShelf();
     }

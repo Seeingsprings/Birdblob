@@ -146,6 +146,9 @@ internal static class SelfTests
         BubbleTests.Run(Check);
         FullTests.Run(output, Check);
         PreviewContext.TestPanels(output, Check);
+        PreviewContext.TestOutfits(output, sprites, Check);
+        PreviewContext.TestOutfitInvitations(output, Check);
+        PreviewContext.TestChristmasOutfits(output, Check);
         PreviewContext.TestCompanion(output, Check);
         PreviewContext.TestSparrow(output, Check);
         PreviewContext.TestCallNotes(output, Check);
