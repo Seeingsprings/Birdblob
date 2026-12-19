@@ -9,6 +9,6 @@ for (const folder of ['game','audio','birds','habitats']) {
   }
   mkdirSync(path.join(root,'public/assets'),{recursive:true});
   cpSync(source,path.join(root,'public/assets',folder),{recursive:true,
-    filter:(file)=>!file.includes(path.sep+'source') && !file.endsWith('@8x.png')});
+    filter:(file)=>!file.includes(path.sep+'source') && !file.endsWith('@8x.png') && !file.endsWith('.md')});
 }
 console.log('Copied character, sprite-sheet and audio assets.');
