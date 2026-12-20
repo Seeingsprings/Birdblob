@@ -108,14 +108,16 @@ internal sealed partial class PreviewContext
         Section(T("更新", "更新", "Updates"), T("当前版本：", "目前版本：", "Current version: ") +
             (updater?.Version ?? WindowsUpdates.BuildVersion));
         var autoUpdateChecks = Toggle(AutoCheckKey, T("自动检查更新", "自動檢查更新", "Automatically check for updates"), true);
-        if (updater is null)
-            Note(T("安装版支持检查更新。此版本需要手动下载新版。", "安裝版支援檢查更新。此版本須手動下載新版。",
-                "The installer edition checks for updates. This copy is updated by downloading a new version."));
-        else
+        if (updater is not null)
         {
             Span(autoUpdateChecks);
             Span(BuildUpdateControls(panel));
         }
+        else if (CanCheckPortableUpdates)
+            Span(BuildPortableUpdateControls());
+        else
+            Note(T("安装版支持检查更新。此版本需要手动下载新版。", "安裝版支援檢查更新。此版本須手動下載新版。",
+                "The installer edition checks for updates. This copy is updated by downloading a new version."));
         var actions = PreviewContext.Row();
         actions.AutoSizeMode = AutoSizeMode.GrowAndShrink;
         actions.FlowDirection = FlowDirection.RightToLeft;

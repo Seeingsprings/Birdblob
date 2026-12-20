@@ -246,6 +246,63 @@ internal sealed partial class PreviewContext
                 !FindButton(collection, "Show Crow again").Enabled, "Existing collection is readable in Birdhouse without a live crow");
             check(new BubbleProgress(store.Load()).Count("crow") == 2, "Removing all birds leaves shared bubble progress in the main save.");
 
+            InDialog(() => context.ShowSettings(UpdateSection), "Birdblob settings", dialog =>
+            {
+                var controls = Descendants(dialog).Where(c => c.Visible).ToArray();
+                check(controls.OfType<Button>().Any(x => x.Text == "Check for updates") &&
+                    controls.OfType<Button>().Any(x => x.Text == "Open release page") &&
+                    !controls.Any(x => x.Text is "Automatically check for updates" or "Update and restart"),
+                    "Portable settings offer a manual check and release link without installed update controls.");
+                Capture(dialog, "settings-portable-update.png");
+                dialog.CancelButton!.PerformClick();
+            });
+            using (var updateDialog = new Form { Text = "Portable update test" })
+            {
+                var latest = new Version(0, 10, 1);
+                var result = new PortableUpdates.Result(PortableUpdates.State.Current);
+                var opens = new List<string>();
+                var outstanding = new TaskCompletionSource<PortableUpdates.Result>();
+                var token = CancellationToken.None;
+                var hold = false;
+                var calls = 0;
+                updateDialog.Controls.Add(context.BuildPortableUpdateControls(cancellation =>
+                {
+                    token = cancellation;
+                    calls++;
+                    return hold ? outstanding.Task : Task.FromResult(result);
+                }, page => { opens.Add(page); return true; }));
+                InDialog(() => updateDialog.ShowDialog(), updateDialog.Text, dialog =>
+                {
+                    var button = FindButton(dialog, "Check for updates");
+                    check(calls == 0 && opens.Count == 0, "Opening portable update controls does not check or open the browser.");
+                    button.PerformClick();
+                    check(opens.Count == 0 && Descendants(dialog).Any(x => x.Text == "You’re up to date."),
+                        "An up-to-date portable version does not open the browser.");
+                    result = new(PortableUpdates.State.NoZip, latest);
+                    button.PerformClick();
+                    check(opens.Count == 0 && Descendants(dialog).Any(x => x.Text.Contains("no portable ZIP")),
+                        "A newer release without the ZIP does not open the browser.");
+                    result = new(PortableUpdates.State.Unavailable);
+                    button.PerformClick();
+                    check(opens.Count == 0 && Descendants(dialog).Any(x => x.Text.StartsWith("Couldn’t check for updates")),
+                        "A failed portable check shows its own status without opening the browser.");
+                    FindButton(dialog, "Open release page").PerformClick();
+                    check(opens.SequenceEqual([PortableUpdates.ReleasesPage]), "The fallback opens the public releases list on request.");
+                    result = new(PortableUpdates.State.Available, latest);
+                    button.PerformClick();
+                    check(opens.Count == 2 && opens[^1] == WindowsUpdates.ReleasePage(latest.ToString()),
+                        "Finding a newer portable ZIP opens its release page exactly once.");
+                    hold = true;
+                    button.PerformClick();
+                    check(!button.Enabled && calls == 5, "A pending portable check disables repeat clicks.");
+                    dialog.Close();
+                });
+                updateDialog.Dispose();
+                outstanding.SetResult(result);
+                Application.DoEvents();
+                check(token.IsCancellationRequested && opens.Count == 2, "Closing portable settings cancels the check without opening a browser.");
+            }
+
             var house = context.birdhouse!;
             house.Close();
             check(!house.IsDisposed && !house.Visible && context.treasurePanel?.Visible == false,

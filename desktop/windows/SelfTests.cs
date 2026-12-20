@@ -144,6 +144,7 @@ internal static class SelfTests
         FlockLimitUpgradeTests.Run(output, Check);
         ItemTests.Run(Check, sprites);
         BubbleTests.Run(Check);
+        PortableUpdateTests.Run(Check);
         FullTests.Run(output, Check);
         PreviewContext.TestPanels(output, Check);
         PreviewContext.TestOutfits(output, sprites, Check);
