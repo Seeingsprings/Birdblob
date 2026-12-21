@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 
 namespace Birdblob.Windows;
 
-internal sealed class SaveFile(string directory, bool sparrowPreview = false)
+internal sealed class SaveFile(string directory, bool sparrowPreview = false, bool writeEnabled = true)
 {
     internal bool SparrowPreview => sparrowPreview;
     public static readonly string[] Species = ["crow", "heron", "gull", "dove", "sparrow"];
@@ -195,7 +195,10 @@ internal sealed class SaveFile(string directory, bool sparrowPreview = false)
 
     public void Write(JsonObject data)
     {
+        if (!writeEnabled) throw new IOException("The portable update is still starting.");
         Directory.CreateDirectory(directory);
         AtomicWrite(Pathname, path => File.WriteAllText(path, data.ToJsonString(Format)));
     }
+
+    internal void AllowWrites() => writeEnabled = true;
 }

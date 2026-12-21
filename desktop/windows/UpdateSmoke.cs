@@ -4,7 +4,7 @@ using Velopack.Exceptions;
 
 namespace Birdblob.Windows;
 
-// Invoked only by test-update.ps1; excluded from regular installers and ZIP builds.
+// Invoked only by the update QA scripts; excluded from regular installers and ZIP builds.
 internal static class UpdateSmoke
 {
     internal static int Run(string action, string[] args)
@@ -13,6 +13,31 @@ internal static class UpdateSmoke
         try
         {
             var manager = WindowsUpdates.Open();
+            if (action is "portable-check" or "portable-apply" or "portable-startup")
+            {
+                Require(manager is null, "The local portable update must not use the installer.");
+                var executable = Environment.ProcessPath!;
+                if (action == "portable-startup")
+                {
+                    var startup = WindowsStartup.ForCurrentUser() ?? throw new InvalidOperationException("Missing QA startup key.");
+                    var selected = startup.Read();
+                    Require(WindowsStartup.Same(selected, WindowsStartup.Current()) && selected?.IsAvailable == true,
+                        "The verified portable update did not preserve the startup choice.");
+                }
+                else
+                {
+                    var result = PortableUpdates.CheckAsync(WindowsUpdates.BuildVersion, CancellationToken.None).GetAwaiter().GetResult();
+                    var update = result.Update ?? throw new InvalidOperationException("Local manifest did not offer an update.");
+                    if (action == "portable-apply")
+                    {
+                        using var staged = PortableUpdateApply.StageAsync(executable, update, null, CancellationToken.None)
+                            .GetAwaiter().GetResult();
+                        staged.Start(executable, update, english: true);
+                    }
+                }
+                Write(WindowsUpdates.BuildVersion);
+                return 0;
+            }
             if (action == "portable")
             {
                 Require(manager is null, "An unpacked EXE must not use an update source.");

@@ -289,13 +289,19 @@ internal sealed partial class PreviewContext
                 var outstanding = new TaskCompletionSource<PortableUpdates.Result>();
                 var token = CancellationToken.None;
                 var hold = false;
+                var authorize = false;
                 var calls = 0;
+                var downloads = 0;
                 updateDialog.Controls.Add(context.BuildPortableUpdateControls(cancellation =>
                 {
                     token = cancellation;
                     calls++;
                     return hold ? outstanding.Task : Task.FromResult(result);
-                }, page => { opens.Add(page); return true; }));
+                }, page => { opens.Add(page); return true; }, _ => authorize, (_, _, _) =>
+                {
+                    downloads++;
+                    throw new InvalidDataException("QA package failure.");
+                }));
                 InDialog(() => updateDialog.ShowDialog(), updateDialog.Text, dialog =>
                 {
                     var button = FindButton(dialog, "Check for updates");
@@ -303,23 +309,28 @@ internal sealed partial class PreviewContext
                     button.PerformClick();
                     check(opens.Count == 0 && Descendants(dialog).Any(x => x.Text == "You’re up to date."),
                         "An up-to-date portable version does not open the browser.");
-                    result = new(PortableUpdates.State.NoZip, latest);
-                    button.PerformClick();
-                    check(opens.Count == 0 && Descendants(dialog).Any(x => x.Text.Contains("no portable ZIP")),
-                        "A newer release without the ZIP does not open the browser.");
                     result = new(PortableUpdates.State.Unavailable);
                     button.PerformClick();
                     check(opens.Count == 0 && Descendants(dialog).Any(x => x.Text.StartsWith("Couldn’t check for updates")),
                         "A failed portable check shows its own status without opening the browser.");
                     FindButton(dialog, "Open release page").PerformClick();
                     check(opens.SequenceEqual([PortableUpdates.ReleasesPage]), "The fallback opens the public releases list on request.");
-                    result = new(PortableUpdates.State.Available, latest);
+                    result = new(PortableUpdates.State.Available, new(latest, 200, new string('A', 64)));
                     button.PerformClick();
+                    check(opens.Count == 1 && downloads == 0, "Finding a portable update neither opens a browser nor downloads.");
+                    var install = FindButton(dialog, "Download and update");
+                    install.PerformClick();
+                    check(downloads == 0, "Declining the portable confirmation prevents downloading.");
+                    authorize = true;
+                    install.PerformClick();
+                    check(downloads == 1 && install.Enabled && Descendants(dialog).Any(x => x.Text.Contains("version is unchanged")),
+                        "Only confirming begins the download; failure keeps the update controls usable.");
+                    FindButton(dialog, "Open release page").PerformClick();
                     check(opens.Count == 2 && opens[^1] == WindowsUpdates.ReleasePage(latest.ToString()),
-                        "Finding a newer portable ZIP opens its release page exactly once.");
+                        "Opening the release page remains a separate choice.");
                     hold = true;
                     button.PerformClick();
-                    check(!button.Enabled && calls == 5, "A pending portable check disables repeat clicks.");
+                    check(!button.Enabled && calls == 4, "A pending portable check disables repeat clicks.");
                     dialog.Close();
                 });
                 updateDialog.Dispose();

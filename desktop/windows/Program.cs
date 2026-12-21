@@ -26,11 +26,20 @@ internal static class Program
     private static int Main(string[] args)
     {
         var diagnostics = args.Select(a => Value(a, "diagnostics-dir")).FirstOrDefault(a => a is not null);
+        var ready = args.Select(a => Value(a, PortableUpdateApply.ReadyOption)).FirstOrDefault(a => a is not null);
         try
         {
 #if BIRDBLOB_STARTUP_LOGIN_QA
             if (!StartupLoginQa.IsTestAccount) return 1;
 #endif
+            if (args.Contains(PortableUpdateApply.ApplyArg))
+                return !SparrowPreview && !LocalPreview && diagnostics is null ? PortableUpdateApply.RunWorker() : 1;
+            if (ready is not null && !Guid.TryParseExact(ready, "N", out _)) return 1;
+#if BIRDBLOB_UPDATE_QA
+            if (ready is not null && Environment.GetEnvironmentVariable("BIRDBLOB_PORTABLE_QA_FAIL_RESTART") == "1")
+                return 1;
+#endif
+            using var restart = ready is null ? null : new PortableUpdateApply.Restart(ready, Environment.ProcessPath!);
             if (diagnostics is not null) { diagnostics = Path.GetFullPath(diagnostics); Directory.CreateDirectory(diagnostics); }
             if (diagnostics is null && !SparrowPreview && !LocalPreview)
             {
@@ -79,14 +88,15 @@ internal static class Program
                 catch (AbandonedMutexException) { /* The previous owner exited as expected. */ }
             }
 
-            var save = new SaveFile(directory, SparrowPreview && diagnostics is null);
-            if (diagnostics is not null)
+            var save = new SaveFile(directory, SparrowPreview && diagnostics is null, writeEnabled: restart is null);
+            if (diagnostics is not null || restart is not null)
                 Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
             try
             {
-                var data = save.LoadForStartup(FlockLimitUpgradeDialog.Select);
+                var data = restart is null ? save.LoadForStartup(FlockLimitUpgradeDialog.Select) : save.Load();
                 if (data is null) return 0;
                 using var context = new PreviewContext(save, diagnostics, args, data);
+                restart?.OnIdle(save);
 #if BIRDBLOB_STARTUP_LOGIN_QA
                 StartupLoginQa.RecordReadyOnIdle();
 #endif
@@ -98,7 +108,7 @@ internal static class Program
         catch (Exception error)
         {
             if (diagnostics is not null) File.WriteAllText(Path.Combine(diagnostics, "error.txt"), error.ToString());
-            else MessageBox.Show(error.Message, "Birdblob Native Preview", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            else if (ready is null) MessageBox.Show(error.Message, "Birdblob Native Preview", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return 1;
         }
     }

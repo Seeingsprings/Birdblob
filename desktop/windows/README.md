@@ -105,6 +105,22 @@ try {
 
 运行自包含 Windows x64 `Birdblob.NativePreview.exe`，不用安装 .NET。存档沿用 `%LOCALAPPDATA%\Birdblob Native`。双击托盘图标打开鸟舍。Web 和离线 HTML 仍可独立构建。
 
+### 便携版更新
+
+带自更新功能的便携版读取 `main` 上的 `updates/windows-portable.json`，不查询 GitHub Releases API。检查不会下载，也不会打开浏览器；只有确认「下载并更新」后，才从对应正式版下载 ZIP。校验大小、SHA256 和程序版本后，仅替换便携版可执行文件，不解压覆盖其他文件。新进程未能启动时恢复旧程序；安装版继续使用 Velopack。v0.10.2 及更早的已发布便携版必须先手动换到带此功能的版本。
+
+后续发布先上传并核实正式版 ZIP，再把该 ZIP 的版本、文件字节数和 SHA256 填入清单。不要让清单指向草稿、预发布或尚未上传的文件。网页 Demo 和安装版不使用这个清单。
+
+可以在本机用两个 `-UpdateQa` 构建验证，不需要 GitHub 发布或访问日常存档：
+
+```powershell
+./desktop/windows/publish-preview.ps1 -UpdateQa -Version 0.10.2 -OutputDirectory output/portable-qa/base
+./desktop/windows/publish-preview.ps1 -UpdateQa -Version 0.10.3 -OutputDirectory output/portable-qa/next
+./desktop/windows/test-portable-update.ps1 -Base output/portable-qa/base -Next output/portable-qa/next -LockTarget
+```
+
+脚本使用仅绑定 `127.0.0.1` 的测试源，记录真实下载、程序替换、重启和失败回退。它需要 Node.js，测试结果保存在 `output/portable-upgrade-*`。
+
 ## 构建和验证
 
 需要 Windows x64、.NET 10 SDK 和 PowerShell 7。从项目根目录执行：
