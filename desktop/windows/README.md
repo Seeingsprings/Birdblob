@@ -74,7 +74,7 @@
 
 ### 安装版更新（后续版本）
 
-Windows x64 正式安装版在「设置 → 更新」显示当前版本，可手动检查或关闭自动检查。发现新版本后，只有选择「更新并重启」才会下载和安装。现有 ZIP 用户需要手动换装一次：先退出旧版，再运行安装程序。新版继续读取 `%LOCALAPPDATA%\Birdblob Native`，无需搬动存档。ZIP 和离线 HTML Demo 仍按原方式分发。
+Windows x64 正式安装版在「设置 → 更新」显示当前版本，可手动检查或关闭自动检查。发现新版本后，只有选择「更新并重启」才会下载和安装。现有 ZIP 用户需要手动换装一次：先退出旧版，再运行安装程序。新版继续读取 `%LOCALAPPDATA%\Birdblob Native`，无需搬动存档。
 
 在 Windows PowerShell 7（pwsh）中使用 .NET 10 SDK 和与应用一致的 Velopack CLI 版本。从项目根目录执行本地验收：
 
@@ -88,28 +88,21 @@ $vpk = './output/toolchains/vpk/vpk.exe'
 
 测试包是独立应用 `Birdblob.UpdateQA`，只读本地测试源，测试脚本使用临时测试存档，报告保存在 `output/updates`。重新打包同一版本时，请用 `-OutputDirectory` 指定新的输出目录。
 
-仓库公开且可以完成 Windows 代码签名后，从准备发行的同一份干净源码构建网页和正式安装版。将 Velopack 支持的签名配置（如 `VPK_AZURE_TRUSTED_SIGN_FILE`，或使用证书存储的 `VPK_SIGN_PARAMS`）放在发布环境中：
+从准备发行的同一份干净源码构建正式安装版。将 Velopack 支持的签名配置（如 `VPK_AZURE_TRUSTED_SIGN_FILE`，或使用证书存储的 `VPK_SIGN_PARAMS`）放在发布环境中：
 
 ```powershell
-Push-Location app
-try {
-    npm ci
-    npm run build
-    node tools/build-offline.mjs
-    node --experimental-vm-modules tools/check-offline.mjs
-} finally { Pop-Location }
-./desktop/windows/pack-update.ps1 -Version 0.10.0 -Vpk $vpk -WebDemo output/Birdblob-Web-Demo.html
+./desktop/windows/pack-update.ps1 -Version 0.10.0 -Vpk $vpk
 ```
 
-脚本只在本机生成文件。后续发行安装版时，用 GitHub Release 草稿集中上传 `assets` 中的 `Birdblob-win-x64-Setup.exe`、`releases.win-x64.json`、对应的 `*-full.nupkg`、ZIP 和 HTML；检查版本与附件齐全后才发布。正式版不标记为 pre-release。不要上传 QA 包或替换已经发布的更新包。
+脚本只在本机生成文件。后续发行安装版时，用 GitHub Release 草稿集中上传 `assets` 中的 `Birdblob-win-x64-Setup.exe`、`releases.win-x64.json`、对应的 `*-full.nupkg` 和 ZIP；检查版本与附件齐全后才发布。正式版不标记为 pre-release。不要上传 QA 包或替换已经发布的更新包。
 
-运行自包含 Windows x64 `Birdblob.NativePreview.exe`，不用安装 .NET。存档沿用 `%LOCALAPPDATA%\Birdblob Native`。双击托盘图标打开鸟舍。Web 和离线 HTML 仍可独立构建。
+运行自包含 Windows x64 `Birdblob.NativePreview.exe`，不用安装 .NET。存档沿用 `%LOCALAPPDATA%\Birdblob Native`。双击托盘图标打开鸟舍。
 
 ### 便携版更新
 
 带自更新功能的便携版读取 `main` 上的 `updates/windows-portable.json`，不查询 GitHub Releases API。检查不会下载，也不会打开浏览器；只有确认「下载并更新」后，才从对应正式版下载 ZIP。校验大小、SHA256 和程序版本后，仅替换便携版可执行文件，不解压覆盖其他文件。新进程未能启动时恢复旧程序；安装版继续使用 Velopack。v0.10.2 及更早的已发布便携版必须先手动换到带此功能的版本。
 
-后续发布先上传并核实正式版 ZIP，再把该 ZIP 的版本、文件字节数和 SHA256 填入清单。不要让清单指向草稿、预发布或尚未上传的文件。网页 Demo 和安装版不使用这个清单。
+后续发布先上传并核实正式版 ZIP，再把该 ZIP 的版本、文件字节数和 SHA256 填入清单。不要让清单指向草稿、预发布或尚未上传的文件。安装版不使用这个清单。
 
 可以在本机用两个 `-UpdateQa` 构建验证，不需要 GitHub 发布或访问日常存档：
 
@@ -160,4 +153,4 @@ Get-Content (Join-Path $qa 'self-test-results.json')
 
 预览试用时重点检查：切换到其他应用后点击鸟；把鸟拖出轮廓再松手；右键关闭后立即拖动；点击透明空白是否仍能操作下方窗口；从托盘隐藏、恢复；移除最后一只并从托盘邀请；若有两台缩放比例不同的显示器，切换显示器并观察鸟的像素和可拖范围。上述动作不会访问旧版存档。
 
-桌面食物、宝物像素图和相关台词来自现有 Web 资源；更新原始数据后在 `app` 下运行 `node --import tsx tools/export-native-items.mts`。加 `--check` 验证嵌入数据是否与来源一致。构建独立 .NET 预览时直接读取已生成的 JSON，不需要 Node。
+桌面食物、宝物像素图和相关台词保存在 `app` 的共享源码中。更新原始数据后在 `app` 下运行 `node --import tsx tools/export-native-items.mts`。加 `--check` 验证嵌入数据是否与来源一致。构建独立 .NET 预览时直接读取已生成的 JSON，不需要 Node。

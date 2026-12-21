@@ -2,14 +2,10 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { characters, foods, treasures } from '../src/characters/config';
 import { itemArt } from '../src/animation/items';
+import { drawItem } from '../src/animation/renderer';
 import { nativeBubbles } from './native-bubble-catalog.mts';
 import { doveFoodArt, doveFoods } from './native-dove-foods.mts';
 import { sparrowCharacter, sparrowFoodArt, sparrowFoods } from './native-sparrow.mts';
-
-// The renderer reads the optional offline bundle marker at module load.
-Object.defineProperty(globalThis, 'document', { configurable: true, value: { getElementById: () => null } });
-const { drawItem } = await import('../src/animation/renderer');
-delete (globalThis as { document?: Document }).document;
 
 const foodArt = Object.fromEntries(foods.filter(food => !itemArt[food.id]).map(food => {
   const layers: Array<[string, number, number, number, number]> = [];

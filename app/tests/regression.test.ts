@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {Engine} from '../src/core/engine';import {cleanSave} from '../src/storage/store';import type {Manifest,Item} from '../src/core/types';import type {FrySession} from '../src/core/fries';
-const manifest=JSON.parse(readFileSync(new URL('../public/assets/game/manifest.json',import.meta.url),'utf8')) as Manifest;
+const manifest=JSON.parse(readFileSync(new URL('../../assets/game/manifest.json',import.meta.url),'utf8')) as Manifest;
 function reservation(e:Engine,item:Item){
  if(item.claimedBy==='fries:'+item.id){const s=(e as unknown as {frySessions:Map<string,FrySession>}).frySessions.get(item.id);assert.equal(s?.phase,'approach');assert.ok(s!.birds.length>=1&&s!.birds.length<=2);for(const id of s!.birds)assert.ok(e.birds.some(b=>b.id===id&&b.targetItem===item.id));}
  else assert.ok(e.birds.some(b=>b.id===item.claimedBy&&b.targetItem===item.id));

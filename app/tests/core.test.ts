@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {Engine} from '../src/core/engine';import {cleanSave,collect,saveData,loadSave,STORAGE_KEY} from '../src/storage/store';import type {Manifest} from '../src/core/types';
-const manifest=JSON.parse(readFileSync(new URL('../public/assets/game/manifest.json',import.meta.url),'utf8')) as Manifest;
+const manifest=JSON.parse(readFileSync(new URL('../../assets/game/manifest.json',import.meta.url),'utf8')) as Manifest;
 function make(random=()=>.4){const e=new Engine(cleanSave(null),random,()=>new Date('2026-11-26T12:00:00+08:00'));e.manifest=manifest;return e}
 const advance=(e:Engine,s:number)=>{for(let i=0;i<s*20;i++)e.tick(.05)};
 test('crow notices, claims, picks up, shows off and saves an item exactly once',()=>{

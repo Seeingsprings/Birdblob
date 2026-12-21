@@ -1,7 +1,7 @@
 param(
     [Parameter(Mandatory)][ValidatePattern('^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$')][string]$Version,
     [string]$Dotnet = 'dotnet', [string]$Vpk = 'vpk', [string]$OutputDirectory,
-    [string]$WebDemo, [string]$ReleaseNotes, [switch]$LocalTest
+    [string]$ReleaseNotes, [switch]$LocalTest
 )
 $ErrorActionPreference = 'Stop'
 $root = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
@@ -12,9 +12,6 @@ if ($LASTEXITCODE -ne 0 -or $vpkVersion -notmatch '\b1\.2\.161\b') { throw 'Inst
 if (!$LocalTest) {
     if (!$env:VPK_SIGN_PARAMS -and !$env:VPK_AZURE_TRUSTED_SIGN_FILE -and !$env:VPK_SIGN_TEMPLATE) {
         throw 'Set up Windows signing before packing a public installer. Use -LocalTest for an unsigned QA package.'
-    }
-    if (!$WebDemo -or !(Test-Path -LiteralPath $WebDemo -PathType Leaf)) {
-        throw 'Build the offline Demo from the same source and pass its HTML path through -WebDemo.'
     }
 }
 $id = if ($LocalTest) { 'Birdblob.UpdateQA' } else { 'Birdblob' }
@@ -66,6 +63,5 @@ if (!$LocalTest) {
         }
     } finally { $archive.Dispose() }
     Compress-Archive -Path (Join-Path $published '*') -DestinationPath (Join-Path $assets "Birdblob-Windows-x64-v$Version.zip")
-    Copy-Item -LiteralPath $WebDemo -Destination (Join-Path $assets 'Birdblob-Web-Demo.html')
 }
 Get-ChildItem -LiteralPath $assets -File | Select-Object Name, Length

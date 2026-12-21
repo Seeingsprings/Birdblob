@@ -2,15 +2,7 @@
 
 Birdblob 是一款 Windows 像素桌宠。写东西、画画或发呆的时候，桌面一角有几只小鸟走走停停。你可以摸摸它们、拿根薯条逗一逗，也可以什么都不做，等夜师傅想起来跟你说句话。没有签到或每日任务，几天没来，小鸟也会留在原处等你。
 
-**[下载 Windows 正式版 v0.10.3（x64 ZIP）][windows]** · **[下载离线网页 Demo（HTML）][demo]** · [查看发行说明][release]
-
-## 先在浏览器里见见小鸟
-
-想先试试手感，下载 [`Birdblob-Web-Demo.html`][demo]，双击用浏览器打开。小鸟、动画和声音都在这一个文件里，断开网络也能玩。
-
-在小栖息地里，你可以请四种小鸟来做客，喂食、摸摸头、放亮晶晶给小黑，或换一个栖息地看它们自由活动。小鸟会待在网页里；想让它们在自己的 Windows 桌面上走动，或体验追薯条、气泡图鉴和陪伴天数，请使用桌面版。两版各自保存进度。
-
-[![网页 Demo 实机：小黑、夜师傅、小鸥和咕咕咕在同一个栖息地，小黑正在说晚上好](docs/screenshots/web-demo.png)](docs/screenshots/web-demo.png)
+**[下载 Windows 正式版 v0.10.3（x64 ZIP）][windows]** · [查看发行说明][release]
 
 ## 把小鸟请上 Windows 桌面
 
@@ -22,7 +14,7 @@ Birdblob 是一款 Windows 像素桌宠。写东西、画画或发呆的时候�
 
 ![Windows 版的五种像素小鸟：小黑、夜师傅、小鸥、咕咕咕和栗栗](docs/screenshots/desktop-birds.png)
 
-<sub>五只小鸟取自 Windows 正式版的实机画面，在同一张底色上并排展示。</sub>
+*五只小鸟取自 Windows 正式版的实机画面，在同一张底色上并排展示。*
 
 ## 认识五只小鸟
 
@@ -64,8 +56,7 @@ Birdblob 是一款 Windows 像素桌宠。写东西、画画或发呆的时候�
 
 还可以调节小鸟大小、界面文字、活动程度和音量，或试听鸟叫。当前源码提供简体中文和 English；原用繁体中文的存档会切换到简体中文。昵称、落脚点、收藏和图鉴会自动保存在本机（`%LOCALAPPDATA%\Birdblob Native`）。想重新开始，可以在「设置 → 游戏进度」重置进度，已有的设置会保留。
 
-<details>
-<summary>从源码构建与反馈问题</summary>
+## 从源码构建与反馈问题
 
 Windows 原生版在 [`desktop/windows`](desktop/windows)，需要 Windows x64、.NET 10 SDK 和 PowerShell 7：
 
@@ -73,22 +64,9 @@ Windows 原生版在 [`desktop/windows`](desktop/windows)，需要 Windows x64�
 ./desktop/windows/publish-preview.ps1 -OutputDirectory output/native-local
 ```
 
-网页 Demo 在 [`app`](app)，需要 Node.js 22.12+。离线构建会产出 `output/Birdblob-Web-Demo.html`：
-
-```powershell
-cd app
-npm ci
-npm run dev
-npm run build:offline
-npm test
-```
-
 在 Windows 上可运行 `./tools/build-readme-card.ps1` 重新生成 README 封面。更多构建与验证步骤见 [Windows 文档](desktop/windows/README.md) 和 [贡献说明](CONTRIBUTING.md)。反馈桌面版问题时，欢迎附上 Birdblob 版本、Windows 版本、显示缩放和复现步骤。
-
-</details>
 
 项目代码和自制素材按 [MIT](LICENSE) 提供。[素材来源](ASSETS.md) · [第三方许可](THIRD-PARTY-NOTICES.md)
 
 [windows]: https://github.com/Seeingsprings/Birdblob/releases/download/v0.10.3/Birdblob-Windows-x64-v0.10.3.zip
-[demo]: https://github.com/Seeingsprings/Birdblob/releases/download/v0.10.3/Birdblob-Web-Demo.html
 [release]: https://github.com/Seeingsprings/Birdblob/releases/tag/v0.10.3

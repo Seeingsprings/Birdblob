@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
 import {Engine} from '../src/core/engine';import {cleanSave} from '../src/storage/store';import type {Manifest} from '../src/core/types';
-const manifest=JSON.parse(readFileSync(new URL('../public/assets/game/manifest.json',import.meta.url),'utf8')) as Manifest;
+const manifest=JSON.parse(readFileSync(new URL('../../assets/game/manifest.json',import.meta.url),'utf8')) as Manifest;
 const advance=(e:Engine,s:number)=>{for(let i=0;i<s*20;i++)e.tick(.05)};
 test('intentions respond to petting and food, remain independent and never decay offline',()=>{
  const e=new Engine(cleanSave({settings:{needsEnabled:true}}),()=>.4,()=>new Date('2026-01-01'));e.manifest=manifest;const b=e.birds[0],before=b.intentions.closeness;e.pet(b.id);advance(e,2);assert.ok(b.intentions.closeness<before);assert.ok(e.birds[1].intentions.closeness>0);

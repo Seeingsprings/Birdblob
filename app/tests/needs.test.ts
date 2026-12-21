@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
 import {Needs} from '../src/core/needs';import {needLines} from '../src/dialogue/needs';import {Engine} from '../src/core/engine';import {cleanSave} from '../src/storage/store';import type {Manifest,IntentionKey,Language,Species} from '../src/core/types';
-const manifest=JSON.parse(readFileSync(new URL('../public/assets/game/manifest.json',import.meta.url),'utf8')) as Manifest;
+const manifest=JSON.parse(readFileSync(new URL('../../assets/game/manifest.json',import.meta.url),'utf8')) as Manifest;
 const advance=(e:Engine,seconds:number)=>{for(let i=0;i<Math.round(seconds*20);i++)e.tick(.05)};
 function make(enabled=true){const e=new Engine(cleanSave({settings:{needsEnabled:enabled,autoCalls:false,autoTreasure:false,activity:0,birds:['crow']}}),()=>.99,()=>new Date(2026,10,29,14));e.manifest=manifest;e.birds.forEach(b=>{b.nextSpeech=Infinity;b.duration=Infinity});return e}
 

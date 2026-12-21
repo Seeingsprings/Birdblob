@@ -1,4 +1,4 @@
-import palettes from '../../public/assets/habitats/palettes.json';
+import palettes from '../../../assets/habitats/palettes.json';
 import type {Language,Settings} from '../core/types';
 export type Habitat=Settings['habitat'];
 export const habitatPalettes=palettes;

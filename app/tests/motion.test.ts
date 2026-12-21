@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
 import {Engine} from '../src/core/engine';import {cleanSave} from '../src/storage/store';import type {Manifest} from '../src/core/types';import {flightPlan,flightPoint} from '../src/core/motion';
-const manifest=JSON.parse(readFileSync(new URL('../public/assets/game/manifest.json',import.meta.url),'utf8')) as Manifest;
+const manifest=JSON.parse(readFileSync(new URL('../../assets/game/manifest.json',import.meta.url),'utf8')) as Manifest;
 const make=()=>{const e=new Engine(cleanSave(null),()=>.7);e.manifest=manifest;return e};
 test('both species complete walk, crouch and flight with visible altitude',()=>{
  for(const species of ['crow','heron'] as const)for(const command of ['walk','crouch','fly'] as const){

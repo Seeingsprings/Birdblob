@@ -5,9 +5,7 @@ import {drawPixelItem,itemArt} from './items';
 import {cooFrame} from '../core/coo';
 
 export type Rect={x:number;y:number;width:number;height:number};
-const embeddedNode=document.getElementById('bird-offline-assets');
-const embeddedAssets:Record<string,string>=embeddedNode?JSON.parse(embeddedNode.textContent||'{}'):{};
-export const assetUrl=(file:string)=>{const clean=file.replace(/^\//,'');return embeddedAssets[clean]||new URL(clean,document.baseURI).href};
+export const assetUrl=(file:string)=>new URL(file.replace(/^\//,''),document.baseURI).href;
 type Loaded={image:HTMLImageElement;masks:Uint8Array[]};
 export class SpriteRenderer {
   manifest!:Manifest;private sheets=new Map<string,Loaded>();private loading=new Map<Species,Promise<void>>();private manifestTask?:Promise<Manifest>;private controller=new AbortController();private disposed=false;

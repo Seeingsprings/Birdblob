@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {createFall,advanceFall,fallDefaults} from '../src/core/fall';import {Engine} from '../src/core/engine';import {cleanSave} from '../src/storage/store';import type {Manifest} from '../src/core/types';
-const manifest=JSON.parse(readFileSync(new URL('../public/assets/game/manifest.json',import.meta.url),'utf8')) as Manifest;
+const manifest=JSON.parse(readFileSync(new URL('../../assets/game/manifest.json',import.meta.url),'utf8')) as Manifest;
 const make=()=>{const e=new Engine(cleanSave({settings:{activity:0,autoTreasure:false}}),()=>.7);e.resize(1200,900);e.manifest=manifest;return e};const advance=(e:Engine,s:number)=>{for(let i=0;i<s*120;i++)e.tick(1/120)};
 test('fixed step fall produces identical heights at 30, 60 and 120 FPS including bounce',()=>{
  for(const strength of [0,.5,1])for(const bounce of [0,.15,1]){
