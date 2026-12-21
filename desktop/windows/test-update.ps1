@@ -18,7 +18,7 @@ if ($baseEntry.PackageId -ne 'Birdblob.UpdateQA' -or $nextEntry.PackageId -ne 'B
     [version]$nextEntry.Version -le [version]$baseEntry.Version) {
     throw 'Pass two -LocalTest builds in increasing version order.'
 }
-$exeName = 'Birdblob.NativePreview.exe'
+$exeName = 'Birdblob.exe'
 $exe = Join-Path $install "current/$exeName"
 $setup = Join-Path $base 'assets/Birdblob.UpdateQA-win-x64-Setup.exe'
 $finish = Join-Path $run 'install.json'

@@ -50,6 +50,7 @@ internal sealed class BirdMotion
     public bool SparrowStartled => State is "sparrow_retreat" or "sparrow_peek" or "sparrow_return";
     internal const string PointerAvoidanceState = "pointer_avoidance";
     internal double PointerNearbyFor { get; set; }
+    internal double CaretNearbyFor { get; set; }
     internal double PointerAvoidanceReadyAt { get; set; }
     public bool TrickInProgress => BirdTricks.Is(State) || (pending is { } queued && BirdTricks.Is(queued.Action));
     private bool InScritchPose => State == "pet_happy" && scritchPoseStart is { } since && Elapsed - since < ScritchPose.Duration;
@@ -403,17 +404,17 @@ internal sealed class BirdMotion
         TaskDriven = true;
     }
 
-    internal void StepAwayFromPointer(PointF target)
+    internal void StepAwayFromPointer(PointF target, bool caret = false)
     {
         start = Position;
         goal = target;
         LookToward(target.X);
-        Set(PointerAvoidanceState, Math.Clamp(Distance(start, goal) / (135 * Dpi), .35, .8));
+        Set(PointerAvoidanceState, Math.Clamp(Distance(start, goal) / ((caret ? 220 : 135) * Dpi), .35, caret ? 2.2 : .8));
     }
 
     internal void CancelPointerAvoidance()
     {
-        PointerNearbyFor = 0;
+        PointerNearbyFor = CaretNearbyFor = 0;
         if (State == PointerAvoidanceState) Set("idle", 2);
     }
 

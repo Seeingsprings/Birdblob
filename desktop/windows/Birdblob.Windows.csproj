@@ -7,9 +7,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ApplicationIcon>../../assets/icons/icon.ico</ApplicationIcon>
-    <AssemblyName>Birdblob.NativePreview</AssemblyName>
+    <AssemblyName>Birdblob</AssemblyName>
     <RootNamespace>Birdblob.Windows</RootNamespace>
-    <Version>0.10.3</Version>
+    <Version>0.10.4</Version>
     <PublishTrimmed>false</PublishTrimmed>
   </PropertyGroup>
   <PropertyGroup Condition="'$(SparrowPreview)' == 'true'">

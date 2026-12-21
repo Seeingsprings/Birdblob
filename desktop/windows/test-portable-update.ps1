@@ -1,14 +1,15 @@
 param(
     [Parameter(Mandatory)][string]$Base,
     [Parameter(Mandatory)][string]$Next,
+    [ValidateSet('Birdblob.exe', 'Birdblob.NativePreview.exe')][string]$CurrentName = 'Birdblob.NativePreview.exe',
     [switch]$LockTarget
 )
 $ErrorActionPreference = 'Stop'
 $repo = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
 $root = Join-Path $repo ('output/portable-upgrade-' + [Guid]::NewGuid().ToString('N').Substring(0, 8))
-$name = 'Birdblob.NativePreview.exe'
-$baseExe = Get-Item -LiteralPath (Join-Path $Base $name)
-$nextExe = Get-Item -LiteralPath (Join-Path $Next $name)
+$baseExe = Get-ChildItem -LiteralPath $Base -File | Where-Object Name -in @('Birdblob.exe', 'Birdblob.NativePreview.exe')
+$nextExe = Get-ChildItem -LiteralPath $Next -File | Where-Object Name -in @('Birdblob.exe', 'Birdblob.NativePreview.exe')
+if (@($baseExe).Count -ne 1 -or @($nextExe).Count -ne 1) { throw 'Each QA build must provide exactly one Birdblob executable.' }
 $baseVersion = $baseExe.VersionInfo.ProductVersion.Split('+')[0]
 $nextVersion = $nextExe.VersionInfo.ProductVersion.Split('+')[0]
 if ([version]$baseVersion -ge [version]$nextVersion) { throw 'The local QA versions must increase.' }
@@ -25,7 +26,9 @@ $original = @{}
 foreach ($key in $keys) { $original[$key] = [Environment]::GetEnvironmentVariable($key) }
 New-Item -ItemType Directory -Path $root | Out-Null
 Write-Host "Local update QA: $root"
-Compress-Archive -Path (Join-Path $Next '*') -DestinationPath $zip
+$feedZip = [IO.Compression.ZipFile]::Open($zip, [IO.Compression.ZipArchiveMode]::Create)
+try { [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($feedZip, $nextExe.FullName, 'Birdblob.NativePreview.exe') }
+finally { $feedZip.Dispose() }
 $sha = (Get-FileHash -LiteralPath $zip).Hash
 $size = (Get-Item -LiteralPath $zip).Length
 $app = $null
@@ -45,7 +48,7 @@ function Wait-Until([scriptblock]$Condition, [int]$Seconds = 45) {
 }
 
 function Find-App {
-    Get-CimInstance Win32_Process -Filter "Name='$name'" | Where-Object ExecutablePath -IEQ $app
+    Get-CimInstance Win32_Process -Filter "Name='$CurrentName'" | Where-Object ExecutablePath -IEQ $app
 }
 
 function Stop-TestApp {
@@ -78,7 +81,7 @@ try {
     foreach ($case in $cases) {
         $scenario = Join-Path $root $case
         $profile = Join-Path $scenario 'profile'
-        $app = Join-Path $scenario $name
+        $app = Join-Path $scenario $CurrentName
         $save = Join-Path $profile 'birdblob-preview.v2.json'
         $env:BIRDBLOB_UPDATE_QA_PROFILE = $profile
         $env:BIRDBLOB_PORTABLE_QA_REPORT = Join-Path $scenario 'worker.json'
@@ -124,14 +127,24 @@ try {
             } finally { if ($lock) { $lock.Dispose() }; Stop-TestApp }
         }
         $wantedHash = if ($case -eq 'success') { $hashNext } else { $hashBase }
+        $saved = Get-Content -Raw -LiteralPath $save | ConvertFrom-Json
+        $bird = $saved.profiles[0]
+        # Restarting normally may normalize the save and add default fields without changing progress.
+        $saveBytesUnchanged = (Get-FileHash -LiteralPath $save).Hash -eq $saveHash
+        $progressUnchanged = $saved.version -eq 2 -and @($saved.profiles).Count -eq 1 -and
+            $bird.id -ceq 'qa-bird' -and $bird.nickname -ceq 'QA-Sentinel' -and
+            $bird.perch.x -eq 0.3 -and $bird.perch.y -eq 0.5 -and
+            ($saved.settings.birds -join ',') -ceq 'crow' -and $saved.settings.language -ceq 'en' -and
+            ($saved.collection -join ',') -ceq 'button'
         if ((Get-FileHash -LiteralPath $app).Hash -ine $wantedHash -or
-            (Get-FileHash -LiteralPath $save).Hash -ine $saveHash -or
+            !$progressUnchanged -or ($case -eq 'bad-checksum' -and !$saveBytesUnchanged) -or
             (Get-Content -Raw -LiteralPath $sentinel).Trim() -cne 'Keep this file') {
             throw "The binary, isolated save, or adjacent user file was changed unexpectedly: $case."
         }
         $actual = (Get-Item -LiteralPath $app).VersionInfo.ProductVersion.Split('+')[0]
-        $results += [pscustomobject]@{scenario=$case; passed=$true; finalVersion=$actual; saveUnchanged=$true}
-        Write-Host "Passed: $case ($actual, isolated save unchanged)"
+        $results += [pscustomobject]@{scenario=$case; passed=$true; executableName=$CurrentName; finalVersion=$actual;
+            progressUnchanged=$progressUnchanged; saveBytesUnchanged=$saveBytesUnchanged}
+        Write-Host "Passed: $case ($actual, isolated progress preserved)"
     }
     $report = Join-Path $root 'portable-update-results.json'
     $results | ConvertTo-Json | Set-Content -LiteralPath $report -Encoding utf8

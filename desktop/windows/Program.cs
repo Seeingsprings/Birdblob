@@ -60,6 +60,12 @@ internal static class Program
             Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
+            if (args.Select(a => Value(a, "caret-smoke")).FirstOrDefault(a => a is not null) is { } smokeWindow)
+            {
+                if (diagnostics is null || !long.TryParse(smokeWindow, out var handle) || handle <= 0)
+                    throw new ArgumentException("--caret-smoke requires a test window handle and --diagnostics-dir.");
+                return PreviewContext.TestCaretDesktop(diagnostics, (nint)handle, args.Contains("--caret-smoke-stationary"));
+            }
             if (args.Contains("--self-test"))
             {
                 if (diagnostics is null) throw new ArgumentException("--self-test requires --diagnostics-dir.");

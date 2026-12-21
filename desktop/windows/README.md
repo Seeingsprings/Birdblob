@@ -62,6 +62,8 @@
 
 在「设置 → 移动与下落」可开启「小鸟避开鼠标」。鼠标在鸟身旁停留半秒时，小鸟会在原来的活动范围内挪开一点；摸摸、手动互动、打开面板或专注时会暂停避让。
 
+「小鸟避开输入光标」是另一个默认关闭的选项。它避让文字插入点，不是鼠标的工字形指针。触发后，小鸟在原来的活动范围内尽量让出约两个身宽，站稳后可能冒一句「好鸟不挡路！」。多只鸟共用 30 秒的气泡间隔；气泡没有安全位置或已关闭时只让路。仅使用前台应用报告的光标位置，不读取输入内容；无法可靠定位时，小鸟照常活动。两个选项都开且同时触发时，优先避让输入光标。
+
 白天空闲时，小鸟会偶尔冒出「67！」并在原地扭两下：正常档间隔 8–15 分钟，偶尔档 16–30 分钟，经常档 4–8 分钟。夜师傅只有在右键选择「蟑螂」时才会冲角：它背对你斜冲，到当前屏幕的角落就停下。「附近」模式会在新落脚点附近活动；「底部」模式冲到上角后会留在那里，直到你移动它或重开应用。简体中文界面的星期四问候会变成「V我50粒小米？」。语言有简体中文和 English；旧繁体存档会改用简体中文，昵称和进度照常保留。
 
 普通模式快速点三下会摸摸；第六下小鸟会等撒娇气泡说完，再在原地俏皮地回一句。栗栗的回跳表演可以从右键「躲猫猫」手动触发。
@@ -94,15 +96,24 @@ $vpk = './output/toolchains/vpk/vpk.exe'
 ./desktop/windows/pack-update.ps1 -Version 0.10.0 -Vpk $vpk
 ```
 
-脚本只在本机生成文件。后续发行安装版时，用 GitHub Release 草稿集中上传 `assets` 中的 `Birdblob-win-x64-Setup.exe`、`releases.win-x64.json`、对应的 `*-full.nupkg` 和 ZIP；检查版本与附件齐全后才发布。正式版不标记为 pre-release。不要上传 QA 包或替换已经发布的更新包。
+脚本只在本机生成文件。后续发行安装版时，用 GitHub Release 草稿上传 `assets` 中的 `Birdblob-win-x64-Setup.exe`、`releases.win-x64.json` 和对应的 `*-full.nupkg`。正式版不标记为 pre-release。不要上传 QA 包或替换已经发布的更新包。
 
-运行自包含 Windows x64 `Birdblob.NativePreview.exe`，不用安装 .NET。存档沿用 `%LOCALAPPDATA%\Birdblob Native`。双击托盘图标打开鸟舍。
+运行自包含 Windows x64 `Birdblob.exe`，不用安装 .NET。存档沿用 `%LOCALAPPDATA%\Birdblob Native`。双击托盘图标打开鸟舍。
 
 ### 便携版更新
 
 带自更新功能的便携版读取 `main` 上的 `updates/windows-portable.json`，不查询 GitHub Releases API。检查不会下载，也不会打开浏览器；只有确认「下载并更新」后，才从对应正式版下载 ZIP。校验大小、SHA256 和程序版本后，仅替换便携版可执行文件，不解压覆盖其他文件。新进程未能启动时恢复旧程序；安装版继续使用 Velopack。v0.10.2 及更早的已发布便携版必须先手动换到带此功能的版本。
 
-后续发布先上传并核实正式版 ZIP，再把该 ZIP 的版本、文件字节数和 SHA256 填入清单。不要让清单指向草稿、预发布或尚未上传的文件。安装版不使用这个清单。
+从同一份正式构建生成两个 ZIP：
+
+```powershell
+./desktop/windows/publish-preview.ps1 -OutputDirectory output/native-local
+./desktop/windows/pack-portable.ps1 -Version 0.10.4 -Published output/native-local -OutputDirectory output/portable-release
+```
+
+README 指向带 `-portable.zip` 后缀的手动下载包，解压后运行 `Birdblob.exe`。无此后缀的 ZIP 是一键更新专用的兼容包：它用已发布的 `v0.10.3` 所要求的旧文件名装入同一份程序。原地升级会保留当前 EXE 的文件名和路径，因此已有的快捷方式仍可使用；新下载的完整便携包没有旧文件名。存档目录不随文件名变化。
+
+先上传并校验两个 ZIP 和 `SHA256SUMS.txt`，再用本地生成的 `windows-portable.json` 更新 `main` 上的 `updates/windows-portable.json`。清单记录的是兼容包的版本、字节数和 SHA256；不要让它指向草稿、预发布或尚未上传的附件。安装版不使用这个清单。
 
 可以在本机用两个 `-UpdateQa` 构建验证，不需要 GitHub 发布或访问日常存档：
 
@@ -120,9 +131,9 @@ $vpk = './output/toolchains/vpk/vpk.exe'
 
 ```powershell
 ./desktop/windows/publish-preview.ps1 -OutputDirectory output/native-local
-./desktop/windows/measure-preview.ps1 -Run companion-frequent -Executable output/native-local/Birdblob.NativePreview.exe -BirdCounts 6 -Warmup 20 -Seconds 320 -FrequentDrops
-./desktop/windows/measure-full.ps1 -Run candidate-full -Executable output/native-local/Birdblob.NativePreview.exe -IncludeBubbleGuide
-./desktop/windows/measure-preview.ps1 -Run panel-cycle -Executable output/native-local/Birdblob.NativePreview.exe -BirdCounts 6 -Warmup 8 -Seconds 132 -CyclePanels
+./desktop/windows/measure-preview.ps1 -Run companion-frequent -Executable output/native-local/Birdblob.exe -BirdCounts 6 -Warmup 20 -Seconds 320 -FrequentDrops
+./desktop/windows/measure-full.ps1 -Run candidate-full -Executable output/native-local/Birdblob.exe -IncludeBubbleGuide
+./desktop/windows/measure-preview.ps1 -Run panel-cycle -Executable output/native-local/Birdblob.exe -BirdCounts 6 -Warmup 8 -Seconds 132 -CyclePanels
 ```
 
 要双击测试功能并使用独立存档，可构建本地版：
@@ -141,13 +152,21 @@ $vpk = './output/toolchains/vpk/vpk.exe'
 
 ```powershell
 $qa = Join-Path $PWD 'output/qa/native-preview-self-test'
-$exe = (Resolve-Path output/native-local/Birdblob.NativePreview.exe).Path
+$exe = (Resolve-Path output/native-local/Birdblob.exe).Path
 $test = Start-Process $exe -ArgumentList @('--self-test', ('"--diagnostics-dir=' + $qa + '"')) -Wait -PassThru
 $test.ExitCode
 Get-Content (Join-Path $qa 'self-test-results.json')
 ```
 
 自检覆盖嵌入图集、四鸟动作、存档往返、图鉴点击重放、薯条追逐、同种鸟移除、重置确认和写入失败、初见与重逢，以及旧版闲聊记录不再展示或重放。自检目录包含窄窗、展开动作、相处指南、图鉴和 100% / 200% 缩放下的单行陪伴气泡截图。真实鼠标手感和混合 DPI 多屏仍需在交互桌面验证。视觉诊断 `--visual-check` 可组合 `--narrow-ui`、`--large-ui` 或 `--settings-section=0..4`（指定一个编号）。
+
+输入光标实测可用 `desktop/windows/test-caret-desktop.ps1 -OutputDirectory <新目录>` 打开带唯一标记的记事本、Chrome、Edge 和 Word 测试文件。对每个测试窗口，用脚本返回的句柄和独立诊断目录启动本地 EXE：
+
+```powershell
+Start-Process $exe -ArgumentList @("--caret-smoke=$handle", ('"--diagnostics-dir=' + $qa + '"')) -WindowStyle Hidden
+```
+
+将测试窗口置于前台，点入测试文字并移开鼠标。出现 `caret-smoke-ready.json` 后只按方向键，保持窗口在前台，查看 `$qa/caret-smoke.json` 的移动、开关与焦点结果。空框可加 `--caret-smoke-stationary`，用静止的插入点测试。窗口不提供可靠坐标时测试不会通过；这个流程只写诊断目录里的存档。
 
 `preview.2` 的 2–6 只鸟有效稳态 P95 分别是 52.4、32.1、37.2、41.8、46.5 MB，采样日志位于 `output/qa/native-preview/preview-measurement-2` 和 `preview-measurement-2-retest`。这些数字仅适用于该版二进制。新一轮自检另外覆盖原版 WAV、叫声触发、拖拽取消、斑鸠回声及夜鹭伸缩周期；不同声音设备仍需实际试听。
 

@@ -129,11 +129,14 @@ internal sealed class SpeechBubble(string text, float dpi, bool large, bool top,
         return format;
     }
 
-    internal Rectangle Present(Point head, Rectangle area, List<Rectangle> used)
+    internal Rectangle Present(Point head, Rectangle area, List<Rectangle> used) =>
+        Present(head, area, used, null)!.Value;
+
+    internal Rectangle? Present(Point head, Rectangle area, List<Rectangle> used, Rectangle? keepClear)
     {
         if (bitmap is null) line = MeasureBubble(area);
         var size = line.Size;
-        var position = Place(head, area, size, used);
+        if (FindPosition(head, area, size, used, keepClear) is not { } position) return null;
         var above = position.Top + size.Height / 2 < head.Y;
         var tailX = Math.Clamp(head.X - position.X, Math.Min(Tail * 2, size.Width / 2), Math.Max(size.Width - Tail * 2, size.Width / 2));
         if (bitmap is null)
@@ -202,14 +205,17 @@ internal sealed class SpeechBubble(string text, float dpi, bool large, bool top,
         return position;
     }
 
-    internal static Rectangle Place(Point head, Rectangle area, Size size, IReadOnlyList<Rectangle> used)
+    internal static Rectangle Place(Point head, Rectangle area, Size size, IReadOnlyList<Rectangle> used) =>
+        FindPosition(head, area, size, used, null)!.Value;
+
+    internal static Rectangle? FindPosition(Point head, Rectangle area, Size size, IReadOnlyList<Rectangle> used, Rectangle? keepClear)
     {
         int x0 = area.Left + Edge, y0 = area.Top + Edge;
         int x1 = Math.Max(x0, area.Right - size.Width - Edge), y1 = Math.Max(y0, area.Bottom - size.Height - Edge);
         var ideal = new Point(Math.Clamp(head.X - size.Width / 2, x0, x1), Math.Clamp(head.Y - size.Height - 6, y0, y1));
-        var best = new Rectangle(ideal, size);
-        if (used.Count == 0) return best;
-        Span<int> xs = stackalloc int[15], ys = stackalloc int[16];
+        if (used.Count == 0 && keepClear is null) return new(ideal, size);
+        Rectangle? best = null;
+        Span<int> xs = stackalloc int[17], ys = stackalloc int[18];
         xs[0] = ideal.X; xs[1] = x0; xs[2] = x1;
         ys[0] = ideal.Y; ys[1] = head.Y + 9; ys[2] = y0; ys[3] = y1;
         var n = Math.Min(6, used.Count);
@@ -219,10 +225,19 @@ internal sealed class SpeechBubble(string text, float dpi, bool large, bool top,
             xs[3 + i * 2] = r.Left - size.Width - 6; xs[4 + i * 2] = r.Right + 6;
             ys[4 + i * 2] = r.Top - size.Height - 6; ys[5 + i * 2] = r.Bottom + 6;
         }
+        var count = n;
+        if (keepClear is { } guard)
+        {
+            xs[3 + count * 2] = guard.Left - size.Width - 6; xs[4 + count * 2] = guard.Right + 6;
+            ys[4 + count * 2] = guard.Top - size.Height - 6; ys[5 + count * 2] = guard.Bottom + 6;
+            count++;
+        }
         long score = long.MaxValue;
-        foreach (var x in xs[..(3 + 2 * n)]) foreach (var y in ys[..(4 + 2 * n)])
+        foreach (var x in xs[..(3 + 2 * count)]) foreach (var y in ys[..(4 + 2 * count)])
         {
             var rect = new Rectangle(Math.Clamp(x, x0, x1), Math.Clamp(y, y0, y1), size.Width, size.Height);
+            if (keepClear is { } blocked && (rect.IntersectsWith(blocked) ||
+                !Rectangle.Inflate(rect, size.Height, size.Height).Contains(head))) continue;
             long dx = rect.X - ideal.X, dy = rect.Y - ideal.Y, penalty = dx * dx + dy * dy;
             for (var i = 0; i < n; i++)
             {

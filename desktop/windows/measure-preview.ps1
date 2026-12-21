@@ -14,7 +14,7 @@ if ($CyclePanels -and ($Scenario -ne 'desktop' -or ($Seconds + $Warmup) -lt 125)
     throw 'Panel cycling requires a desktop measurement of at least 125 seconds including warm-up.'
 }
 $previewRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
-if (!$Executable) { $Executable = Join-Path $previewRoot 'output/native-preview/Birdblob.NativePreview.exe' }
+if (!$Executable) { $Executable = Join-Path $previewRoot 'output/native-preview/Birdblob.exe' }
 $previewExe = (Resolve-Path -LiteralPath $Executable).Path
 $previewSha = (Get-FileHash -LiteralPath $previewExe -Algorithm SHA256).Hash
 $previewRun = Join-Path $previewRoot "output/qa/native-preview/$Run"

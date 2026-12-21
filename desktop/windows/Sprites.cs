@@ -20,6 +20,7 @@ internal sealed class Sprites : IDisposable
     private const long SheetBudget = 6 * 1024 * 1024;
     private long sheetBytes;
     private readonly Dictionary<(string, string), Clip> clips = new();
+    private readonly Dictionary<string, int> idleWidths = new();
     private readonly Dictionary<string, Sheet> sheets = new(StringComparer.Ordinal);
     private readonly Dictionary<int, Cursor> palms = [];
     private readonly BirdOutfits outfits = new();
@@ -109,6 +110,20 @@ internal sealed class Sprites : IDisposable
     }
 
     public Clip Definition(string species, string state) => clips.GetValueOrDefault((species, state)) ?? clips[(species, "idle")];
+    internal int IdleWidth(string species, double now)
+    {
+        if (idleWidths.TryGetValue(species, out var width)) return width;
+        var idle = Definition(species, "idle");
+        if (!idle.VisibleBounds.IsEmpty) return idleWidths[species] = idle.VisibleBounds.Width;
+        var image = Get(idle, now);
+        var left = idle.Width;
+        var right = -1;
+        for (var x = 0; x < idle.Width; x++)
+            for (var y = 0; y < idle.Height; y++)
+                if (image.GetPixel(x, y).A >= 128) { left = Math.Min(left, x); right = x; break; }
+        return idleWidths[species] = right >= left ? right - left + 1 : idle.Width / 2;
+    }
+
     public int Count => sheets.Count;
     public static int Frame(Clip clip, double elapsed)
     {

@@ -249,10 +249,10 @@ internal sealed partial class PreviewContext
             InDialog(() => context.ShowSettings(UpdateSection), "Birdblob settings", dialog =>
             {
                 var controls = Descendants(dialog).Where(c => c.Visible).ToArray();
-                check(controls.OfType<Button>().Any(x => x.Text == "Check for updates") &&
-                    controls.OfType<Button>().Any(x => x.Text == "Open release page") &&
+                check(controls.OfType<Button>().Any(x => x.Text == "Check for updates") == !Program.LocalPreview &&
+                    controls.OfType<Button>().Any(x => x.Text == "Open release page") == !Program.LocalPreview &&
                     !controls.Any(x => x.Text is "Automatically check for updates" or "Update and restart"),
-                    "Portable settings offer a manual check and release link without installed update controls.");
+                    "Portable settings offer a manual check and release link only outside the local preview.");
                 Capture(dialog, "settings-portable-update.png");
                 dialog.CancelButton!.PerformClick();
             });
@@ -391,8 +391,11 @@ internal sealed partial class PreviewContext
                 shiny.SelectedIndex = 0;
                 Descendants(dialog).OfType<SettingsDeck>().Single().OpenSection(3);
                 var avoidPointer = options.Single(x => x.Text == "Birds give the pointer space");
-                check(avoidPointer.Visible && !avoidPointer.Checked, "Pointer avoidance is a separate opt-in for existing profiles.");
-                avoidPointer.Checked = true;
+                var avoidCaret = options.Single(x => x.Text == "Birds give the text cursor space");
+                check(avoidPointer.Visible && avoidCaret.Visible && !avoidPointer.Checked && !avoidCaret.Checked,
+                    "Pointer and text cursor avoidance are independent opt-ins for existing profiles.");
+                avoidCaret.Checked = true;
+                check(!avoidPointer.Checked, "Enabling text cursor avoidance does not enable mouse avoidance.");
                 dialog.AcceptButton!.PerformClick();
             });
             check(ContextGreetings.ReadCategories(store.Load()["settings"]!.AsObject()) ==
@@ -400,8 +403,9 @@ internal sealed partial class PreviewContext
                 "The two chosen greeting categories persist when the dialog is saved in English.");
             var savedPreferences = store.Load()["settings"]!.AsObject();
             check(!SaveFile.Read(savedPreferences, "bubbles", true) && AmbientDrops.Read(savedPreferences, false) == DropFrequency.Frequent &&
-                AmbientDrops.Read(savedPreferences, true) == DropFrequency.Off && SaveFile.Read(savedPreferences, AvoidPointerKey, false),
-                "Settings retain the two independent frequencies and pointer avoidance.");
+                AmbientDrops.Read(savedPreferences, true) == DropFrequency.Off && !SaveFile.Read(savedPreferences, AvoidPointerKey, false) &&
+                SaveFile.Read(savedPreferences, AvoidCaretKey, false),
+                "Settings retain the independent frequencies and save text cursor avoidance separately from mouse avoidance.");
             check(context.ReplayBubble("crow", heardId) == "Turn on speech bubbles in Settings.", "Replay respects the saved bubbles setting.");
 
             var retained = context.data;

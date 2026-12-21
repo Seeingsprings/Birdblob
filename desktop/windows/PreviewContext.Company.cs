@@ -157,13 +157,14 @@ internal sealed partial class PreviewContext
         !settingsVisible && !desktopMenu.IsOpen && birdhouse?.Visible != true &&
         Window(motion) is { } bird && bird != menuBird && CanSpeakOnDesktop(bird);
 
-    private void TickMotion(BirdSpriteWindow bird)
+    private void TickMotion(BirdSpriteWindow bird, CaretSample? caret = null)
     {
         var motion = bird.Motion;
         if (bird.PausesMotion) return;
         var old = motion.State;
         var wasTask = motion.TaskDriven;
         motion.Tick(FrameStep);
+        CompleteCaretRetreat(bird, old, caret);
         if (old == "sparrow_return" && motion.State == "idle" && sparrowReplies.Remove(motion.Id, out var reply))
             Speak(motion, "peek_return", line: reply);
         if (motion.State != old && !wasTask && !motion.TaskDriven)

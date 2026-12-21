@@ -22,7 +22,7 @@ if ((Test-Path -LiteralPath $target) -and (Get-ChildItem -LiteralPath $target -F
 }
 $published = Join-Path $target 'publish'
 $assets = Join-Path $target 'assets'
-$entry = 'Birdblob.NativePreview.exe'
+$entry = 'Birdblob.exe'
 & (Join-Path $PSScriptRoot 'publish-preview.ps1') -Dotnet $Dotnet -OutputDirectory $published -Version $Version -UpdateQa:$LocalTest
 $packArgs = @('--skip-updates', 'pack', '--packId', $id, '--packTitle', $title, '--packAuthors', 'Birdblob', '--packVersion', $Version,
     '--runtime', 'win-x64', '--channel', 'win-x64', '--delta', 'None', '--noPortable',
@@ -62,6 +62,6 @@ if (!$LocalTest) {
             if ($name -eq $entry) { Copy-Item -LiteralPath $file -Destination $published -Force }
         }
     } finally { $archive.Dispose() }
-    Compress-Archive -Path (Join-Path $published '*') -DestinationPath (Join-Path $assets "Birdblob-Windows-x64-v$Version.zip")
+    & (Join-Path $PSScriptRoot 'pack-portable.ps1') -Version $Version -Published $published -OutputDirectory $assets
 }
 Get-ChildItem -LiteralPath $assets -File | Select-Object Name, Length

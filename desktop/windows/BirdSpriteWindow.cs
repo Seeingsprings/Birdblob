@@ -65,6 +65,9 @@ internal sealed class BirdSpriteWindow : Form
     internal string? CurrentSpeech => Speaking ? speech : null;
     internal bool InSpeechChannel(string channel) => Speaking && speechChannel == channel;
     internal bool HasPresented(string channel) => InSpeechChannel(channel) && pendingSpeechId is null;
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    internal CaretIdentity? CaretRetreat { get; set; }
+    internal int BodyWidth => sprites.IdleWidth(Motion.Species, now) * Motion.Scale;
     internal bool ChristmasGreetingAt(double time) => Visible && christmasSpeech && speech is not null && speechUntil > time;
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     internal bool GreetingHat { get; set; }
@@ -368,9 +371,9 @@ internal sealed class BirdSpriteWindow : Form
     public void SaveFrame(string filename) => canvas.Save(filename, ImageFormat.Png);
     internal Point FrameOrigin => presentedAt;
 
-    internal void PresentSpeech(double time, List<Rectangle> occupied)
+    internal bool PresentSpeech(double time, List<Rectangle> occupied, Rectangle? keepClear = null)
     {
-        if (!Visible || speech is null || speechUntil <= time) { CloseBubble(); return; }
+        if (!Visible || speech is null || speechUntil <= time) { CloseBubble(); return false; }
         if (presentedSpeech != speech || presentedWrapped != speechWrapped || bubble is null)
         {
             CloseBubble(); presentedSpeech = speech;
@@ -395,12 +398,18 @@ internal sealed class BirdSpriteWindow : Form
                 presentedAt.X + offsetX, presentedAt.Y + offsetY, pose.Facing);
             head.Y = Math.Min(head.Y, hat.Top - Motion.Scale);
         }
-        occupied.Add(bubble.Present(head, Motion.Area, occupied));
+        if (bubble.Present(head, Motion.Area, occupied, keepClear) is not { } position)
+        {
+            ClearSpeech();
+            return false;
+        }
+        occupied.Add(position);
         if (pendingSpeechId is { } id)
         {
             pendingSpeechId = null;
             SpeechPresented?.Invoke(this, id);
         }
+        return true;
     }
 
     private void CloseBubble() { bubble?.Dispose(); bubble = null; presentedSpeech = null; }

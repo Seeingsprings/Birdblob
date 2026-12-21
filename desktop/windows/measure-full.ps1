@@ -12,7 +12,7 @@ $source = (Resolve-Path -LiteralPath $Executable).Path
 $report = Join-Path $project "output/qa/native-release/$Run"
 if (Test-Path -LiteralPath $report) { throw "Measurement $Run already exists." }
 [void][IO.Directory]::CreateDirectory($report)
-$binary = Join-Path $report 'Birdblob.NativePreview.exe'
+$binary = Join-Path $report 'Birdblob.exe'
 Copy-Item -LiteralPath $source -Destination $binary
 $hash = (Get-FileHash -LiteralPath $binary -Algorithm SHA256).Hash
 $summaryFile = Join-Path $report 'summary.json'

@@ -9,7 +9,8 @@ namespace Birdblob.Windows;
 
 internal static class PortableUpdates
 {
-    internal const string ExecutableName = "Birdblob.NativePreview.exe";
+    // The published v0.10.3 client requires this ZIP entry even though new downloads use Birdblob.exe.
+    internal const string UpdatePayloadName = "Birdblob.NativePreview.exe";
     internal const string ReleasesPage = "https://github.com/Seeingsprings/Birdblob/releases";
     private const string Manifest = "https://raw.githubusercontent.com/Seeingsprings/Birdblob/main/updates/windows-portable.json";
     private const int ManifestLimit = 4096;
@@ -89,7 +90,7 @@ internal static class PortableUpdates
                 throw new InvalidDataException("The portable archive checksum did not match the manifest.");
             using var zip = ZipFile.OpenRead(zipPath);
             // Only replace the single-file app. Never extract arbitrary paths from a ZIP.
-            var executables = zip.Entries.Where(x => x.FullName is ExecutableName or "./" + ExecutableName).ToArray();
+            var executables = zip.Entries.Where(x => x.FullName is UpdatePayloadName or "./" + UpdatePayloadName).ToArray();
             if (executables.Length != 1 || executables[0].Length is <= 0 or > PackageLimit)
                 throw new InvalidDataException("The portable archive does not contain exactly one application.");
             await using var payload = executables[0].Open();

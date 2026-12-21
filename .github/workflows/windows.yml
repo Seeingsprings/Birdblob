@@ -30,7 +30,7 @@ jobs:
         shell: pwsh
         run: |
           ./desktop/windows/publish-preview.ps1 -OutputDirectory output/native-ci
-          $exe = (Resolve-Path output/native-ci/Birdblob.NativePreview.exe).Path
+          $exe = (Resolve-Path output/native-ci/Birdblob.exe).Path
           $qa = Join-Path $PWD 'output/native-ci-self-test'
           $test = Start-Process -FilePath $exe -ArgumentList @('--self-test', ('"--diagnostics-dir=' + $qa + '"')) -Wait -PassThru
           if (Test-Path (Join-Path $qa 'self-test-results.json')) {

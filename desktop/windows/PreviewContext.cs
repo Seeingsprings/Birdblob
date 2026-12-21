@@ -481,6 +481,7 @@ internal sealed partial class PreviewContext : ApplicationContext
     {
         desktopMenu.Close();
         hidden = true;
+        caretProbe.Clear();
         if (petMode) SetPetMode(false);
         company.Hide();
         delayed.Clear();
@@ -573,15 +574,17 @@ internal sealed partial class PreviewContext : ApplicationContext
             var shiny = focusMode ? DropFrequency.Off : AmbientDrops.Read(Settings, shiny: true);
             // Outside the bird, only read the pointer; never take capture for a chase.
             var avoidPointer = steps > 0 && PointerAvoidanceEnabled;
+            var avoidCaret = steps > 0 && CaretAvoidanceEnabled;
             var pointer = steps > 0 && (petMode || avoidPointer) ? Cursor.Position : (Point?)null;
-            var handPressed = pointer.HasValue && Control.MouseButtons != MouseButtons.None;
+            var handPressed = (pointer.HasValue || avoidCaret) && Control.MouseButtons != MouseButtons.None;
+            var caret = steps > 0 ? caretProbe.Poll(avoidCaret && !handPressed) : null;
             for (var i = 0; i < steps; i++)
             {
                 activeTime += FrameStep;
-                if (avoidPointer || pointerAvoidanceWasEnabled)
-                    AdvancePointerAvoidance(avoidPointer && !handPressed ? pointer : null);
-                pointerAvoidanceWasEnabled = avoidPointer;
-                foreach (var bird in birds) TickMotion(bird);
+                if (avoidPointer || avoidCaret || avoidanceWasEnabled)
+                    AdvancePointerAvoidance(avoidPointer && !handPressed ? pointer : null, caret);
+                avoidanceWasEnabled = avoidPointer || avoidCaret;
+                foreach (var bird in birds) TickMotion(bird, caret);
                 items.Advance(activeTime, FrameStep, motions, food, shiny);
                 if (petMode) AdvancePetChase(pointer, FrameStep, handPressed);
             }
@@ -590,7 +593,7 @@ internal sealed partial class PreviewContext : ApplicationContext
             if (steps > 0 && birds.Any(b => b.Speaking))
             {
                 occupiedSpeech.Clear();
-                foreach (var bird in birds.OrderByDescending(b => b.SpeechPriority)) bird.PresentSpeech(now, occupiedSpeech);
+                foreach (var bird in birds.OrderByDescending(b => b.SpeechPriority)) PresentDesktopSpeech(bird, now, caret);
             }
             else if (steps > 0)
             {
@@ -650,6 +653,7 @@ internal sealed partial class PreviewContext : ApplicationContext
     {
         if (exiting) return;
         exiting = true;
+        caretProbe.Dispose();
         StopUpdateChecks();
         desktopMenu.Dispose();
         timer.Stop();

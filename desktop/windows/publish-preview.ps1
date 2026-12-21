@@ -17,8 +17,9 @@ $startupFlag = if ($StartupLoginQa) { '-p:BirdblobStartupLoginQa=true' } else { 
 if ($LocalTest -and ($SparrowPreview -or $UpdateQa -or !$OutputDirectory -or $Version -notmatch '^\d+\.\d+\.\d+-dev\..+$')) {
     throw 'Use -LocalTest with a separate -OutputDirectory and a dev version (such as 0.10.0-dev.feather-talk).'
 }
-if ($LocalTest -and (Test-Path -LiteralPath (Join-Path $previewOut 'Birdblob.NativePreview.exe'))) {
-    throw 'Choose a new directory for the local test; an executable already exists at this destination.'
+if ((Test-Path -LiteralPath (Join-Path $previewOut 'Birdblob.NativePreview.exe')) -or
+    ($LocalTest -and (Test-Path -LiteralPath (Join-Path $previewOut 'Birdblob.exe')))) {
+    throw 'Choose a new output directory to avoid mixing Birdblob executables.'
 }
 $testFlags = @('-p:BirdblobLocalPreview=false')
 if ($LocalTest) { $testFlags = @('-p:BirdblobLocalPreview=true', '-p:EnableCompressionInSingleFile=true') }
@@ -48,4 +49,4 @@ foreach ($runtime in @('Microsoft.NETCore.App.Runtime.win-x64', 'Microsoft.Windo
     New-Item -ItemType Directory -Path $target -Force | Out-Null
     Copy-Item -LiteralPath $notices.FullName -Destination $target
 }
-Get-FileHash -LiteralPath (Join-Path $previewOut 'Birdblob.NativePreview.exe') -Algorithm SHA256
+Get-FileHash -LiteralPath (Join-Path $previewOut 'Birdblob.exe') -Algorithm SHA256

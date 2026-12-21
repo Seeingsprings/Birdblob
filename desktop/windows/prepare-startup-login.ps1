@@ -14,7 +14,7 @@ $version = $project.Project.PropertyGroup.Version | Where-Object { $_ } | Select
 & (Join-Path $PSScriptRoot 'publish-preview.ps1') -Dotnet $Dotnet -OutputDirectory $portable -StartupLoginQa
 & $Vpk --skip-updates pack --packId 'Birdblob.StartupLoginQA' --packTitle 'Birdblob Startup Login QA' `
     --packAuthors 'Birdblob' --packVersion $version --runtime win-x64 --channel win-x64 --delta None --noPortable `
-    --mainExe 'Birdblob.NativePreview.exe' --icon (Join-Path $repo 'assets/icons/icon.ico') `
+    --mainExe 'Birdblob.exe' --icon (Join-Path $repo 'assets/icons/icon.ico') `
     --packDir $portable --outputDir $installer --shortcuts StartMenuRoot
 if ($LASTEXITCODE -ne 0 -or !(Test-Path -LiteralPath (Join-Path $installer 'Birdblob.StartupLoginQA-win-x64-Setup.exe'))) {
     throw 'Could not create the local QA installer.'

@@ -7,7 +7,7 @@ if ([Security.Principal.WindowsIdentity]::GetCurrent().Name -ine $account) {
 $root = Join-Path $env:LOCALAPPDATA 'BirdblobStartupLoginQA'
 $stateFile = Join-Path $root 'state.json'
 $install = Join-Path $root 'installed'
-$appName = 'Birdblob.NativePreview'
+$appName = 'Birdblob'
 $portable = Join-Path $PSScriptRoot "portable\$appName.exe"
 $installed = Join-Path $install "current\$appName.exe"
 $setup = Join-Path $PSScriptRoot 'installer\Birdblob.StartupLoginQA-win-x64-Setup.exe'

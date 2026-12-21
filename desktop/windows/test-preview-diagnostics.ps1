@@ -1,7 +1,7 @@
 param([string]$Executable = '', [switch]$CheckSpeech)
 $ErrorActionPreference = 'Stop'
 $previewRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
-if (!$Executable) { $Executable = Join-Path $previewRoot 'output/native-preview/Birdblob.NativePreview.exe' }
+if (!$Executable) { $Executable = Join-Path $previewRoot 'output/native-preview/Birdblob.exe' }
 $previewExe = (Resolve-Path -LiteralPath $Executable).Path
 $previewId = 'diagnostics-test-' + [guid]::NewGuid().ToString('N')
 $previewTest = Join-Path $previewRoot "output/qa/$previewId"
