@@ -145,6 +145,7 @@ internal static class SelfTests
         ItemTests.Run(Check, sprites);
         BubbleTests.Run(Check);
         PortableUpdateTests.Run(Check);
+        WindowsStartupTests.Run(output, Check);
         FullTests.Run(output, Check);
         PreviewContext.TestPanels(output, Check);
         PreviewContext.TestOutfits(output, sprites, Check);

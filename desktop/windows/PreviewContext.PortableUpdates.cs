@@ -5,7 +5,7 @@ namespace Birdblob.Windows;
 
 internal sealed partial class PreviewContext
 {
-    private bool CanCheckPortableUpdates => !Program.LocalPreview && !storage.SparrowPreview &&
+    private bool CanCheckPortableUpdates => !Program.LocalPreview && !storage.SparrowPreview && !StartupLoginQa.SuppressUpdates &&
         PortableUpdates.IsStableVersion(WindowsUpdates.BuildVersion) &&
         (!VelopackLocator.IsCurrentSet || VelopackLocator.Current is { IsPortable: true } or { CurrentlyInstalledVersion: null });
 

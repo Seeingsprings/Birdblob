@@ -6,7 +6,7 @@ internal sealed partial class PreviewContext
 {
     private void ShowSettings() => ShowSettings(visualSettingsSection);
 
-    private void ShowSettings(int section)
+    private void ShowSettings(int section, Func<Form, StartupControls?>? startupControls = null)
     {
         if (settingsVisible || (measurementMode && measurementPanel != "settings")) return;
         StopPetChase();
@@ -63,6 +63,9 @@ internal sealed partial class PreviewContext
         Row(T("小鸟大小", "小鳥大小", "Bird size"), size);
         Row(T("显示器", "顯示器", "Display"), monitor);
         Row(T("语言", "語言", "Language"), language);
+        var startup = (startupControls ?? BuildStartupControls)(panel);
+        if (startup is not null)
+            Row(T("开机自启动", "開機自動啟動", "Start with Windows"), startup.View);
         Section(T("声音", "聲音", "Sound"), T("轻一点，或安静地陪你。", "輕一點，或安靜地陪你。", "A little birdsong, or a little quiet."));
         Row(T("音量", "音量", "Volume"), volume);
         Row(T("试听", "試聽", "Sound preview"), BuildVoicePreview(panel, volume, mute));
@@ -123,7 +126,10 @@ internal sealed partial class PreviewContext
         actions.FlowDirection = FlowDirection.RightToLeft;
         actions.Dock = DockStyle.Bottom; actions.Padding = new Padding(12, 5, 12, 6);
         actions.BackColor = PixelUi.Paper;
-        var accept = Button(actions, T("保存设置", "儲存設定", "Save settings"), () => panel.DialogResult = DialogResult.OK);
+        var accept = Button(actions, T("保存设置", "儲存設定", "Save settings"), () =>
+        {
+            if (startup?.Confirm() != false) panel.DialogResult = DialogResult.OK;
+        });
         var cancel = Button(actions, T("取消", "取消", "Cancel"), () => panel.DialogResult = DialogResult.Cancel);
         panel.Controls.Add(actions);
         panel.AcceptButton = accept; panel.CancelButton = cancel;
@@ -173,6 +179,7 @@ internal sealed partial class PreviewContext
         Settings["language"] = newLanguage;
         if (updater is not null) Settings[AutoCheckKey] = autoUpdateChecks.Checked;
         if (!Save()) { data["settings"] = previous; return; }
+        startup?.Save();
         SyncAmbientSpeech();
         if (!bubbles.Checked || selectedCategories != greetingCategories || newLanguage != SaveFile.Read(previous, "language", "zh-CN"))
             ClearContextGreeting(ContextGreetings.Kind.Calendar);

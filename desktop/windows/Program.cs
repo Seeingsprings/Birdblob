@@ -28,9 +28,22 @@ internal static class Program
         var diagnostics = args.Select(a => Value(a, "diagnostics-dir")).FirstOrDefault(a => a is not null);
         try
         {
+#if BIRDBLOB_STARTUP_LOGIN_QA
+            if (!StartupLoginQa.IsTestAccount) return 1;
+#endif
             if (diagnostics is not null) { diagnostics = Path.GetFullPath(diagnostics); Directory.CreateDirectory(diagnostics); }
             if (diagnostics is null && !SparrowPreview && !LocalPreview)
-                Velopack.VelopackApp.Build().SetAutoApplyOnStartup(false).Run();
+            {
+                var startup = WindowsStartup.ForCurrentUser();
+                if (args.Contains(WindowsStartup.GuardArgument))
+                    return startup is { IsLauncher: true } ? startup.RunPortableGuard() : 1;
+                if (startup is { IsLauncher: true }) return 0;
+#if BIRDBLOB_STARTUP_LOGIN_QA
+                StartupLoginQa.Record(args);
+#endif
+                Velopack.VelopackApp.Build().SetAutoApplyOnStartup(false)
+                    .OnBeforeUninstallFastCallback(_ => WindowsStartup.RemoveOnUninstall()).Run();
+            }
 #if BIRDBLOB_UPDATE_QA
             if (args.Select(a => Value(a, "update-smoke")).FirstOrDefault(a => a is not null) is { } smoke)
                 return UpdateSmoke.Run(smoke, args);
@@ -51,6 +64,9 @@ internal static class Program
                 return 0;
             }
             var directory = ProfileDirectory(diagnostics);
+#if BIRDBLOB_STARTUP_LOGIN_QA
+            if (diagnostics is null) directory = Path.Combine(StartupLoginQa.Root, "profile");
+#endif
 #if BIRDBLOB_UPDATE_QA
             if (diagnostics is null) directory = WindowsUpdates.TestPath("BIRDBLOB_UPDATE_QA_PROFILE");
 #endif
@@ -71,6 +87,9 @@ internal static class Program
                 var data = save.LoadForStartup(FlockLimitUpgradeDialog.Select);
                 if (data is null) return 0;
                 using var context = new PreviewContext(save, diagnostics, args, data);
+#if BIRDBLOB_STARTUP_LOGIN_QA
+                StartupLoginQa.RecordReadyOnIdle();
+#endif
                 Application.Run(context);
                 return 0;
             }

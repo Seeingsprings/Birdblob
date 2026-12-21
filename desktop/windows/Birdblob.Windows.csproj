@@ -9,7 +9,7 @@
     <ApplicationIcon>../../assets/icons/icon.ico</ApplicationIcon>
     <AssemblyName>Birdblob.NativePreview</AssemblyName>
     <RootNamespace>Birdblob.Windows</RootNamespace>
-    <Version>0.10.1</Version>
+    <Version>0.10.2</Version>
     <PublishTrimmed>false</PublishTrimmed>
   </PropertyGroup>
   <PropertyGroup Condition="'$(SparrowPreview)' == 'true'">
@@ -17,6 +17,9 @@
   </PropertyGroup>
   <PropertyGroup Condition="'$(BirdblobUpdateQa)' == 'true'">
     <DefineConstants>$(DefineConstants);BIRDBLOB_UPDATE_QA</DefineConstants>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(BirdblobStartupLoginQa)' == 'true'">
+    <DefineConstants>$(DefineConstants);BIRDBLOB_STARTUP_LOGIN_QA</DefineConstants>
   </PropertyGroup>
   <PropertyGroup Condition="'$(BirdblobLocalPreview)' == 'true'">
     <DefineConstants>$(DefineConstants);BIRDBLOB_LOCAL_PREVIEW</DefineConstants>

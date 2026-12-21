@@ -19,6 +19,17 @@ internal static class UpdateSmoke
                 Write(WindowsUpdates.BuildVersion);
                 return 0;
             }
+            if (action is "startup-enable" or "startup-disable")
+            {
+                var startup = WindowsStartup.ForCurrentUser() ?? throw new InvalidOperationException("Missing startup QA id.");
+                var target = WindowsStartup.Current() ?? throw new InvalidOperationException("Missing startup executable.");
+                Require(target.Installed == (manager is not null), "Incorrect startup edition.");
+                var expected = startup.Read();
+                var next = action == "startup-enable" ? target : null;
+                Require(startup.TryChange(expected, next) && WindowsStartup.Same(startup.Read(), next), "Startup did not change.");
+                Write(WindowsUpdates.BuildVersion);
+                return 0;
+            }
             if (manager is null) throw new InvalidOperationException("QA build must be installed.");
             var storage = new SaveFile(WindowsUpdates.TestPath("BIRDBLOB_UPDATE_QA_PROFILE"));
             switch (action)

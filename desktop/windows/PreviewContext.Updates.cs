@@ -23,7 +23,7 @@ internal sealed partial class PreviewContext
 
     private void StartUpdateChecks()
     {
-        if (diagnostics is not null || Program.LocalPreview || storage.SparrowPreview) return;
+        if (diagnostics is not null || Program.LocalPreview || storage.SparrowPreview || StartupLoginQa.SuppressUpdates) return;
         try { updater = WindowsUpdates.Open(); }
         catch (Exception error) { Trace.WriteLine(error); }
         if (updater is null) return;

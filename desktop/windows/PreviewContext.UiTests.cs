@@ -256,6 +256,31 @@ internal sealed partial class PreviewContext
                 Capture(dialog, "settings-portable-update.png");
                 dialog.CancelButton!.PerformClick();
             });
+            var startupKey = $@"Software\Birdblob\StartupTest-{Guid.NewGuid():N}";
+            var startupExe = Path.Combine(output, "startup-ui.exe");
+            File.WriteAllText(startupExe, "");
+            var startup = new WindowsStartup(startupKey, Path.Combine(output, "startup-ui-launcher"));
+            var startupTarget = new WindowsStartup.Target(startupExe, Installed: false, WindowsStartup.Identify(startupExe));
+            try
+            {
+                void SelectStartup(int option, bool save) =>
+                    InDialog(() => context.ShowSettings(0, panel => context.BuildStartupControls(panel, startup, startupTarget)),
+                        "Birdblob settings", dialog =>
+                        {
+                            var picker = Descendants(dialog).OfType<ComboBox>().Single(x => x.AccessibleName == "Start with Windows");
+                            check(picker.Visible && picker.SelectedIndex == (startup.Read() is null ? 0 : 1),
+                                "The startup picker shows the current selection.");
+                            picker.SelectedIndex = option;
+                            (save ? dialog.AcceptButton : dialog.CancelButton)!.PerformClick();
+                        });
+                SelectStartup(1, save: false);
+                check(startup.Read() is null, "Cancel does not register startup.");
+                SelectStartup(1, save: true);
+                check(WindowsStartup.Same(startup.Read(), startupTarget), "Save settings registers this copy.");
+                SelectStartup(0, save: true);
+                check(startup.Read() is null, "Saving Off unregisters startup.");
+            }
+            finally { Microsoft.Win32.Registry.CurrentUser.DeleteSubKey(startupKey, throwOnMissingSubKey: false); }
             using (var updateDialog = new Form { Text = "Portable update test" })
             {
                 var latest = new Version(0, 10, 1);
