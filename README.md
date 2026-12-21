@@ -2,7 +2,7 @@
 
 Birdblob 是一款 Windows 像素桌宠。写东西、画画或发呆的时候，桌面一角有几只小鸟走走停停。你可以摸摸它们、拿根薯条逗一逗，也可以什么都不做，等夜师傅想起来跟你说句话。没有签到或每日任务，几天没来，小鸟也会留在原处等你。
 
-**[下载 Windows 正式版 v0.10.2（x64 ZIP）][windows]** · **[下载离线网页 Demo（HTML）][demo]** · [查看发行说明][release]
+**[下载 Windows 正式版 v0.10.3（x64 ZIP）][windows]** · **[下载离线网页 Demo（HTML）][demo]** · [查看发行说明][release]
 
 ## 先在浏览器里见见小鸟
 
@@ -89,6 +89,6 @@ npm test
 
 项目代码和自制素材按 [MIT](LICENSE) 提供。[素材来源](ASSETS.md) · [第三方许可](THIRD-PARTY-NOTICES.md)
 
-[windows]: https://github.com/Seeingsprings/Birdblob/releases/download/v0.10.2/Birdblob-Windows-x64-v0.10.2.zip
-[demo]: https://github.com/Seeingsprings/Birdblob/releases/download/v0.10.2/Birdblob-Web-Demo.html
-[release]: https://github.com/Seeingsprings/Birdblob/releases/tag/v0.10.2
+[windows]: https://github.com/Seeingsprings/Birdblob/releases/download/v0.10.3/Birdblob-Windows-x64-v0.10.3.zip
+[demo]: https://github.com/Seeingsprings/Birdblob/releases/download/v0.10.3/Birdblob-Web-Demo.html
+[release]: https://github.com/Seeingsprings/Birdblob/releases/tag/v0.10.3
