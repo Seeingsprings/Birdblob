@@ -142,7 +142,7 @@ internal sealed partial class PreviewContext
         motion.NeedsEnabled = SaveFile.Read(Settings, "needsEnabled", false);
         motion.Activity = Math.Clamp(SaveFile.Read(Settings, "activity", .6), 0, 1);
         motion.FallStrength = Math.Clamp(SaveFile.Read(Settings, "fallStrength", .5), 0, 1);
-        motion.FallBounce = Math.Clamp(SaveFile.Read(Settings, "fallBounce", .15), 0, 1);
+        motion.FallBounce = Math.Clamp(SaveFile.Read(Settings, "fallBounce", BirdMotion.DefaultFallBounce), 0, 1);
     }
 
     private static bool FreeToSpeak(BirdMotion motion, double time) =>

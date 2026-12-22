@@ -1,6 +1,6 @@
 param(
     [string]$Dotnet = 'dotnet', [string]$OutputDirectory = '', [switch]$SparrowPreview,
-    [string]$Version = '', [switch]$UpdateQa, [switch]$LocalTest, [switch]$StartupLoginQa
+    [string]$Version = '', [switch]$UpdateQa, [switch]$LocalTest, [switch]$StartupLoginQa, [switch]$ReminderPreview
 )
 $ErrorActionPreference = 'Stop'
 $previewRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
@@ -9,6 +9,12 @@ $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
 $env:DOTNET_GENERATE_ASPNET_CERTIFICATE = 'false'
 $previewFlag = if ($SparrowPreview) { '-p:SparrowPreview=true' } else { '-p:SparrowPreview=false' }
 if ($SparrowPreview -and $UpdateQa) { throw "Update QA is separate from Sparrow Preview." }
+if ($ReminderPreview -and (!$OutputDirectory -or $Version -or $SparrowPreview -or $UpdateQa -or $LocalTest -or $StartupLoginQa)) {
+    throw 'Use -ReminderPreview by itself with a fresh -OutputDirectory and no version override.'
+}
+if ($ReminderPreview -and (Test-Path -LiteralPath $previewOut)) {
+    throw "Choose a new directory for the reminder preview: $previewOut"
+}
 if ($StartupLoginQa -and ($SparrowPreview -or $UpdateQa -or $LocalTest -or !$OutputDirectory -or $Version)) {
     throw 'Use -StartupLoginQa by itself with a separate -OutputDirectory and no version override.'
 }
@@ -22,11 +28,15 @@ if ((Test-Path -LiteralPath (Join-Path $previewOut 'Birdblob.NativePreview.exe')
     throw 'Choose a new output directory to avoid mixing Birdblob executables.'
 }
 $testFlags = @('-p:BirdblobLocalPreview=false')
-if ($LocalTest) { $testFlags = @('-p:BirdblobLocalPreview=true', '-p:EnableCompressionInSingleFile=true') }
+if ($LocalTest -or $ReminderPreview) { $testFlags = @('-p:BirdblobLocalPreview=true', '-p:EnableCompressionInSingleFile=true') }
+$testFlags += if ($ReminderPreview) { '-p:BirdblobReminderPreview=true' } else { '-p:BirdblobReminderPreview=false' }
 $versionArgs = @()
 if ($Version) { $versionArgs += "-p:Version=$Version" }
 & $Dotnet publish (Join-Path $PSScriptRoot 'Birdblob.Windows.csproj') -c Release -r win-x64 --self-contained true -o $previewOut '-p:PublishSingleFile=true' '-p:IncludeNativeLibrariesForSelfExtract=true' '-p:DebugType=None' $previewFlag $updateFlag $startupFlag @testFlags @versionArgs --nologo
 if ($LASTEXITCODE -ne 0) { throw "Native preview publish failed ($LASTEXITCODE)." }
+if ($ReminderPreview) {
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'reminder-preview-feed.json') -Destination $previewOut
+}
 Copy-Item -LiteralPath (Join-Path $previewRoot 'LICENSE') -Destination (Join-Path $previewOut 'LICENSE.Birdblob.txt')
 Copy-Item -LiteralPath (Join-Path $previewRoot 'THIRD-PARTY-NOTICES.md') -Destination $previewOut
 Copy-Item -LiteralPath (Join-Path $previewRoot 'ASSETS.md') -Destination $previewOut

@@ -35,11 +35,21 @@ internal static class BubbleTests
                 check(line?.Id.StartsWith(prefix, StringComparison.Ordinal) == true,
                     $"{species}/{reaction} uses contextual lines even when they have all been heard.");
             }
+            foreach (var scene in new[] { "midday", "return_visit", "pet", "caret_yield", "food", "repeat" })
+            foreach (var tone in new[] { "kind", "joke" })
+            {
+                var id = $"{species}/{scene}/{tone}";
+                var zh = catalog.Line("zh-CN", species, scene, random, heard: old => old != id);
+                var en = catalog.ReplayLine("en", species, id);
+                check(zh?.Id == id && !string.IsNullOrWhiteSpace(zh.Text) &&
+                    en?.Id == id && !string.IsNullOrWhiteSpace(en.Text) && zh.Text != en.Text,
+                    $"{id} is reachable and has one identity in both languages.");
+            }
         }
 
         var sparrow = catalog.BubbleEntries("sparrow");
         const string backwardsHello = "sparrow/peek_return/3";
-        check(sparrow.Count == 113 && sparrow.Count(e => e.Hint == "reflection") == 16 &&
+        check(sparrow.Count == 125 && sparrow.Count(e => e.Hint == "reflection") == 16 &&
             catalog.ReplayLine("zh-CN", "sparrow", backwardsHello)?.Text == "刚才那下是倒着打招呼。" &&
             catalog.Line("en", "sparrow", "peek_return", random, heard: id => id != backwardsHello)?.Id == backwardsHello,
             "The sparrow guide keeps its original reflections and return joke and adds three translated lines.");

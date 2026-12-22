@@ -9,7 +9,7 @@ internal sealed partial class PreviewContext
     private const int UpdateSection = 5;
     private const string AutoCheckKey = "autoCheckUpdates";
     private const string LastCheckKey = "lastUpdateCheckUtcTicks";
-    private const string LastNoticeKey = "lastUpdateNoticeVersion";
+    private const string PortableLastCheckKey = "lastPortableUpdateCheckUtcTicks";
     private WindowsUpdates? updater;
     private Timer? updateTimer;
     private CancellationTokenSource? updateDownload;
@@ -23,26 +23,45 @@ internal sealed partial class PreviewContext
 
     private void StartUpdateChecks()
     {
-        if (diagnostics is not null || Program.LocalPreview || storage.SparrowPreview || StartupLoginQa.SuppressUpdates) return;
-        try { updater = WindowsUpdates.Open(); }
-        catch (Exception error) { Trace.WriteLine(error); }
-        if (updater is null) return;
-        tray.BalloonTipClicked += (_, _) => OpenUpdateSettings();
-        updateTimer = new Timer { Interval = 60_000 };
-        updateTimer.Tick += async (_, _) =>
+        if (diagnostics is not null || storage.SparrowPreview || StartupLoginQa.SuppressUpdates) return;
+        if (!Program.LocalPreview)
         {
-            if (AutoCheckEnabled && WindowsUpdates.AutoCheckDue(DateTimeOffset.UtcNow, SaveFile.Read(Settings, LastCheckKey, 0L)))
-                await CheckUpdatesAsync(automatic: true);
-        };
+            try { updater = WindowsUpdates.Open(); }
+            catch (Exception error) { Trace.WriteLine(error); }
+        }
+        if (updater is null && !CanCheckPortableUpdates) return;
+        updateTimer = new Timer { Interval = LocalReminderPreview.Enabled ? 8_000 : 60_000 };
+        updateTimer.Tick += async (_, _) => await RunAutomaticUpdateCheckAsync();
         updateTimer.Start();
     }
 
     private bool AutoCheckEnabled => SaveFile.Read(Settings, AutoCheckKey, true);
 
+    private async Task RunAutomaticUpdateCheckAsync(Func<CancellationToken, Task<PortableUpdates.Result>>? checkPortable = null)
+    {
+        if (exiting || !AutoCheckEnabled) return;
+        var lastKey = updater is null ? PortableLastCheckKey : LastCheckKey;
+        if (WindowsUpdates.AutoCheckDue(DateTimeOffset.UtcNow, SaveFile.Read(Settings, lastKey, 0L)))
+        {
+            if (updater is not null) await CheckUpdatesAsync(automatic: true);
+            else if (CanCheckPortableUpdates || checkPortable is not null)
+                await CheckPortableUpdatesAsync(automatic: true, checkRelease: checkPortable);
+        }
+        TryShowUpdateNotice();
+    }
+
+    private void RecordUpdateCheck(string key)
+    {
+        Settings[key] = DateTimeOffset.UtcNow.UtcTicks;
+        Save(report: false);
+    }
+
     private void StopUpdateChecks()
     {
         updateTimer?.Dispose();
         updateDownload?.Cancel();
+        portableCheck?.Cancel();
+        ClearUpdateNotice();
     }
 
     private void OpenUpdateSettings()
@@ -58,9 +77,10 @@ internal sealed partial class PreviewContext
 
     private async Task CheckUpdatesAsync(bool automatic)
     {
-        if (updater is null || exiting || updateState is UpdateState.Checking or UpdateState.Downloading) return;
-        Settings[LastCheckKey] = DateTimeOffset.UtcNow.UtcTicks;
-        Save(report: false);
+        if (updater is null || exiting || (automatic && !AutoCheckEnabled) ||
+            updateState is UpdateState.Checking or UpdateState.Downloading) return;
+        var noticeGeneration = updateNoticeGeneration;
+        RecordUpdateCheck(LastCheckKey);
         SetUpdateState(UpdateState.Checking);
         try
         {
@@ -68,23 +88,13 @@ internal sealed partial class PreviewContext
             if (exiting) return;
             availableUpdate = update;
             SetUpdateState(update is null ? UpdateState.Current : UpdateState.Available);
-            if (automatic && AutoCheckEnabled && update is not null) NotifyUpdate(update);
+            UpdateNoticeResult(automatic, portable: false, update?.TargetFullRelease.Version.ToString(), noticeGeneration);
         }
         catch (Exception error)
         {
             Trace.WriteLine(error);
             if (!exiting) SetUpdateState(automatic ? availableUpdate is null ? UpdateState.Idle : UpdateState.Available : UpdateState.CheckFailed);
         }
-    }
-
-    private void NotifyUpdate(UpdateInfo update)
-    {
-        var version = update.TargetFullRelease.Version.ToString();
-        if (SaveFile.Read(Settings, LastNoticeKey, "") == version) return;
-        Settings[LastNoticeKey] = version;
-        Save(report: false);
-        tray.ShowBalloonTip(5_000, "Birdblob", T($"新版本 {version} 已可用。点此查看。", $"新版本 {version} 已推出。點這裡查看。",
-            $"Version {version} is available. Click to view."), ToolTipIcon.Info);
     }
 
     private async Task InstallUpdateAsync()
@@ -144,9 +154,11 @@ internal sealed partial class PreviewContext
         PixelUi.Stack(stack, status);
         PixelUi.Stack(stack, progress);
         PixelUi.Stack(stack, actions);
+        var showNotes = AddReleaseNotes(stack);
         void Refresh()
         {
-            var version = availableUpdate?.TargetFullRelease.Version.ToString();
+            var release = availableUpdate?.TargetFullRelease;
+            var version = release?.Version.ToString();
             var downloading = updateState == UpdateState.Downloading;
             var busy = downloading || updateState == UpdateState.Checking;
             check.Enabled = !busy;
@@ -166,6 +178,7 @@ internal sealed partial class PreviewContext
                 UpdateState.SaveFailed => T("进度未能保存，暂未安装更新。", "進度未能儲存，尚未安裝更新。", "Progress could not be saved. The update was not installed."),
                 _ => T("你可以随时检查有没有新版本。", "你可以隨時檢查有沒有新版本。", "You can check for a new version any time.")
             };
+            showNotes(updateState is UpdateState.Checking or UpdateState.CheckFailed ? null : version, release?.NotesMarkdown);
         }
         void Fit() => status.MaximumSize = new(Math.Max(1, stack.ClientSize.Width - PixelUi.Px(stack, 12)), 0);
         stack.SizeChanged += (_, _) => Fit();
@@ -173,5 +186,34 @@ internal sealed partial class PreviewContext
         panel.Disposed += (_, _) => refreshUpdateControls = null;
         Refresh();
         return stack;
+    }
+
+    private Action<string?, string?> AddReleaseNotes(TableLayoutPanel stack)
+    {
+        var title = T("本次更新内容", "本次更新內容", "What's new");
+        var heading = PixelUi.TextLine(title, heading: true);
+        var missing = PixelUi.TextLine(T("此版本未提供更新说明，可打开发布页查看。",
+            "此版本未提供更新說明，可開啟發布頁查看。", "No release notes were provided. You can open the release page for details."));
+        var text = new TextBox
+        {
+            AccessibleName = title, ReadOnly = true, Multiline = true, ScrollBars = ScrollBars.Vertical,
+            BorderStyle = BorderStyle.FixedSingle, Margin = new(0, 0, 0, 6)
+        };
+        text.HandleCreated += (_, _) => FitHeight();
+        text.DpiChangedAfterParent += (_, _) => FitHeight();
+        stack.SizeChanged += (_, _) => missing.MaximumSize = new(Math.Max(1, stack.ClientSize.Width - PixelUi.Px(stack, 12)), 0);
+        PixelUi.Stack(stack, heading);
+        PixelUi.Stack(stack, missing);
+        PixelUi.Stack(stack, text);
+        void FitHeight() => text.Height = PixelUi.Px(text, 134);
+        FitHeight();
+        return (version, notes) =>
+        {
+            var content = notes?.Trim().ReplaceLineEndings("\r\n") ?? "";
+            heading.Visible = version is not null;
+            missing.Visible = version is not null && content.Length == 0;
+            text.Visible = version is not null && content.Length != 0;
+            if (text.Text != content) text.Text = content;
+        };
     }
 }

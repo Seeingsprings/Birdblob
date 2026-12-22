@@ -46,7 +46,7 @@ internal sealed partial class PreviewContext
         var avoidPointer = Toggle(AvoidPointerKey, T("小鸟避开鼠标", "小鳥避開滑鼠", "Birds give the pointer space"), false);
         var avoidCaret = Toggle(AvoidCaretKey, T("小鸟避开输入光标", "小鳥避開輸入游標", "Birds give the text cursor space"), false);
         var strength = Percent("fallStrength", .5, T("下落力度", "下落力道", "Fall strength"));
-        var bounce = Percent("fallBounce", .15, T("落地回弹", "落地回彈", "Fall bounce"));
+        var bounce = Percent("fallBounce", BirdMotion.DefaultFallBounce, T("落地回弹", "落地回彈", "Fall bounce"));
         var screens = Screen.AllScreens;
         var monitor = new ComboBox { Width = 160, DropDownStyle = ComboBoxStyle.DropDownList };
         monitor.Items.AddRange(screens.Select((_, i) => (object)T($"显示器 {i + 1}", $"顯示器 {i + 1}", $"Display {i + 1}")).ToArray());
@@ -100,7 +100,11 @@ internal sealed partial class PreviewContext
             "Birds step aside within their roaming range when the pointer lingers nearby."));
         Row(T("下落力度 (%)", "下落力道 (%)", "Fall strength (%)"), strength);
         Row(T("落地回弹 (%)", "落地回彈 (%)", "Fall bounce (%)"), bounce);
-        Row(T("试落一下", "試落一下", "Drop preview"), BuildFallPreview(panel, strength, bounce));
+        Note(T("想看清桌面上的回弹？右键小鸟，选择「活动范围 → 只在底部」，再把小鸟拖到高处松手。",
+            "想看清桌面上的回彈？在小鳥上按滑鼠右鍵，選擇「活動範圍 → 只在底部」，再把小鳥拖到高處放開。",
+            "For a clearer bounce on the desktop, right-click a bird, choose Roaming range > Bottom only, then drag it up and let go."));
+        Span(PixelUi.TextLine(T("试落一下", "試落一下", "Drop preview"), heading: true));
+        Span(BuildFallPreview(layout.Parent!, strength, bounce));
         Section(T("游戏进度", "遊戲進度", "Game progress"), T("进度会自动保存在这台电脑上。", "進度會自動儲存在這台電腦上。", "Progress is saved automatically on this computer."));
         var progressActions = PreviewContext.Row();
         var reset = Button(progressActions, T("重置进度…", "重置進度…", "Reset progress…"), () =>
@@ -119,7 +123,10 @@ internal sealed partial class PreviewContext
             Span(BuildUpdateControls(panel));
         }
         else if (CanCheckPortableUpdates)
+        {
+            Span(autoUpdateChecks);
             Span(BuildPortableUpdateControls());
+        }
         else
             Note(T("安装版支持检查更新。此版本需要手动下载新版。", "安裝版支援檢查更新。此版本須手動下載新版。",
                 "The installer edition checks for updates. This copy is updated by downloading a new version."));
@@ -180,8 +187,9 @@ internal sealed partial class PreviewContext
         Settings["fallBounce"] = (double)bounce.Value / 100;
         Settings["scale"] = newSize;
         Settings["language"] = newLanguage;
-        if (updater is not null) Settings[AutoCheckKey] = autoUpdateChecks.Checked;
+        if (updater is not null || CanCheckPortableUpdates) Settings[AutoCheckKey] = autoUpdateChecks.Checked;
         if (!Save()) { data["settings"] = previous; return; }
+        if (!AutoCheckEnabled) ClearUpdateNotice();
         startup?.Save();
         SyncAmbientSpeech();
         if (!bubbles.Checked || selectedCategories != greetingCategories || newLanguage != SaveFile.Read(previous, "language", "zh-CN"))

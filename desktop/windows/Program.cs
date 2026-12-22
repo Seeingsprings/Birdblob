@@ -99,6 +99,8 @@ internal static class Program
                 Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
             try
             {
+                if (diagnostics is null && LocalReminderPreview.Enabled && !File.Exists(save.Pathname))
+                    save.Write(LocalReminderPreview.SeedProfile());
                 var data = restart is null ? save.LoadForStartup(FlockLimitUpgradeDialog.Select) : save.Load();
                 if (data is null) return 0;
                 using var context = new PreviewContext(save, diagnostics, args, data);

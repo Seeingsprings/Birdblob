@@ -5,6 +5,7 @@ internal sealed class BirdFall(double height)
     private const double Step = 1d / 120;
     private double remaining, velocity;
     public double Height { get; private set; } = Math.Max(0, height);
+    public double FirstReboundPeak { get; private set; }
     public int Impacts { get; private set; }
     public bool Settled { get; private set; } = height <= 0;
 
@@ -19,7 +20,11 @@ internal sealed class BirdFall(double height)
             remaining = Math.Max(0, remaining - Step);
             velocity = Math.Min(1500, velocity + acceleration * Step);
             Height -= velocity * Step;
-            if (Height > 0) continue;
+            if (Height > 0)
+            {
+                if (Impacts == 1) FirstReboundPeak = Math.Max(FirstReboundPeak, Height);
+                continue;
+            }
             Height = 0; Impacts++;
             velocity = -Math.Abs(velocity) * elasticity;
             if (Math.Abs(velocity) < 35 || Impacts >= 3)

@@ -4,6 +4,9 @@ namespace Birdblob.Windows;
 
 internal sealed partial class PreviewContext
 {
+    private static bool IsHeronSatisfaction(string id) => id.StartsWith("heron/scritches_content/", StringComparison.Ordinal) ||
+        id is "heron/pet/kind" or "heron/pet/joke";
+
     internal static void TestPlayfulActions(string output, Action<bool, string> check)
     {
         var suite = Path.Combine(output, "playful-actions");
@@ -117,11 +120,11 @@ internal sealed partial class PreviewContext
                 var beforeDelight = petSounds.Count;
                 AdvancePet(.2);
                 check(petSounds.Count == beforeDelight + 1 && petSounds[^1] == "pet" && heron.HeartVisible &&
-                    spoken.All(id => !id.StartsWith("heron/scritches_content/")) && !heron.CallNoteVisible,
+                    !spoken.Any(IsHeronSatisfaction) && !heron.CallNoteVisible,
                     "The three-second hold plays the original pet sound, refreshes the heart and waits for the first bubble.");
                 AdvancePet(4.3);
                 check(petSounds.Count(cue => cue == "pet") == 1 && heron.Motion.State == "pet_happy" &&
-                    spoken[^1].StartsWith("heron/scritches_content/") && context.bubbleProgress.Heard("heron", spoken[^1]),
+                    IsHeronSatisfaction(spoken[^1]) && context.bubbleProgress.Heard("heron", spoken[^1]),
                     "The satisfaction bubble follows the first and only unlocks when displayed; the original pet sound plays once.");
                 SendAt(0x202, 0, torso);
 
@@ -141,7 +144,7 @@ internal sealed partial class PreviewContext
                 context.AdvancePetChase(empty, FrameStep);
                 SendAt(0x200, 1, empty);
                 AdvancePet(2.4);
-                check(spoken.Count(id => id.StartsWith("heron/scritches_content/")) == 1,
+                check(spoken.Count(IsHeronSatisfaction) == 1,
                     "Leaving before queued satisfaction dialogue starts discards it, even after releasing on the bird.");
 
                 context.Settings["bubbles"] = false;

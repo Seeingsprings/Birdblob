@@ -44,7 +44,8 @@ internal sealed class BirdMotion
     public double BusyUntil { get; set; }
     public double Activity { get; set; } = .6;
     public double FallStrength { get; set; } = .5;
-    public double FallBounce { get; set; } = .15;
+    internal const double DefaultFallBounce = 1;
+    public double FallBounce { get; set; } = DefaultFallBounce;
     public bool NeedsEnabled { get; set; }
     public double[] Intentions { get; }
     public bool SparrowStartled => State is "sparrow_retreat" or "sparrow_peek" or "sparrow_return";

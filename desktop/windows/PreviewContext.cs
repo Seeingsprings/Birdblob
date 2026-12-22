@@ -114,7 +114,8 @@ internal sealed partial class PreviewContext : ApplicationContext
         }
         StampCompanions();
         icon = new Icon(iconStream);
-        tray = new NotifyIcon { Icon = icon, Text = measurementMode ? "Birdblob · 内存测试 / Memory test" :
+        tray = new NotifyIcon { Icon = icon, Text = LocalReminderPreview.Enabled ? "Birdblob · 本地测试 / Local test" :
+            measurementMode ? "Birdblob · 内存测试 / Memory test" :
             storage.SparrowPreview ? "Birdblob · 栗栗预览" : "Birdblob", Visible = true };
         tray.MouseUp += (_, e) => { if (e.Button == MouseButtons.Right) ShowTrayMenu(Cursor.Position); };
         tray.MouseDoubleClick += (_, e) => { if (e.Button == MouseButtons.Left && !measurementMode) { ShowBirds(); ShowBirdhouse(); } };

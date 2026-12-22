@@ -77,7 +77,8 @@ internal sealed partial class PreviewContext
             Split,
             new(T("设置…", "設定…", "Settings…"), ShowSettings, Icon: PaperIcon.Settings),
             .. (Program.LocalPreview ? new[] { GreetingPreviewMenu() } : []),
-            .. (availableUpdate is null ? Array.Empty<MenuChoice>() : new MenuChoice[]
+            .. (LocalReminderPreview.Enabled ? ReminderPreviewMenu() : []),
+            .. (availableUpdate is null && portableResult?.Update is null ? Array.Empty<MenuChoice>() : new MenuChoice[]
             {
                 new(T("有新版本…", "有新版本…", "Update available…"), OpenUpdateSettings)
             }),

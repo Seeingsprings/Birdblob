@@ -59,6 +59,12 @@ internal static class UpdateSmoke
             var storage = new SaveFile(WindowsUpdates.TestPath("BIRDBLOB_UPDATE_QA_PROFILE"));
             switch (action)
             {
+                case "installed-reminder":
+                    Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
+                    Application.EnableVisualStyles();
+                    Application.SetCompatibleTextRenderingDefault(false);
+                    PreviewContext.TestInstalledUpdateNotice(Path.Combine(Path.GetDirectoryName(report)!, "installed-reminder-profile"), manager, Require);
+                    break;
                 case "seed":
                     storage.Write(SaveFile.Parse("""
                         {"version":2,"settings":{"birds":["crow","crow"],"autoCheckUpdates":false},

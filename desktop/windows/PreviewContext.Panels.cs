@@ -236,32 +236,100 @@ internal sealed partial class PreviewContext
         }
     }
 
-    private Control BuildFallPreview(Form owner, PercentSlider strength, PercentSlider bounce)
+    private const int FallPreviewHeight = 280;
+
+    private sealed class FallPreviewCanvas : Panel
     {
-        var row = Row();
-        var preview = new Panel { Size = new(92, 108), BackColor = PixelUi.Wash, AccessibleName = T("下落预览", "下落預覽", "Drop preview") };
+        internal Timer Animation { get; } = new() { Interval = 16 };
+
+        public FallPreviewCanvas() => DoubleBuffered = true;
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing) Animation.Dispose();
+            base.Dispose(disposing);
+        }
+    }
+
+    private Control BuildFallPreview(Control section, PercentSlider strength, PercentSlider bounce)
+    {
+        var stack = new TableLayoutPanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, ColumnCount = 1 };
+        stack.ColumnStyles.Add(new(SizeType.Percent, 100));
+        var preview = new FallPreviewCanvas { Height = 254, BackColor = PixelUi.Wash, AccessibleName = T("下落预览", "試落預覽", "Drop preview") };
         BirdFall? fall = null;
-        var animation = new Timer { Interval = 16 };
+        var animation = preview.Animation;
         var lastPreview = 0d;
-        row.Controls.Add(preview);
-        var controls = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true };
-        row.Controls.Add(controls);
-        Button(controls, T("试落", "試落", "Try"), () => { fall = new(48); lastPreview = clock.Elapsed.TotalSeconds; preview.Invalidate(); animation.Start(); });
-        Button(controls, T("恢复默认", "恢復預設", "Defaults"), () => { strength.Value = 50; bounce.Value = 15; });
+        var dropStrength = 0d;
+        var dropBounce = 0d;
+        var controls = Row();
+        Button(controls, T("试落", "試落", "Try drop"), () =>
+        {
+            fall = new(FallPreviewHeight);
+            dropStrength = strength.Value / 100d;
+            dropBounce = bounce.Value / 100d;
+            lastPreview = clock.Elapsed.TotalSeconds;
+            preview.Invalidate();
+            animation.Start();
+        });
+        Button(controls, T("恢复默认", "恢復預設", "Defaults"), () =>
+        {
+            strength.Value = 50;
+            bounce.Value = (int)(100 * BirdMotion.DefaultFallBounce);
+            ResetPreview();
+        });
+        PixelUi.Stack(stack, controls);
+        PixelUi.Stack(stack, preview);
+        preview.HandleCreated += (_, _) => FitCanvas();
+        preview.DpiChangedAfterParent += (_, _) => FitCanvas();
         preview.Paint += (_, e) =>
         {
+            var g = e.Graphics;
+            var padding = PixelUi.Px(preview, 14);
+            var ground = preview.Height - PixelUi.Px(preview, 36);
+            var center = preview.Width / 2;
+            var scale = Math.Max(1, PixelUi.Px(preview, 2));
+            var travel = Math.Max(1, ground - Math.Max(PixelUi.Px(preview, 110), 52 * scale));
+            int At(double height) => ground - (int)Math.Round(travel * height / FallPreviewHeight);
+            using var floor = new Pen(PixelUi.Line, Math.Max(1, PixelUi.Px(preview, 1)));
+            g.DrawLine(floor, padding, ground, preview.Width - padding, ground);
+            if (fall is { FirstReboundPeak: > 0 } played)
+            {
+                using var marker = new Pen(PixelUi.Soft) { DashStyle = System.Drawing.Drawing2D.DashStyle.Dot };
+                g.DrawLine(marker, padding, At(played.FirstReboundPeak), Math.Max(padding, center - PixelUi.Px(preview, 45)), At(played.FirstReboundPeak));
+            }
             var clip = sprites.Definition("heron", fall is { Settled: false } ? "land" : "idle");
-            sprites.Draw(e.Graphics, clip, 0, 1, 46, 100 - (int)(fall?.Height ?? 0), 1, clock.Elapsed.TotalSeconds);
+            sprites.Draw(g, clip, 0, scale, center, At(fall?.Height ?? 0), 1, lastPreview);
+            var caption = fall is { Impacts: > 0 } result
+                ? T($"首次回弹：{result.FirstReboundPeak:0.#} px", $"首次回彈：{result.FirstReboundPeak:0.#} px", $"First bounce: {result.FirstReboundPeak:0.#} px")
+                : T("地面", "地面", "Ground");
+            TextRenderer.DrawText(g, caption, preview.Font,
+                new Rectangle(padding, ground + 1, Math.Max(1, preview.Width - 2 * padding), preview.Height - ground - 1),
+                PixelUi.Soft, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
         };
         animation.Tick += (_, _) =>
         {
             var now = clock.Elapsed.TotalSeconds;
-            fall?.Advance(now - lastPreview, (double)strength.Value / 100, (double)bounce.Value / 100);
+            fall?.Advance(now - lastPreview, dropStrength, dropBounce);
             lastPreview = now; preview.Invalidate();
             if (fall?.Settled != false) animation.Stop();
         };
-        owner.Disposed += (_, _) => animation.Dispose();
-        return row;
+        section.VisibleChanged += SectionVisibilityChanged;
+        preview.Disposed += (_, _) => section.VisibleChanged -= SectionVisibilityChanged;
+        return stack;
+
+        void FitCanvas() => preview.Height = PixelUi.Px(preview, 254);
+
+        void SectionVisibilityChanged(object? sender, EventArgs args)
+        {
+            if (!section.Visible && !preview.Disposing && !preview.IsDisposed) ResetPreview();
+        }
+
+        void ResetPreview()
+        {
+            animation.Stop();
+            fall = null;
+            preview.Invalidate();
+        }
     }
 
     private void ShowMeasurementForm(Form panel, bool reopening = false)

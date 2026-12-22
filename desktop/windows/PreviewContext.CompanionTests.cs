@@ -60,13 +60,15 @@ internal sealed partial class PreviewContext
             reopened.AdvanceWelcome(true);
             var speaker = reopened.birds.Single(b => b.Speaking);
             var welcomeText = speaker.CurrentSpeech;
+            var welcome = ItemCatalog.Shared.BubbleEntries(speaker.Motion.Species).SingleOrDefault(line =>
+                line.Hint == "return_visit" && ItemCatalog.Localize(reopened.Language, line.Text) == welcomeText);
+            var alreadyHeard = welcome is not null && reopened.bubbleProgress.Heard(speaker.Motion.Species, welcome.Id);
             speaker.PresentSpeech(reopened.clock.Elapsed.TotalSeconds, []);
             speaker.ClearSpeech();
             reopened.activeTime = reopened.nextWelcomeCheck + .01;
             reopened.AdvanceWelcome(true);
-            check(!reopened.returnPending && reopened.birds.All(b => !b.Speaking) && welcomeText is not null &&
-                welcomeText == ItemCatalog.Shared.ReplayLine(reopened.Language, "crow", "crow/return_visit/3")?.Text &&
-                reopened.bubbleProgress.Heard("crow", "crow/return_visit/3") && reopened.bubbleProgress.Heard("crow", "crow/return_visit/1"),
+            check(!reopened.returnPending && reopened.birds.All(b => !b.Speaking) && welcome is not null && !alreadyHeard &&
+                reopened.bubbleProgress.Heard(speaker.Motion.Species, welcome.Id) && reopened.bubbleProgress.Heard("crow", "crow/return_visit/1"),
                 "A returning player hears a new welcome before repeats and keeps previously collected welcomes.");
 
             var evening = ItemCatalog.Shared.ReplayLine(reopened.Language, "heron", "heron/evening/3")!;

@@ -1,21 +1,24 @@
 param(
     [Parameter(Mandatory)][string]$Base,
     [Parameter(Mandatory)][string]$Next,
-    [ValidateSet('Birdblob.exe', 'Birdblob.NativePreview.exe')][string]$CurrentName = 'Birdblob.NativePreview.exe',
+    [ValidateSet('Birdblob.exe', 'Birdblob.NativePreview.exe')][string]$CurrentName = 'Birdblob.exe',
     [switch]$LockTarget
 )
 $ErrorActionPreference = 'Stop'
 $repo = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
 $root = Join-Path $repo ('output/portable-upgrade-' + [Guid]::NewGuid().ToString('N').Substring(0, 8))
 $baseExe = Get-ChildItem -LiteralPath $Base -File | Where-Object Name -in @('Birdblob.exe', 'Birdblob.NativePreview.exe')
-$nextExe = Get-ChildItem -LiteralPath $Next -File | Where-Object Name -in @('Birdblob.exe', 'Birdblob.NativePreview.exe')
-if (@($baseExe).Count -ne 1 -or @($nextExe).Count -ne 1) { throw 'Each QA build must provide exactly one Birdblob executable.' }
+$nextExe = Get-Item -LiteralPath (Join-Path $Next 'Birdblob.exe')
+if (@($baseExe).Count -ne 1) { throw 'The base QA build must provide exactly one Birdblob executable.' }
 $baseVersion = $baseExe.VersionInfo.ProductVersion.Split('+')[0]
 $nextVersion = $nextExe.VersionInfo.ProductVersion.Split('+')[0]
 if ([version]$baseVersion -ge [version]$nextVersion) { throw 'The local QA versions must increase.' }
 $hashBase = (Get-FileHash -LiteralPath $baseExe.FullName).Hash
 $hashNext = (Get-FileHash -LiteralPath $nextExe.FullName).Hash
-$zip = Join-Path $root "Birdblob-Windows-x64-v$nextVersion.zip"
+$zipName = "Birdblob-Windows-x64-v$nextVersion-portable.zip"
+$zip = Join-Path $root $zipName
+$manifestName = 'windows-portable-v2.json'
+$manifestPath = Join-Path $root $manifestName
 $port = Join-Path $root 'port.txt'
 $httpLog = Join-Path $root 'http.log'
 $scratch = [Guid]::NewGuid().ToString('N')
@@ -26,16 +29,19 @@ $original = @{}
 foreach ($key in $keys) { $original[$key] = [Environment]::GetEnvironmentVariable($key) }
 New-Item -ItemType Directory -Path $root | Out-Null
 Write-Host "Local update QA: $root"
-$feedZip = [IO.Compression.ZipFile]::Open($zip, [IO.Compression.ZipArchiveMode]::Create)
-try { [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($feedZip, $nextExe.FullName, 'Birdblob.NativePreview.exe') }
-finally { $feedZip.Dispose() }
+& (Join-Path $PSScriptRoot 'pack-portable.ps1') -Version $nextVersion -Published $Next -OutputDirectory $root
 $sha = (Get-FileHash -LiteralPath $zip).Hash
 $size = (Get-Item -LiteralPath $zip).Length
+$manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json -AsHashtable
+if ($manifest.schema -ne 2 -or $manifest.version -cne $nextVersion -or $manifest.bytes -ne $size -or
+    $manifest.sha256 -ine $sha -or @(Get-ChildItem -LiteralPath $root -File -Filter '*.zip').Count -ne 1) {
+    throw 'The new manifest must describe the only portable ZIP produced by the release packer.'
+}
 $app = $null
 
 function Manifest([string]$Digest) {
-    @{schema = 1; version = $nextVersion; bytes = $size; sha256 = $Digest} | ConvertTo-Json -Compress |
-        Set-Content -LiteralPath (Join-Path $root 'windows-portable.json') -Encoding ascii
+    $manifest['sha256'] = $Digest
+    [IO.File]::WriteAllText($manifestPath, ($manifest | ConvertTo-Json -Compress))
 }
 
 function Wait-Until([scriptblock]$Condition, [int]$Seconds = 45) {
@@ -89,7 +95,8 @@ try {
         $env:BIRDBLOB_UPDATE_QA_STARTUP = if ($case -eq 'success') { $scratch } else { '' }
         New-Item -ItemType Directory -Path $profile | Out-Null
         Copy-Item -LiteralPath $baseExe.FullName -Destination $app
-        $sentinel = Join-Path $scenario 'user-file.txt'
+        # This filename also exists inside the full ZIP and must not be extracted on update.
+        $sentinel = Join-Path $scenario 'LICENSE.Birdblob.txt'
         Set-Content -LiteralPath $sentinel -Value 'Keep this file'
         Set-Content -LiteralPath $save -Encoding ascii -Value @'
 {"version":2,"settings":{"birds":["crow"],"language":"en"},"profiles":[{"id":"qa-bird","nickname":"QA-Sentinel","perch":{"x":0.3,"y":0.5}}],"collection":["button"]}
@@ -98,7 +105,7 @@ try {
         if ($case -eq 'success') {
             [void](Probe 'portable-check')
             if (@(Get-Content -LiteralPath $httpLog).Count -ne 1 -or
-                (Get-Content -Raw -LiteralPath $httpLog).Trim() -cne 'GET /windows-portable.json') {
+                (Get-Content -Raw -LiteralPath $httpLog).Trim() -cne "GET /$manifestName") {
                 throw 'Checking for updates downloaded an asset.'
             }
             [void](Probe 'startup-enable')
@@ -145,6 +152,11 @@ try {
         $results += [pscustomobject]@{scenario=$case; passed=$true; executableName=$CurrentName; finalVersion=$actual;
             progressUnchanged=$progressUnchanged; saveBytesUnchanged=$saveBytesUnchanged}
         Write-Host "Passed: $case ($actual, isolated progress preserved)"
+    }
+    $requests = @(Get-Content -LiteralPath $httpLog)
+    if (@($requests | Where-Object { $_ -ceq "GET /$zipName" }).Count -ne $cases.Count -or
+        @($requests | Where-Object { $_ -cne "GET /$zipName" -and $_ -cne "GET /$manifestName" }).Count -ne 0) {
+        throw 'All update attempts must use only the new manifest and the single portable ZIP.'
     }
     $report = Join-Path $root 'portable-update-results.json'
     $results | ConvertTo-Json | Set-Content -LiteralPath $report -Encoding utf8

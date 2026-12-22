@@ -3,12 +3,13 @@ import { createServer } from 'node:http';
 import { basename, join } from 'node:path';
 
 const [root, zip] = process.argv.slice(2);
-const manifest = join(root, 'windows-portable.json');
+const manifestName = 'windows-portable-v2.json';
+const manifest = join(root, manifestName);
 const log = join(root, 'http.log');
 
 const server = createServer((request, response) => {
   appendFileSync(log, `${request.method} ${request.url}\n`);
-  if (request.method === 'GET' && request.url === '/windows-portable.json') {
+  if (request.method === 'GET' && request.url === `/${manifestName}`) {
     const body = readFileSync(manifest);
     response.writeHead(200, { 'content-type': 'application/json', 'content-length': body.length });
     response.end(body);

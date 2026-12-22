@@ -9,10 +9,11 @@ namespace Birdblob.Windows;
 
 internal static class PortableUpdates
 {
-    // The published v0.10.3 client requires this ZIP entry even though new downloads use Birdblob.exe.
-    internal const string UpdatePayloadName = "Birdblob.NativePreview.exe";
+    private const string UpdatePayloadName = "Birdblob.exe";
     internal const string ReleasesPage = "https://github.com/Seeingsprings/Birdblob/releases";
-    private const string Manifest = "https://raw.githubusercontent.com/Seeingsprings/Birdblob/main/updates/windows-portable.json";
+    // The v1 feed stays on the last release that shipped a legacy ZIP.
+    private const string ManifestFile = "windows-portable-v2.json";
+    private const string Manifest = "https://raw.githubusercontent.com/Seeingsprings/Birdblob/main/updates/" + ManifestFile;
     private const int ManifestLimit = 4096;
     private const long PackageLimit = 256L * 1024 * 1024;
     private static readonly HttpClient Client = new(new HttpClientHandler { AllowAutoRedirect = false })
@@ -21,10 +22,15 @@ internal static class PortableUpdates
     };
 
     internal enum State { Current, Available, Unavailable }
-    internal sealed record Release(Version Version, long Bytes, string Sha256)
+    internal sealed record Release(Version Version, long Bytes, string Sha256, string? Notes = null, string? NotesEn = null)
     {
-        internal string FileName => $"Birdblob-Windows-x64-v{Version}.zip";
+        internal string FileName => $"Birdblob-Windows-x64-v{Version}-portable.zip";
         internal string Page => WindowsUpdates.ReleasePage(Version.ToString());
+        internal string? NotesFor(string language)
+        {
+            var (preferred, fallback) = language == "en" ? (NotesEn, Notes) : (Notes, NotesEn);
+            return string.IsNullOrWhiteSpace(preferred) ? fallback : preferred;
+        }
     }
     internal readonly record struct Result(State Status, Release? Update = null);
 
@@ -39,24 +45,10 @@ internal static class PortableUpdates
         timeout.CancelAfter(TimeSpan.FromSeconds(12));
         try
         {
-            using var response = await GetAsync(new Uri(Endpoint("windows-portable.json", Manifest)),
+            using var response = await GetAsync(new Uri(Endpoint(ManifestFile, Manifest)),
                 isZip: false, client ?? Client, timeout.Token).ConfigureAwait(false);
             using var stream = await response.Content.ReadAsStreamAsync(timeout.Token).ConfigureAwait(false);
-            var buffer = new byte[ManifestLimit + 1];
-            var size = await stream.ReadAtLeastAsync(buffer, buffer.Length, false, timeout.Token)
-                .ConfigureAwait(false);
-            if (size > ManifestLimit) return new(State.Unavailable);
-            using var json = JsonDocument.Parse(buffer.AsMemory(0, size));
-            var root = json.RootElement;
-            if (root.ValueKind != JsonValueKind.Object ||
-                !root.TryGetProperty("schema", out var schema) || schema.ValueKind != JsonValueKind.Number ||
-                !schema.TryGetInt32(out var format) || format != 1 ||
-                ReadString(root, "version") is not { } versionText || StableVersion(versionText) is not { } version ||
-                !root.TryGetProperty("bytes", out var bytes) || bytes.ValueKind != JsonValueKind.Number ||
-                !bytes.TryGetInt64(out var length) || length is <= 0 or > PackageLimit ||
-                !IsDigest(ReadString(root, "sha256"))) return new(State.Unavailable);
-            return version <= current ? new(State.Current) :
-                new(State.Available, new(version, length, ReadString(root, "sha256")!));
+            return await ReadManifestAsync(stream, current, timeout.Token).ConfigureAwait(false);
         }
         catch (Exception error) when (IsFailure(error) ||
             error is OperationCanceledException && !token.IsCancellationRequested)
@@ -64,6 +56,25 @@ internal static class PortableUpdates
             Trace.WriteLine(error);
             return new(State.Unavailable);
         }
+    }
+
+    internal static async Task<Result> ReadManifestAsync(Stream stream, Version current, CancellationToken token)
+    {
+        var buffer = new byte[ManifestLimit + 1];
+        var size = await stream.ReadAtLeastAsync(buffer, buffer.Length, false, token).ConfigureAwait(false);
+        if (size > ManifestLimit) return new(State.Unavailable);
+        using var json = JsonDocument.Parse(buffer.AsMemory(0, size));
+        var root = json.RootElement;
+        if (root.ValueKind != JsonValueKind.Object ||
+            !root.TryGetProperty("schema", out var schema) || schema.ValueKind != JsonValueKind.Number ||
+            !schema.TryGetInt32(out var format) || format != 2 ||
+            ReadString(root, "version") is not { } versionText || StableVersion(versionText) is not { } version ||
+            !root.TryGetProperty("bytes", out var bytes) || bytes.ValueKind != JsonValueKind.Number ||
+            !bytes.TryGetInt64(out var length) || length is <= 0 or > PackageLimit ||
+            !IsDigest(ReadString(root, "sha256"))) return new(State.Unavailable);
+        return version <= current ? new(State.Current) :
+            new(State.Available, new(version, length, ReadString(root, "sha256")!,
+                ReadString(root, "notes"), ReadString(root, "notesEn")));
     }
 
     internal static async Task FetchExecutableAsync(Release update, string zipPath, string executablePath,

@@ -1,0 +1,132 @@
+{
+  "crow": {
+    "midday": {
+      "kind": ["先吃饭吧，亮晶晶我替你看着。", "Go get lunch. I'll keep an eye on the shinies."],
+      "joke": ["勺子里有只倒过来的我。它也说饿了。", "There's an upside-down crow in this spoon. He's hungry too."]
+    },
+    "return_visit": {
+      "kind": ["回来啦，我把最亮的那颗留给你看。", "You're back. I saved the brightest one for you."],
+      "joke": ["你不在时我数了遍宝贝。数到三，又从亮的那个开始了。", "I counted my treasures. Got to three, then restarted at the shiny one."]
+    },
+    "pet": {
+      "kind": ["谢谢你的摸摸。累了就把手搁一会儿，嘎。", "Thanks for the scritches. Rest that hand a bit, caw."],
+      "joke": ["再往左一点。对，那根羽毛刚交了保护费。", "A little left. Yes, that feather paid for premium scritches."]
+    },
+    "caret_yield": {
+      "kind": ["我是不是挡住你了？我去旁边守着，嘎。", "Was I in your way? I'll keep watch over here, caw."],
+      "joke": ["好鸟不挡路。我有证据：刚让了两步。", "Good birds make room. Exhibit A: those two steps I just took."]
+    },
+    "food": {
+      "kind": ["你想着我呀。也给自己留点好吃的，嘎。", "You thought of me. Save yourself something good too, caw."],
+      "joke": ["这口虽然不反光，也算宝贝。", "It doesn't sparkle, but it counts as treasure."]
+    },
+    "repeat": {
+      "kind": ["嘎，听见啦！你的手指先歇会儿也行。", "Caw, I got it! Your finger can take a break now."],
+      "joke": ["你敲门敲得很有礼貌。可我是一扇鸟。", "Very polite knocking. Slight problem: I'm a bird, not a door."]
+    }
+  },
+  "heron": {
+    "midday": {
+      "kind": ["午安。我替你站会儿，你找个地方坐。", "Good afternoon. I'll do the standing; you find a seat."],
+      "joke": ["我今天换了条腿站。进展很大。", "Switched legs this morning. A productive day so far."]
+    },
+    "return_visit": {
+      "kind": ["回来了就好。先坐稳，我不急。", "Good to see you. Get settled; I'm in no hurry."],
+      "joke": ["您回来了。值班的还是我，腿已经换过一班。", "Welcome back. Same heron on duty; the legs have changed shifts."]
+    },
+    "pet": {
+      "kind": ["慢慢来。你愿意在这儿待一会儿就很好。", "Take your time. It's nice just having you here."],
+      "joke": ["脖子暂不营业。请从头顶开始。", "Neck service is closed. Please start at the crown."]
+    },
+    "caret_yield": {
+      "kind": ["这儿让给你。我到旁边站一会儿。", "This spot's yours. I'll stand a little farther over."],
+      "joke": ["鸟已经移走了。脖子随后到。", "Heron relocated. Neck to follow."]
+    },
+    "food": {
+      "kind": ["这口我收下了。你也别忘了自己的饭。", "Much obliged. Don't forget your own meal."],
+      "joke": ["味道甚好。等我把脖子收回来再谢你。", "Excellent. I'll thank you properly once my neck is back."]
+    },
+    "repeat": {
+      "kind": ["收到。我在这儿，你慢慢来。", "Message received. I'm here. Take your time."],
+      "joke": ["收到，收到。回执正在沿脖子递送。", "Received, received. The receipt is on its way down my neck."]
+    }
+  },
+  "gull": {
+    "midday": {
+      "kind": ["你先去吃，我替你占着这块桌角。", "Go have lunch. I'll save your corner."],
+      "joke": ["薯条归我验收。不通过的我也吃。", "I'll inspect the fries. Even the rejects go in my beak."]
+    },
+    "return_visit": {
+      "kind": ["靠岸啦？来，给你留了个背风的位置。", "Back ashore? I saved you a spot out of the wind."],
+      "joke": ["你不在时我巡逻了三圈。都是绕饭碗。", "Three patrols while you were gone. All around the food bowl."]
+    },
+    "pet": {
+      "kind": ["我把翅膀收好了，你慢慢摸，别累着。", "Wings tucked. Take your time, or rest your hand."],
+      "joke": ["风把我吹乱，你把我摸乱。你的手艺好一点。", "The wind ruffles me, and so do you. You're better at it."]
+    },
+    "caret_yield": {
+      "kind": ["这儿给你，我去别处停一会儿。", "All yours. I'll dock somewhere else for a bit."],
+      "joke": ["小鸥已靠边。别找停车票，我用翅膀付了。", "Gull pulled over. No parking ticket: I paid in wing flaps."]
+    },
+    "food": {
+      "kind": ["好吃！下一口你留给自己就行。", "Delicious! Keep the next bite for yourself."],
+      "joke": ["这口太小，没尝出来。申请复检！", "Too small to judge. Requesting a second helping for quality control!"]
+    },
+    "repeat": {
+      "kind": ["我听见你啦。要歇手的话，咱们就一起停一停。", "I hear you. We can both sit still if your hand needs a break."],
+      "joke": ["你敲这么多下，是不是忘了我这边没有铃？", "All that tapping, and I haven't even installed a doorbell."]
+    }
+  },
+  "dove": {
+    "midday": {
+      "kind": ["咕，慢慢吃。回来我还在这儿。", "Coo. Take your time with lunch. I'll be here."],
+      "joke": ["午安说到一半忘词了。咕，凑个尾巴。", "I forgot the rest of my lunch greeting. Coo will have to do."]
+    },
+    "return_visit": {
+      "kind": ["回来啦，咕。想安静坐会儿的话，我也坐。", "You're back, coo. We can just sit quietly together."],
+      "joke": ["我练了好久的欢迎词。咕。完啦。", "I rehearsed my welcome speech. Coo. That's the whole thing."]
+    },
+    "pet": {
+      "kind": ["今天就靠近一点点，也很好。咕。", "A little closeness is plenty today. Coo."],
+      "joke": ["我是自愿团起来的。摸成这样是另外一回事。", "I chose to be round. Being scritched into a bun was your doing."]
+    },
+    "caret_yield": {
+      "kind": ["咕，我挪一挪。你接着忙就好。", "Coo, I'll scoot. You carry on."],
+      "joke": ["借过一下，一团咕正在缓慢移动。", "Pardon me. One small lump of coo coming slowly through."]
+    },
+    "food": {
+      "kind": ["一粒就很好。谢谢你还记得我，咕。", "One seed is plenty. Thanks for thinking of me, coo."],
+      "joke": ["刚才那粒我替你保管了。地址是肚子。", "I put that seed somewhere safe. The address is my tummy."]
+    },
+    "repeat": {
+      "kind": ["咕，摸摸到了。手指可以放松啦。", "Coo, scritches received. You can rest your fingers now."],
+      "joke": ["咕、咕……拍子赶不上，我唱慢一点。", "Coo, coo... Too fast for me. I'll sing the slow version."]
+    }
+  },
+  "sparrow": {
+    "midday": {
+      "kind": ["先去吃一口吧。我替你把这里的安静留着。", "Grab a bite. I'll keep this little bit of quiet for you."],
+      "joke": ["从这儿跳到那儿用两步。第二步是掉下去的。", "I got there in two hops. The second one was mostly falling."]
+    },
+    "return_visit": {
+      "kind": ["你好呀。你不用马上忙，我陪你站一会儿。", "Hi. No rush to get going. I'll stay with you a little while."],
+      "joke": ["我跳过来迎你了。刚才刹住车的是尾巴。", "I hopped over to greet you. My tail did the braking."]
+    },
+    "pet": {
+      "kind": ["这样轻轻的就很好。你的手也可以歇一歇。", "That little touch was lovely. Rest your hand whenever you like."],
+      "joke": ["摸一摸就膨起来了。不是充气，是羽毛。", "One scritch and I puff up. That's feathers, not an air pump."]
+    },
+    "caret_yield": {
+      "kind": ["我跳开两步，你就有地方啦。", "Two hops from me, a little more room for you."],
+      "joke": ["我挪好啦。尾巴也全部挪过去了！", "All clear! I even remembered to move my tail."]
+    },
+    "food": {
+      "kind": ["小小一口正好。你也要记得给自己留一份。", "A little bite is just right. Remember to save yourself one too."],
+      "joke": ["我没吃太快。是这粒饭自己跑进来的。", "I didn't eat too fast. That grain ran straight into my beak."]
+    },
+    "repeat": {
+      "kind": ["这么多摸摸呀。我收到了，你可以歇会儿。", "So many scritches! I've got them all. You can rest now."],
+      "joke": ["你点到第几下啦？我脚趾不够数了。", "How many taps was that? I ran out of toes to count on."]
+    }
+  }
+}

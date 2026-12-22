@@ -1,7 +1,7 @@
 param(
     [Parameter(Mandatory)][ValidatePattern('^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$')][string]$Version,
     [string]$Dotnet = 'dotnet', [string]$Vpk = 'vpk', [string]$OutputDirectory,
-    [string]$ReleaseNotes, [switch]$LocalTest
+    [string]$ReleaseNotes, [switch]$LocalTest, [string]$ReleaseNotesEnglish
 )
 $ErrorActionPreference = 'Stop'
 $root = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
@@ -62,6 +62,7 @@ if (!$LocalTest) {
             if ($name -eq $entry) { Copy-Item -LiteralPath $file -Destination $published -Force }
         }
     } finally { $archive.Dispose() }
-    & (Join-Path $PSScriptRoot 'pack-portable.ps1') -Version $Version -Published $published -OutputDirectory $assets
+    & (Join-Path $PSScriptRoot 'pack-portable.ps1') -Version $Version -Published $published -OutputDirectory $assets `
+        -ReleaseNotes $ReleaseNotes -ReleaseNotesEnglish $ReleaseNotesEnglish
 }
 Get-ChildItem -LiteralPath $assets -File | Select-Object Name, Length

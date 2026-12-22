@@ -102,24 +102,26 @@ $vpk = './output/toolchains/vpk/vpk.exe'
 
 ### 便携版更新
 
-带自更新功能的便携版读取 `main` 上的 `updates/windows-portable.json`，不查询 GitHub Releases API。检查不会下载，也不会打开浏览器；只有确认「下载并更新」后，才从对应正式版下载 ZIP。校验大小、SHA256 和程序版本后，仅替换便携版可执行文件，不解压覆盖其他文件。新进程未能启动时恢复旧程序；安装版继续使用 Velopack。v0.10.2 及更早的已发布便携版必须先手动换到带此功能的版本。
+新版便携程序读取 `main` 上的 `updates/windows-portable-v2.json`，不查询 GitHub Releases API。检查不会下载，也不会打开浏览器；只有确认「下载并更新」后，才下载同一份供用户手动下载的便携 ZIP。校验大小、SHA256 和程序版本后，从 ZIP 中取出 `Birdblob.exe`，只替换当前可执行文件，保留它的文件名和路径，不解压覆盖其他文件。新进程未能启动时恢复旧程序；安装版继续使用 Velopack。
 
-从同一份正式构建生成两个 ZIP：
+从正式构建生成唯一的便携 ZIP：
 
 ```powershell
-./desktop/windows/publish-preview.ps1 -OutputDirectory output/native-local
-./desktop/windows/pack-portable.ps1 -Version 0.10.4 -Published output/native-local -OutputDirectory output/portable-release
+./desktop/windows/publish-preview.ps1 -Version 0.10.5 -OutputDirectory output/native-local
+./desktop/windows/pack-portable.ps1 -Version 0.10.5 -Published output/native-local -OutputDirectory output/portable-release
 ```
 
-README 指向带 `-portable.zip` 后缀的手动下载包，解压后运行 `Birdblob.exe`。无此后缀的 ZIP 是一键更新专用的兼容包：它用已发布的 `v0.10.3` 所要求的旧文件名装入同一份程序。原地升级会保留当前 EXE 的文件名和路径，因此已有的快捷方式仍可使用；新下载的完整便携包没有旧文件名。存档目录不随文件名变化。
+v0.10.4 及更早的便携用户需要手动迁移一次：从托盘退出旧版，把正式便携 ZIP 解压到新目录，运行 `Birdblob.exe`。新版会读取原存档，不需要搬迁或导入。旧发布附件及 `updates/windows-portable.json` 保持原样；不要让旧清单指向新版的 ZIP。
 
-先上传并校验两个 ZIP 和 `SHA256SUMS.txt`，再用本地生成的 `windows-portable.json` 更新 `main` 上的 `updates/windows-portable.json`。清单记录的是兼容包的版本、字节数和 SHA256；不要让它指向草稿、预发布或尚未上传的附件。安装版不使用这个清单。
+先上传并校验 `-portable.zip` 和 `SHA256SUMS.txt`，再用本地生成的 `windows-portable-v2.json` 更新 `main` 上的同名清单。清单记录的是这个 ZIP 的版本、字节数和 SHA256；不要让它指向草稿、预发布或尚未公开的附件。安装版不使用这个清单，README 只需列出供用户下载的便携 ZIP 和已签名的安装程序。
+
+打包时传入 `-ReleaseNotes <更新说明文件>`，新版客户端就会在「设置 → 更新」显示本次更新内容。便携版打包也可传 `-ReleaseNotesEnglish <英文说明文件>`；两个说明随静态清单一起提供，不额外访问 API。便携清单须保持在 4096 字节以内以兼容旧客户端，较长的说明可放在 GitHub 发布页。安装版使用 Velopack 包中的 Markdown 更新说明，以纯文本显示。
 
 可以在本机用两个 `-UpdateQa` 构建验证，不需要 GitHub 发布或访问日常存档：
 
 ```powershell
-./desktop/windows/publish-preview.ps1 -UpdateQa -Version 0.10.2 -OutputDirectory output/portable-qa/base
-./desktop/windows/publish-preview.ps1 -UpdateQa -Version 0.10.3 -OutputDirectory output/portable-qa/next
+./desktop/windows/publish-preview.ps1 -UpdateQa -Version 0.10.5 -OutputDirectory output/portable-qa/base
+./desktop/windows/publish-preview.ps1 -UpdateQa -Version 0.10.6 -OutputDirectory output/portable-qa/next
 ./desktop/windows/test-portable-update.ps1 -Base output/portable-qa/base -Next output/portable-qa/next -LockTarget
 ```
 

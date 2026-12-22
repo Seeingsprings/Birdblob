@@ -44,6 +44,7 @@ internal sealed class ItemCatalog
                 value.GetProperty("idle").EnumerateArray().Select(x => (x[0].GetString()!, x[1].GetDouble())).ToArray()));
         }
         bubbles = Read<BubbleData>("bubbles");
+        AddDialogue(bubbles);
         bubblesById = bubbles.Guide.Values.SelectMany(entries => entries).ToDictionary(entry => entry.Id);
         foreach (var (kind, image) in Read<Dictionary<string, Pixel>>("itemArt"))
         {
@@ -64,6 +65,33 @@ internal sealed class ItemCatalog
         return;
 
         T Read<T>(string key) => data.GetProperty(key).Deserialize<T>(Format)!;
+    }
+
+    private static void AddDialogue(BubbleData data)
+    {
+        using var stream = Sprites.Open("bubble-dialogue.json");
+        var additions = JsonSerializer.Deserialize<Dictionary<string, Dictionary<string, Dictionary<string, string[]>>>>(stream)!;
+        data.Hints.Add("caret_yield",
+            ["开启避开输入光标，让小鸟为光标让路。", "開啟避開輸入游標，讓小鳥為游標讓路。", "Turn on text cursor avoidance and let a bird step aside for the cursor."]);
+        foreach (var (species, scenes) in additions)
+        {
+            var banks = data.Banks[species];
+            var entries = new List<BubbleEntry>();
+            foreach (var (scene, tones) in scenes)
+            {
+                var group = scene is "midday" or "return_visit" ? "company" : "everyday";
+                var variants = tones.Select(pair => new BubbleEntry($"{species}/{scene}/{pair.Key}", scene, group,
+                    [pair.Value[0], pair.Value[0], pair.Value[1]])).ToArray();
+                var ids = variants.Select(entry => entry.Id).ToArray();
+                entries.AddRange(variants);
+                Append(scene);
+                if (scene == "pet") Append("scritches_content");
+                if (scene == "food" && banks.ContainsKey("food_fish")) Append("food_fish");
+
+                void Append(string bank) => banks[bank] = [.. banks.GetValueOrDefault(bank, []), .. ids];
+            }
+            data.Guide[species] = [.. data.Guide[species], .. entries];
+        }
     }
 
     public double WalkSpeed(string species) => Characters[species].Speed;

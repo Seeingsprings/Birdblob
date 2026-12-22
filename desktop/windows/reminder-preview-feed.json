@@ -1,0 +1,8 @@
+{
+  "schema": 2,
+  "version": "99.0.0",
+  "bytes": 1,
+  "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "notes": "• 新增 60 条小鸟气泡台词，覆盖喂食、连点等互动。\n• 放大「试落一下」预览，落地回弹默认设为 100%。\n• 发现新版时会提醒，并在更新页显示本次更新内容。",
+  "notesEn": "• Added 60 bird lines for feeding, repeated taps, and more.\n• Enlarged the drop preview and raised default bounce to 100%.\n• Update reminders now lead to release notes in Settings."
+}

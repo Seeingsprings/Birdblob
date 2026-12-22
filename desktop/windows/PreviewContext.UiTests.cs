@@ -33,6 +33,8 @@ internal sealed partial class PreviewContext
             FindItem(FindItem(context.TrayMenu(), "Add a bird").Children!, context.SpeciesName("crow")).Run!();
             var first = context.birds[0];
             var second = context.birds[1];
+            check(first.Motion.FallBounce == 1 && second.Motion.FallBounce == 1,
+                "Desktop birds use maximum bounce when the profile has no saved value.");
             context.birdhouse.ClientSize = new Size(PixelUi.Px(context.birdhouse, 420), PixelUi.Px(context.birdhouse, 445));
             FindItem(context.BirdMenu(second), "Birdhouse…").Run!();
             check(view.Selected?.Id == second.Motion.Id && view.Selected.Name != context.ResidentName(first) &&
@@ -249,13 +251,27 @@ internal sealed partial class PreviewContext
             InDialog(() => context.ShowSettings(UpdateSection), "Birdblob settings", dialog =>
             {
                 var controls = Descendants(dialog).Where(c => c.Visible).ToArray();
-                check(controls.OfType<Button>().Any(x => x.Text == "Check for updates") == !Program.LocalPreview &&
-                    controls.OfType<Button>().Any(x => x.Text == "Open release page") == !Program.LocalPreview &&
-                    !controls.Any(x => x.Text is "Automatically check for updates" or "Update and restart"),
-                    "Portable settings offer a manual check and release link only outside the local preview.");
+                check(controls.OfType<Button>().Any(x => x.Text == "Check for updates") == context.CanCheckPortableUpdates &&
+                    controls.OfType<Button>().Any(x => x.Text == "Open release page") == (context.CanCheckPortableUpdates && !LocalReminderPreview.Enabled) &&
+                    controls.OfType<CheckBox>().Any(x => x.Text == "Automatically check for updates" && x.Checked) == context.CanCheckPortableUpdates &&
+                    !controls.Any(x => x.Text == "Update and restart"),
+                    "Portable settings offer automatic and manual checks plus the release link only in supported builds.");
                 Capture(dialog, "settings-portable-update.png");
-                dialog.CancelButton!.PerformClick();
+                if (!context.CanCheckPortableUpdates) { dialog.CancelButton!.PerformClick(); return; }
+                controls.OfType<CheckBox>().Single(x => x.Text == "Automatically check for updates").Checked = false;
+                dialog.AcceptButton!.PerformClick();
             });
+            if (context.CanCheckPortableUpdates)
+            {
+                check(!SaveFile.Read(store.Load()["settings"], AutoCheckKey, true), "Saving the portable toggle persists the opt-out.");
+                InDialog(() => context.ShowSettings(UpdateSection), "Birdblob settings", dialog =>
+                {
+                    var automatic = Descendants(dialog).OfType<CheckBox>().Single(x => x.Text == "Automatically check for updates");
+                    check(!automatic.Checked && FindButton(dialog, "Check for updates").Enabled, "Opting out leaves the manual check enabled.");
+                    automatic.Checked = true;
+                    dialog.AcceptButton!.PerformClick();
+                });
+            }
             var startupKey = $@"Software\Birdblob\StartupTest-{Guid.NewGuid():N}";
             var startupExe = Path.Combine(output, "startup-ui.exe");
             File.WriteAllText(startupExe, "");
@@ -318,6 +334,14 @@ internal sealed partial class PreviewContext
                     result = new(PortableUpdates.State.Available, new(latest, 200, new string('A', 64)));
                     button.PerformClick();
                     check(opens.Count == 1 && downloads == 0, "Finding a portable update neither opens a browser nor downloads.");
+                    var notes = Descendants(dialog).OfType<TextBox>().Single(x => x.AccessibleName == "What's new");
+                    check(!notes.Visible && Descendants(dialog).Any(x => x.Visible && x.Text.StartsWith("No release notes were provided.")),
+                        "A legacy portable feed still offers the update and explains that it has no notes.");
+                    result = new(PortableUpdates.State.Available, new(latest, 200, new string('A', 64), "新台词", "New bird lines.\nClearer drop preview."));
+                    button.PerformClick();
+                    check(notes.Visible && notes.ReadOnly && notes.ScrollBars == ScrollBars.Vertical &&
+                        notes.Text == "New bird lines.\r\nClearer drop preview." && opens.Count == 1 && downloads == 0,
+                        "Checking for updates immediately shows localized, scrollable notes without opening the browser or downloading.");
                     var install = FindButton(dialog, "Download and update");
                     install.PerformClick();
                     check(downloads == 0, "Declining the portable confirmation prevents downloading.");
@@ -330,13 +354,33 @@ internal sealed partial class PreviewContext
                         "Opening the release page remains a separate choice.");
                     hold = true;
                     button.PerformClick();
-                    check(!button.Enabled && calls == 4, "A pending portable check disables repeat clicks.");
+                    check(!button.Enabled && !notes.Visible && calls == 5, "A pending portable check disables repeat clicks and hides stale notes.");
                     dialog.Close();
                 });
                 updateDialog.Dispose();
                 outstanding.SetResult(result);
                 Application.DoEvents();
                 check(token.IsCancellationRequested && opens.Count == 2, "Closing portable settings cancels the check without opening a browser.");
+            }
+            if (context.CanCheckPortableUpdates)
+            {
+                var version = context.portableResult!.Value.Update!.Version.ToString();
+                context.UpdateNoticeResult(automatic: true, portable: true, version, context.updateNoticeGeneration);
+                var notice = context.updateNoticeWindow!;
+                InDialog(() => FindButton(notice, "View update").PerformClick(), "Birdblob settings", dialog =>
+                {
+                    var all = Descendants(dialog).ToArray();
+                    var expected = LocalReminderPreview.Enabled
+                        ? $"The local feed offers simulated version {version}." : $"Version {version} is available.";
+                    dialog.ClientSize = new Size(PixelUi.Px(dialog, 420), PixelUi.Px(dialog, 310));
+                    var notes = all.OfType<TextBox>().Single(x => x.AccessibleName == "What's new");
+                    check(context.updateNoticeWindow is null && notes.Visible && notes.Text.StartsWith("New bird lines.") &&
+                        notes.Width >= PixelUi.Px(notes, 140) && notes.Right <= notes.Parent!.ClientSize.Width &&
+                        all.OfType<Button>().Any(x => x.Visible && x.Text == "Download and update") != LocalReminderPreview.Enabled &&
+                        all.Any(x => x.Text == expected) && !context.portableDownloading,
+                        "Viewing the reminder opens the discovered release and its notes even in a narrow settings window, without downloading.");
+                    dialog.CancelButton!.PerformClick();
+                });
             }
 
             var house = context.birdhouse!;
@@ -401,7 +445,55 @@ internal sealed partial class PreviewContext
             check(ContextGreetings.ReadCategories(store.Load()["settings"]!.AsObject()) ==
                 (CalendarGreetingCategories.SolarTerms | CalendarGreetingCategories.WesternHolidays),
                 "The two chosen greeting categories persist when the dialog is saved in English.");
+            InDialog(() => context.ShowSettings(3), "Birdblob settings", dialog =>
+            {
+                dialog.ClientSize = new Size(PixelUi.Px(dialog, 420), PixelUi.Px(dialog, 430));
+                var canvas = Descendants(dialog).OfType<FallPreviewCanvas>().Single();
+                var page = (Panel)canvas.Parent!.Parent!.Parent!;
+                var runDrop = FindButton(dialog, "Try drop");
+                var defaults = FindButton(dialog, "Defaults");
+                var bounce = (PercentSlider)Descendants(page).OfType<TrackBar>().Single(control => control.AccessibleName == "Fall bounce").Parent!;
+                check(bounce.Value == 100, "The settings slider defaults to 100% bounce.");
+                var hint = Descendants(page).OfType<Label>().Single(label => label.Text.Contains("Roaming range > Bottom only", StringComparison.Ordinal));
+                page.ScrollControlIntoView(hint);
+                check(hint.Visible && hint.Right <= hint.Parent!.ClientSize.Width &&
+                    bounce.PointToScreen(new(0, bounce.Height)).Y <= hint.PointToScreen(Point.Empty).Y &&
+                    hint.PointToScreen(new(0, hint.Height)).Y <= runDrop.PointToScreen(Point.Empty).Y,
+                    "The bounce hint fits between the slider and the drop preview on a narrow settings page.");
+                page.ScrollControlIntoView(canvas);
+                check(canvas.Visible && canvas.Width >= PixelUi.Px(canvas, 200) && canvas.Height >= PixelUi.Px(canvas, 200) &&
+                    canvas.Right <= canvas.Parent.ClientSize.Width &&
+                    runDrop.PointToScreen(new(0, runDrop.Height)).Y <= canvas.PointToScreen(Point.Empty).Y,
+                    $"The enlarged canvas fits the narrow settings page beneath its controls ({canvas.Bounds}, dpi={canvas.DeviceDpi}, page={page.ClientSize}, parent={canvas.Parent.ClientSize}).");
+                foreach (var value in new[] { 0, 15, 100 })
+                {
+                    bounce.Value = value;
+                    runDrop.PerformClick();
+                    using var started = Frame(canvas);
+                    Pump(210);
+                    using var falling = Frame(canvas);
+                    check(CountChanged(started, falling) > 100, $"The real settings canvas animates at {value}% bounce.");
+                    if (value == 100) Pump(1150);
+                    else Pump(650);
+                    using var landed = Frame(canvas);
+                    landed.Save(Path.Combine(output, $"fall-preview-{value}.png"));
+                }
+                bounce.Value = 24;
+                defaults.PerformClick();
+                check(bounce.Value == 100, "Reset restores 100% bounce.");
+                runDrop.PerformClick();
+                check(canvas.Animation.Enabled, "Starting a new drop runs the preview timer.");
+                var deck = Descendants(dialog).OfType<SettingsDeck>().Single();
+                deck.OpenSection(4);
+                check(!canvas.Animation.Enabled, "Switching sections stops the old timer.");
+                deck.OpenSection(3);
+                check(!canvas.Animation.Enabled, "Returning to the drop page does not restart the old animation.");
+                bounce.Value = 24;
+                dialog.AcceptButton!.PerformClick();
+            });
             var savedPreferences = store.Load()["settings"]!.AsObject();
+            check(SaveFile.Read(savedPreferences, "fallBounce", 0d) == .24 && context.motions.All(motion => motion.FallBounce == .24),
+                "A saved bounce preference overrides the new default for desktop birds.");
             check(!SaveFile.Read(savedPreferences, "bubbles", true) && AmbientDrops.Read(savedPreferences, false) == DropFrequency.Frequent &&
                 AmbientDrops.Read(savedPreferences, true) == DropFrequency.Off && !SaveFile.Read(savedPreferences, AvoidPointerKey, false) &&
                 SaveFile.Read(savedPreferences, AvoidCaretKey, false),
@@ -432,6 +524,25 @@ internal sealed partial class PreviewContext
         static Button FindButton(Control root, string label) => Descendants(root).OfType<Button>().First(b => b.Text == label || b.AccessibleName == label);
         static IEnumerable<Control> Descendants(Control parent) =>
             parent.Controls.Cast<Control>().SelectMany(x => new[] { x }.Concat(Descendants(x)));
+        static Bitmap Frame(Control control)
+        {
+            var image = new Bitmap(control.Width, control.Height);
+            control.DrawToBitmap(image, new(Point.Empty, image.Size));
+            return image;
+        }
+        static int CountChanged(Bitmap first, Bitmap second)
+        {
+            var count = 0;
+            for (var y = 0; y < first.Height; y += 2)
+            for (var x = 0; x < first.Width; x += 2)
+                if (first.GetPixel(x, y) != second.GetPixel(x, y)) count++;
+            return count;
+        }
+        static void Pump(int milliseconds)
+        {
+            var elapsed = System.Diagnostics.Stopwatch.StartNew();
+            while (elapsed.ElapsedMilliseconds < milliseconds) { Application.DoEvents(); Thread.Sleep(8); }
+        }
         static void ClickRow(ListBox list, int index)
         {
             list.TopIndex = index;

@@ -96,6 +96,7 @@ try {
     Assert-Startup ('"{0}" --startup=installed' -f $exe) 'switch to installed startup'
     Invoke-Probe 'seed' $baseEntry.Version
     Invoke-Probe 'check' $baseEntry.Version
+    Invoke-Probe 'installed-reminder' $baseEntry.Version
     if (Test-Path -LiteralPath (Join-Path $install "packages/$($nextEntry.FileName)")) {
         throw 'Checking for updates must not download a package.'
     }

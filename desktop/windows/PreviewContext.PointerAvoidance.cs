@@ -76,13 +76,8 @@ internal sealed partial class PreviewContext
             !CanSpeakOnDesktop(bird) || birds.Any(other => other.InSpeechChannel(CaretSpeech)) ||
             CaretClearance(bird.Motion, bird.Motion.Position, sample.Bounds) < bird.BodyWidth) return;
 
-        var line = random.Next(3) switch
-        {
-            0 => T("我是不是挡住你了？", "Was I in your way?"),
-            1 => T("好鸟不挡路！", "Good birds make room!"),
-            _ => T("借过一下，我挪挪。", "I'll scoot over.")
-        };
-        if (bird.Speak(line, 2.5, priority: 1, channel: CaretSpeech)) caretSpeechIdentity = identity;
+        if (Speak(bird.Motion, "caret_yield", priorityOverride: 1, channel: CaretSpeech))
+            caretSpeechIdentity = identity;
     }
 
     private void PresentDesktopSpeech(BirdSpriteWindow bird, double now, CaretSample? caret)

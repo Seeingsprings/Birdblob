@@ -115,13 +115,18 @@ internal sealed partial class PreviewContext
             check(clearance >= 2.5f * bird.BodyWidth && clearance < 2.75f * bird.BodyWidth && motion.Reachable(motion.Position),
                 "A clear desktop supports a gap of about two visible body widths beyond the bird.");
             check(bird.InSpeechChannel(CaretSpeech), "A completed caret retreat offers a short joke.");
+            var offered = ItemCatalog.Shared.BubbleEntries(motion.Species).SingleOrDefault(entry =>
+                entry.Hint == "caret_yield" && ItemCatalog.Localize(context.Language, entry.Text) == bird.CurrentSpeech);
+            check(offered is not null && !context.bubbleProgress.Heard(offered.Id),
+                "A species-specific caret line is in the catalog but not collected before display.");
             context.occupiedSpeech.Clear();
             context.PresentDesktopSpeech(bird, now, textbox);
             var guard = Rectangle.Inflate(textbox.Bounds, Math.Max(bird.BodyWidth, (int)Math.Ceiling(50 * motion.Dpi)),
                 Math.Max(textbox.Bounds.Height, (int)Math.Ceiling(14 * motion.Dpi)));
             check(context.occupiedSpeech.Count == 1 && !context.occupiedSpeech[0].IntersectsWith(guard) &&
-                context.nextCaretSpeechAt == context.activeTime + CaretSpeechInterval,
-                "Only a safely placed visible joke starts the flock's cooldown.");
+                context.nextCaretSpeechAt == context.activeTime + CaretSpeechInterval &&
+                offered is not null && context.bubbleProgress.Heard(offered.Id),
+                "Only a safely placed visible line is collected and starts the flock's cooldown.");
             context.PresentDesktopSpeech(bird, now, differentControl);
             check(!bird.Speaking, "A live joke closes when the focused editor changes.");
 
