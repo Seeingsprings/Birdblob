@@ -2,7 +2,7 @@
 
 Birdblob 是一款 Windows 像素桌宠。写东西、画画或发呆的时候，桌面一角有几只小鸟走走停停。你可以摸摸它们、拿根薯条逗一逗，也可以什么都不做，等夜师傅想起来跟你说句话。没有签到或每日任务，几天没来，小鸟也会留在原处等你。
 
-**[下载 Windows 正式版 v0.10.4（x64 ZIP）][windows]** · [查看发行说明][release]
+**[下载 Windows 便携正式版 v0.10.5（x64 ZIP）][windows]** · [查看发行说明][release]
 
 ## 把小鸟请上 Windows 桌面
 
@@ -10,7 +10,7 @@ Birdblob 是一款 Windows 像素桌宠。写东西、画画或发呆的时候�
 2. 小黑和夜师傅会先来。**左键**点一下打招呼，按住拖动就能换个落脚点；**右键**打开小鸟的菜单，可以喂食、摸摸、叫一声，也能添加或移除小鸟。
 3. **双击任务栏通知区域的夜鹭图标**打开鸟舍。右键托盘图标可暂时隐藏或叫回小鸟、选择显示器、打开设置。「静音」只关声音；需要专心时，可以开「专注模式」，让小鸟暂时待在屏幕底边。
 
-`v0.10.3` 便携版可以在「设置 → 更新」里一键升级，程序会保留原文件名和路径。手动升级时，先退出旧版，把新版 ZIP 解压到新目录再启动；新程序会继续读取 `%LOCALAPPDATA%\Birdblob Native` 中的存档。
+从 v0.10.4 或更早的便携版升级，需要手动换一次：先从托盘退出旧版，把新版 ZIP 解压到新目录，再运行 `Birdblob.exe`。新版会继续读取 `%LOCALAPPDATA%\Birdblob Native` 中的存档，不用搬迁。换到 v0.10.5 后，后续新版可在「设置 → 更新」中查看更新内容并一键升级。
 
 ![Windows 版的五种像素小鸟：小黑、夜师傅、小鸥、咕咕咕和栗栗](docs/screenshots/desktop-birds.png)
 
@@ -68,5 +68,5 @@ Windows 原生版在 [`desktop/windows`](desktop/windows)，需要 Windows x64�
 
 项目代码和自制素材按 [MIT](LICENSE) 提供。[素材来源](ASSETS.md) · [第三方许可](THIRD-PARTY-NOTICES.md)
 
-[windows]: https://github.com/Seeingsprings/Birdblob/releases/download/v0.10.4/Birdblob-Windows-x64-v0.10.4-portable.zip
-[release]: https://github.com/Seeingsprings/Birdblob/releases/tag/v0.10.4
+[windows]: https://github.com/Seeingsprings/Birdblob/releases/download/v0.10.5/Birdblob-Windows-x64-v0.10.5-portable.zip
+[release]: https://github.com/Seeingsprings/Birdblob/releases/tag/v0.10.5
